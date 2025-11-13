@@ -1,0 +1,31 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Env files
+.env
+*.env
+
+# Builds
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# IDE /
+.idea/
+.vscode/
+.DS_Store
+
+# Frontend
+client/node_modules/
+client/dist/
+client/build/
+
+# Backend
+server/node_modules/
+server/dist/
+server/build/
