@@ -5,12 +5,37 @@ import { Server } from "socket.io";
 import http from "http";
 import tenantRoutes from "./routes/tenantRoutes.js";
 import landlordRoutes from "./routes/landlordRoutes.js";
+import pool from "./config/db.js";
+
 
 dotenv.config();
+console.log("DB CONFIG:", {
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    database: process.env.DB_NAME,
+});
+
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get("/api/test-db", async (req, res) => {
+    try {
+        const result = await pool.query("SELECT NOW()");
+        res.json({
+            ok: true,
+            dbTime: result.rows[0].now,
+        });
+    } catch (err) {
+        console.error("DB test error:", err);
+        res.status(500).json({
+            ok: false,
+            error: err.message,
+            code: err.code || null
+        });
+    }
+});
 
 app.get("/api/health", (req, res) => {
     res.json({
