@@ -1,0 +1,345 @@
+import pool from "../config/db.js";
+
+export const getPublicProperties = async (req, res) => {
+    try {
+        const {
+            emirate,
+            min_price,
+            max_price,
+            bedrooms,
+            page = 1,
+            limit = 10,
+        } = req.query;
+
+        const whereClauses = ["1=1"];
+        const params = [];
+        let paramIndex = 1;
+
+        if (emirate) {
+            whereClauses.push(`p.emirate = $${paramIndex++}`);
+            params.push(emirate);
+        }
+
+        if (bedrooms) {
+            whereClauses.push(`p.bedrooms >= $${paramIndex++}`);
+            params.push(Number(bedrooms));
+        }
+
+        if (min_price) {
+            whereClauses.push(`p.monthly_rate >= $${paramIndex++}`);
+            params.push(Number(min_price));
+        }
+
+        if (max_price) {
+            whereClauses.push(`p.monthly_rate <= $${paramIndex++}`);
+            params.push(Number(max_price));
+        }
+
+        const pageNum = Number(page) || 1;
+        const limitNum = Number(limit) || 10;
+        const offset = (pageNum - 1) * limitNum;
+
+
+        params.push(limitNum);
+        const limitIndex = paramIndex++;
+        params.push(offset);
+        const offsetIndex = paramIndex++;
+
+        const query = `
+            SELECT
+                p.property_id,
+                p.title,
+                p.location,
+                p.emirate,
+                p.bedrooms,
+                p.bathrooms,
+                p.area_sqft,
+                p.daily_rate,
+                p.monthly_rate,
+                p.yearly_rate,
+                p.property_status,
+                p.created_at,
+                img.image_url AS primary_image_url,
+                lpp.display_name AS landlord_display_name
+            FROM properties p
+                     LEFT JOIN property_images img
+                               ON img.property_id = p.property_id AND img.is_primary = true
+                     LEFT JOIN landlord_public_profiles lpp
+                               ON lpp.user_id = p.landlord_user_id
+            WHERE ${whereClauses.join(" AND ")}
+            ORDER BY p.created_at DESC
+                LIMIT $${limitIndex} OFFSET $${offsetIndex}
+        `;
+
+        const result = await pool.query(query, params);
+
+        return res.json({
+            page: pageNum,
+            limit: limitNum,
+            count: result.rowCount,
+            properties: result.rows,
+        });
+    } catch (err) {
+        console.error("getPublicProperties error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+
+export const getPropertyById = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        const propertyResult = await pool.query(
+            `
+      SELECT
+        p.*,
+        lpp.display_name AS landlord_display_name,
+        lpp.about_section AS landlord_about,
+        lpp.profile_photo_url AS landlord_profile_photo
+      FROM properties p
+      LEFT JOIN landlord_public_profiles lpp
+        ON lpp.user_id = p.landlord_user_id
+      WHERE p.property_id = $1
+      `,
+            [id]
+        );
+
+        if (propertyResult.rowCount === 0) {
+            return res.status(404).json({ message: "Property not found" });
+        }
+
+        const property = propertyResult.rows[0];
+
+        const imagesResult = await pool.query(
+            `
+      SELECT image_id, image_url, is_primary, uploaded_at
+      FROM property_images
+      WHERE property_id = $1
+      ORDER BY is_primary DESC, uploaded_at ASC
+      `,
+            [id]
+        );
+
+        const amenitiesResult = await pool.query(
+            `
+      SELECT amenity_id, amenity_name
+      FROM property_amenities
+      WHERE property_id = $1
+      ORDER BY amenity_name ASC
+      `,
+            [id]
+        );
+
+        return res.json({
+            property,
+            images: imagesResult.rows,
+            amenities: amenitiesResult.rows,
+        });
+    } catch (err) {
+        console.error("getPropertyById error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+
+export const createProperty = async (req, res) => {
+    const { user_id, role } = req.user;
+
+    if (role !== "landlord") {
+        return res.status(403).json({ message: "Landlord access only" });
+    }
+
+    const {
+        title,
+        description,
+        location,
+        emirate,
+        bedrooms,
+        bathrooms,
+        area_sqft,
+        rental_types,
+        daily_rate,
+        monthly_rate,
+        yearly_rate,
+        minimum_stay_days,
+        maximum_stay_days,
+    } = req.body;
+
+    if (!title || !location || !emirate) {
+        return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    try {
+        const result = await pool.query(
+            `
+      INSERT INTO properties (
+        landlord_user_id,
+        title,
+        description,
+        location,
+        emirate,
+        bedrooms,
+        bathrooms,
+        area_sqft,
+        rental_types,
+        daily_rate,
+        monthly_rate,
+        yearly_rate,
+        minimum_stay_days,
+        maximum_stay_days
+      )
+      VALUES (
+        $1, $2, $3, $4, $5,
+        $6, $7, $8,
+        $9, $10, $11, $12,
+        $13, $14
+      )
+      RETURNING *
+      `,
+            [
+                user_id,
+                title,
+                description || null,
+                location,
+                emirate,
+                bedrooms ?? 0,
+                bathrooms ?? 0,
+                area_sqft ?? null,
+                rental_types && rental_types.length ? rental_types : ["monthly"],
+                daily_rate ?? null,
+                monthly_rate ?? null,
+                yearly_rate ?? null,
+                minimum_stay_days ?? 1,
+                maximum_stay_days ?? null,
+            ]
+        );
+
+        return res.status(201).json(result.rows[0]);
+    } catch (err) {
+        console.error("createProperty error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+
+export const updateProperty = async (req, res) => {
+    const { user_id, role } = req.user;
+    const { id } = req.params;
+
+    if (role !== "landlord") {
+        return res.status(403).json({ message: "Landlord access only" });
+    }
+
+    const {
+        title,
+        description,
+        location,
+        emirate,
+        bedrooms,
+        bathrooms,
+        area_sqft,
+        rental_types,
+        daily_rate,
+        monthly_rate,
+        yearly_rate,
+        minimum_stay_days,
+        maximum_stay_days,
+        property_status,
+    } = req.body;
+
+    try {
+        const result = await pool.query(
+            `
+      UPDATE properties
+      SET
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        location = COALESCE($3, location),
+        emirate = COALESCE($4, emirate),
+        bedrooms = COALESCE($5, bedrooms),
+        bathrooms = COALESCE($6, bathrooms),
+        area_sqft = COALESCE($7, area_sqft),
+        rental_types = COALESCE($8, rental_types),
+        daily_rate = COALESCE($9, daily_rate),
+        monthly_rate = COALESCE($10, monthly_rate),
+        yearly_rate = COALESCE($11, yearly_rate),
+        minimum_stay_days = COALESCE($12, minimum_stay_days),
+        maximum_stay_days = COALESCE($13, maximum_stay_days),
+        property_status = COALESCE($14, property_status)
+      WHERE property_id = $15 AND landlord_user_id = $16
+      RETURNING *
+      `,
+            [
+                title || null,
+                description || null,
+                location || null,
+                emirate || null,
+                bedrooms ?? null,
+                bathrooms ?? null,
+                area_sqft ?? null,
+                rental_types && rental_types.length ? rental_types : null,
+                daily_rate ?? null,
+                monthly_rate ?? null,
+                yearly_rate ?? null,
+                minimum_stay_days ?? null,
+                maximum_stay_days ?? null,
+                property_status || null,
+                id,
+                user_id,
+            ]
+        );
+
+        if (result.rowCount === 0) {
+            return res
+                .status(404)
+                .json({ message: "Property not found or not owned by landlord" });
+        }
+
+        return res.json(result.rows[0]);
+    } catch (err) {
+        console.error("updateProperty error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+
+export const getMyProperties = async (req, res) => {
+    const { user_id, role } = req.user;
+
+    if (role !== "landlord") {
+        return res.status(403).json({ message: "Landlord access only" });
+    }
+
+    try {
+        const result = await pool.query(
+            `
+      SELECT
+        p.property_id,
+        p.title,
+        p.location,
+        p.emirate,
+        p.bedrooms,
+        p.bathrooms,
+        p.area_sqft,
+        p.daily_rate,
+        p.monthly_rate,
+        p.yearly_rate,
+        p.property_status,
+        p.created_at
+      FROM properties p
+      WHERE p.landlord_user_id = $1
+      ORDER BY p.created_at DESC
+      `,
+            [user_id]
+        );
+
+        return res.json({
+            count: result.rowCount,
+            properties: result.rows,
+        });
+    } catch (err) {
+        console.error("getMyProperties error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};

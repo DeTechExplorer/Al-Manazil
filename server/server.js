@@ -6,19 +6,17 @@ import http from "http";
 import tenantRoutes from "./routes/tenantRoutes.js";
 import landlordRoutes from "./routes/landlordRoutes.js";
 import pool from "./config/db.js";
+import propertyRoutes from "./routes/propertyRoutes.js";
+
 
 
 dotenv.config();
-console.log("DB CONFIG:", {
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    database: process.env.DB_NAME,
-});
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+
 
 app.get("/api/test-db", async (req, res) => {
     try {
@@ -49,6 +47,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/tenants", tenantRoutes);
 app.use("/api/landlords", landlordRoutes);
+app.use("/api/properties", propertyRoutes);
 
 const server = http.createServer(app);
 const io = new Server(server, {
