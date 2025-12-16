@@ -242,7 +242,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                         </div>
                         {errors.images && <span className="field-error">{errors.images}</span>}
 
-                        {/* Image Preview */}
+
                         {images.length > 0 && (
                             <div className="image-previews">
                                 {images.map((image, index) => (
@@ -348,7 +348,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                         </div>
                     </div>
 
-                    {/* Property Details */}
+
                     <div className="form-section">
                         <h3 className="section-title">
                             <FileText size={18} />
@@ -476,7 +476,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                         </div>
                     </div>
 
-                    {/* Amenities */}
+
                     <div className="form-section">
                         <h3 className="section-title">
                             <Check size={18} />

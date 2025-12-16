@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../css/LandLordDashboard.css';
 import AddPropertyModal from '../components/AddPropertyModal';
+import ViewingRequestsModal from '../components/ViewingRequestsModal';
 
 import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
@@ -30,8 +31,9 @@ export default function LandlordDashboard() {
     const handleSaveProperty = (propertyData) => {
         console.log('New property saved:', propertyData);
     }
+    const [isViewingModalOpen, setIsViewingModalOpen] = useState(false);
 
-//simulatef dta to REMOVE!!!
+   //simulatef data
     const recentApplications = [
         { id: 1, name: 'Ahmed Al-Rashid', property: 'Marina Tower Apt 1203', date: '2025-01-28', status: 'pending', avatar: 'A' },
         { id: 2, name: 'Sarah Johnson', property: 'Downtown Villa', date: '2025-01-27', status: 'approved', avatar: 'S' },
@@ -50,14 +52,13 @@ export default function LandlordDashboard() {
     ];
 
     const navItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties' },
-        { id: 'applicants', icon: Users, label: 'Applicants' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews' }
+        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/dashboard' },
+        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
+        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
+        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
+        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
+        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
     ];
-
 
     return (
         <div className="dashboard-layout">
@@ -79,7 +80,10 @@ export default function LandlordDashboard() {
                         {navItems.map((item) => (
                             <button
                                 key={item.id}
-                                onClick={() => setActiveTab(item.id)}
+                                onClick={() => {
+                                    setActiveTab(item.id);
+                                    navigate(item.path);
+                                }}
                                 className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
                             >
                                 <item.icon size={20} />
@@ -218,17 +222,20 @@ export default function LandlordDashboard() {
                                 <span>Add Property</span>
                             </button>
 
-                            <button className="action-card action-green" onClick={() => setActiveTab('applicants')}>
+                            <button className="action-card action-green" onClick={() => navigate('/landlord/applicants')}>
                                 <Users size={20} />
                                 <span>View Applicants</span>
                             </button>
-                            <button className="action-card action-amber" onClick={() => setActiveTab('complaints')}>
+                            <button className="action-card action-amber" onClick={() => navigate('/landlord/complaints')}>
                                 <MessageSquare size={20} />
                                 <span>Check Issues</span>
                             </button>
-                            <button className="action-card action-dark" onClick={() => setActiveTab('payments')}>
-                                <CreditCard size={20} />
-                                <span>Track Payments</span>
+                            <button
+                                className="action-card action-red"
+                                onClick={() => setIsViewingModalOpen(true)}
+                            >
+                                <Calendar size={20} />
+                                <span>Viewing Requests</span>
                             </button>
                         </div>
                     </div>
@@ -239,7 +246,7 @@ export default function LandlordDashboard() {
                         <div className="dashboard-card">
                             <div className="card-header">
                                 <h3>Recent Applications</h3>
-                                <button className="view-all-btn" onClick={() => setActiveTab('applicants')}>
+                                <button className="view-all-btn" onClick={() => navigate('/landlord/applicants')}>
                                     View All <ChevronRight size={16} />
                                 </button>
                             </div>
@@ -324,30 +331,6 @@ export default function LandlordDashboard() {
                         </div>
                     </div>
 
-
-                    <div className="metrics-grid">
-                        <div className="metric-card">
-                            <div className="metric-icon icon-green">
-                                <TrendingUp size={24} />
-                            </div>
-                            <div className="metric-value">98.5%</div>
-                            <div className="metric-label">Collection Rate</div>
-                        </div>
-                        <div className="metric-card">
-                            <div className="metric-icon icon-amber">
-                                <Calendar size={24} />
-                            </div>
-                            <div className="metric-value">2.3 days</div>
-                            <div className="metric-label">Avg. Time to Fill</div>
-                        </div>
-                        <div className="metric-card">
-                            <div className="metric-icon icon-red">
-                                <Star size={24} />
-                            </div>
-                            <div className="metric-value">4.8</div>
-                            <div className="metric-label">Tenant Rating</div>
-                        </div>
-                    </div>
                 </div>
             </main>
 
@@ -355,6 +338,11 @@ export default function LandlordDashboard() {
                 isOpen={isAddPropertyModalOpen}
                 onClose={() => setIsAddPropertyModalOpen(false)}
                 onSave={handleSaveProperty}
+            />
+
+            <ViewingRequestsModal
+                isOpen={isViewingModalOpen}
+                onClose={() => setIsViewingModalOpen(false)}
             />
         </div>
     );
