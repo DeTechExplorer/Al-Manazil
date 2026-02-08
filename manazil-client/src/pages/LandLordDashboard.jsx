@@ -24,7 +24,8 @@ export default function LandlordDashboard() {
         occupiedProperties: 10,
         monthlyRevenue: 85000,
         pendingApplications: 8,
-        activeComplaints: 3
+        activeComplaints: 3,
+        pendingViewings: 5
     };
 
     const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
@@ -54,6 +55,7 @@ export default function LandlordDashboard() {
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/dashboard' },
         { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
+        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
         { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
         { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
         { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
@@ -88,6 +90,9 @@ export default function LandlordDashboard() {
                             >
                                 <item.icon size={20} />
                                 <span>{item.label}</span>
+                                {item.id === 'viewings' && stats.pendingViewings > 0 && (
+                                    <span className="nav-badge badge-green">{stats.pendingViewings}</span>
+                                )}
                                 {item.id === 'applicants' && stats.pendingApplications > 0 && (
                                     <span className="nav-badge badge-amber">{stats.pendingApplications}</span>
                                 )}
@@ -231,8 +236,8 @@ export default function LandlordDashboard() {
                                 <span>Check Issues</span>
                             </button>
                             <button
-                                className="action-card action-red"
-                                onClick={() => setIsViewingModalOpen(true)}
+                                className="action-card action-green"
+                                onClick={() => navigate('/landlord/viewings')}
                             >
                                 <Calendar size={20} />
                                 <span>Viewing Requests</span>

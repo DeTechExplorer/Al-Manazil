@@ -105,7 +105,9 @@ export default function LandingPage() {
 
 
                         <div className="hero-cta">
-                            <button className="btn-hero btn-primary">
+                            <button className="btn-hero btn-primary"
+                                    onClick={() => navigate("/tenant/browse")}>
+
                                 <Home size={24} />
                                 I'm Looking for a Home
                                 <ArrowRight className="btn-icon" size={20} />
