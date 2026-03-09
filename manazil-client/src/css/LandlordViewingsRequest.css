@@ -1092,3 +1092,44 @@
 .vr-modal__btn--unlock:hover {
     box-shadow: var(--vr-shadow-md);
 }
+
+.vr-card__unlocked {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--vr-green-light);
+    border-top: 1px solid var(--vr-gray-200);
+    border-radius: 0 0 var(--vr-radius-lg) var(--vr-radius-lg);
+    color: var(--vr-green);
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin: 0 -1.25rem -1.25rem -1.25rem;
+}
+
+
+.vr-card__btn--unlock {
+    background: var(--vr-gradient);
+    border: none;
+    color: var(--vr-white);
+}
+
+.vr-card__btn--unlock:hover {
+    box-shadow: var(--vr-shadow-md);
+}
+
+
+.vr-modal__unlocked-badge {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: var(--vr-green-light);
+    border-radius: var(--vr-radius);
+    color: var(--vr-green);
+    font-size: 0.9rem;
+    font-weight: 500;
+}

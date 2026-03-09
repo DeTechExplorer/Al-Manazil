@@ -51,7 +51,8 @@ const LandlordViewingRequests = () => {
             preferredTime: 'Morning (9AM-12PM)',
             message: 'Hi, I am very interested in this property. I work nearby and this location would be perfect for me. Looking forward to viewing it!',
             status: 'pending',
-            requestedAt: '2026-02-05T10:30:00'
+            requestedAt: '2026-02-05T10:30:00',
+            applicationUnlocked: false
         },
         {
             id: 2,
@@ -77,7 +78,8 @@ const LandlordViewingRequests = () => {
             preferredTime: 'Afternoon (12PM-5PM)',
             message: 'We are a family of 4 looking for a spacious villa. This property looks perfect for us. Can we schedule a viewing?',
             status: 'pending',
-            requestedAt: '2026-02-04T14:20:00'
+            requestedAt: '2026-02-04T14:20:00',
+            applicationUnlocked: false
         },
         {
             id: 3,
@@ -105,7 +107,8 @@ const LandlordViewingRequests = () => {
             status: 'confirmed',
             landlordResponse: 'Welcome! I will meet you at the building lobby at 5:30 PM. Please bring your Emirates ID.',
             requestedAt: '2026-02-03T09:15:00',
-            confirmedAt: '2026-02-03T11:00:00'
+            confirmedAt: '2026-02-03T11:00:00',
+            applicationUnlocked: false
         },
         {
             id: 4,
@@ -134,7 +137,9 @@ const LandlordViewingRequests = () => {
             landlordResponse: 'Thank you for visiting! Please let me know if you would like to proceed with the application.',
             requestedAt: '2026-01-28T16:45:00',
             confirmedAt: '2026-01-29T10:00:00',
-            completedAt: '2026-02-01T10:30:00'
+            completedAt: '2026-02-01T10:30:00',
+            applicationUnlocked: true,
+            unlockedAt: '2026-02-01T11:00:00'
         },
         {
             id: 5,
@@ -162,7 +167,8 @@ const LandlordViewingRequests = () => {
             status: 'cancelled',
             landlordResponse: 'Sorry, this time slot is not available. Please select another date.',
             requestedAt: '2026-02-02T08:00:00',
-            cancelledAt: '2026-02-02T12:00:00'
+            cancelledAt: '2026-02-02T12:00:00',
+            applicationUnlocked: false
         }
     ]);
 
@@ -276,17 +282,18 @@ const LandlordViewingRequests = () => {
     };
 
 
-    const vrHandleComplete = (requestId) => {
+    const vrHandleUnlockApplication= (requestId) => {
         setVrViewingRequests(prev => prev.map(req => {
             if (req.id === requestId) {
                 return {
                     ...req,
-                    status: 'completed',
-                    completedAt: new Date().toISOString()
+                    applicationUnlocked: true,
+                    unlockedAt: new Date().toISOString()
                 };
             }
             return req;
         }));
+        vrCloseDetail(); //closrs modal after unlocking
     };
 
 
@@ -511,17 +518,23 @@ const LandlordViewingRequests = () => {
                                         </div>
                                     )}
 
-                                    {request.status === 'confirmed' && (
+                                    {request.status === 'confirmed' && !request.applicationUnlocked && (
                                         <div className="vr-card__actions">
                                             <button
                                                 className="vr-card__btn vr-card__btn--complete"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    vrHandleComplete(request.id);
+                                                    vrHandleUnlockApplication(request.id);
                                                 }}
                                             >
-                                                <Eye size={16} /> Mark as Completed
+                                                <Users size={16} /> Unlock Application
                                             </button>
+                                        </div>
+                                    )}
+                                    {request.status === 'completed' && request.applicationUnlocked && (
+                                        <div className="vr-card__unlocked">
+                                            <CheckCircle size={14} />
+                                            <span>Application Unlocked</span>
                                         </div>
                                     )}
                                 </div>
@@ -683,14 +696,23 @@ const LandlordViewingRequests = () => {
                             </div>
                         )}
 
-                        {vrSelectedRequest.status === 'completed' && (
+                        {vrSelectedRequest.status === 'completed' && !vrSelectedRequest.applicationUnlocked && (
                             <div className="vr-modal__actions">
                                 <button
                                     className="vr-modal__btn vr-modal__btn--unlock"
-                                    onClick={() => navigate(`/landlord/applicants?unlock=${vrSelectedRequest.tenant.id}&property=${vrSelectedRequest.property.id}`)}
+                                    onClick={() => vrHandleUnlockApplication(vrSelectedRequest.id)}
                                 >
                                     <Users size={18} /> Unlock Application for Tenant
                                 </button>
+                            </div>
+                        )}
+
+                        {vrSelectedRequest.status === 'completed' && vrSelectedRequest.applicationUnlocked && (
+                            <div className="vr-modal__actions">
+                                <div className="vr-modal__unlocked-badge">
+                                    <CheckCircle size={18} />
+                                    <span>Application Unlocked - Tenant can now apply</span>
+                                </div>
                             </div>
                         )}
                     </div>
