@@ -15,6 +15,7 @@ import PropertyListings from "./pages/PropertyListing.jsx";
 import LandlordViewingRequests from "./pages/LandlordViewingsRequest.jsx";
 import SavedProperties from "./pages/SavedProperties.jsx";
 import TenantApplications from "./pages/TenantApplicationPage.jsx";
+import LandlordLease from "./pages/LandlordLease";
 
 
 
@@ -40,6 +41,7 @@ const App = () => {
                 <Route path="/landlord/viewings" element={<LandlordViewingRequests />} />
                 <Route path="/tenant/saved" element={<SavedProperties />} />
                 <Route path="/tenant/applications" element={<TenantApplications />} />
+                <Route path="/landlord/leases" element={<LandlordLease />} />
 
             </Routes>
         </>

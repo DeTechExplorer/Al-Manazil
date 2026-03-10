@@ -9,7 +9,7 @@ import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
     BarChart3, TrendingUp, DollarSign, Building,
     User, Settings, LogOut, Bell, Search,
-    Calendar, ChevronRight, Eye, AlertCircle,
+    Calendar, ChevronRight, Eye, AlertCircle,FileSignature,
     CheckCircle, Clock, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 
@@ -57,6 +57,7 @@ export default function LandlordDashboard() {
         { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
         { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
         { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
+        { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
         { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
         { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
         { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
