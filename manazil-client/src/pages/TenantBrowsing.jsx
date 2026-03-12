@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, Heart, Bed, Bath, Square, Star,
   ChevronDown, User, Bell, Filter, X, Home,
-  FileText, Calendar, CreditCard, MessageSquare,
+  FileText, Calendar, CreditCard, MessageSquare,FileSignature,
   Settings, LogOut, Building, Sliders, ChevronRight, Building2
 } from 'lucide-react';
 import '../css/TenantBrowsing.css';
@@ -13,7 +13,7 @@ export default function TenantSearch() {
   const [activeTab, setActiveTab] = useState('search');
   const [showFilters, setShowFilters] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
 
   const [filters, setFilters] = useState({
     location: '',
@@ -35,7 +35,7 @@ export default function TenantSearch() {
     { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved' },
     { id: 'applications', icon: FileText, label: 'My Applications', path: '/tenant/applications' },
     { id: 'Properties', icon: Building2, label: 'Property Listings', path: '/tenant/properties' },
-    { id: 'lease', icon: CreditCard, label: 'My Lease', path: '/tenant/lease', requiresLease: true },
+    { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease', requiresAuth: true },
     { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/tenant/complaints', requiresLease: true }
   ];
 
