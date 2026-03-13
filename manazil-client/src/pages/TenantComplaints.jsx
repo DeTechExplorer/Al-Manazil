@@ -4,7 +4,8 @@ import {
     Search, Heart, Home, FileText, CreditCard, MessageSquare,
     Settings, LogOut, User, Bell, ChevronDown, X, Calendar,
     Phone, Mail, Clock, CheckCircle, Send, Plus,
-    Building2, MapPin, AlertCircle, FileSignature
+    Building2, MapPin, AlertCircle, FileSignature,
+    Camera, Upload, Trash2, Eye, CheckCheck, AlertTriangle
 } from 'lucide-react';
 
 
@@ -14,8 +15,18 @@ const TenantComplaints = () => {
     const [tcFilterStatus, setTcFilterStatus] = useState('all');
     const [tcSearchQuery, setTcSearchQuery] = useState('');
     const [tcSelectedComplaint, setTcSelectedComplaint] = useState(null);
+    const [tcShowCreateModal, setTcShowCreateModal] = useState(false);
     const [tcNewMessage, setTcNewMessage] = useState('');
     const [tcSidebarOpen, setTcSidebarOpen] = useState(false);
+
+
+    const [tcComplaintForm, setTcComplaintForm] = useState({
+        propertyId: '',
+        category: '',
+        issue: '',
+        description: '',
+        images: []
+    });
 
 
     const tcNavItems = [
@@ -29,21 +40,55 @@ const TenantComplaints = () => {
     ];
 
 
+    const tcCategories = [
+        { id: 'hvac', label: 'HVAC / Air Conditioning' },
+        { id: 'plumbing', label: 'Plumbing' },
+        { id: 'electrical', label: 'Electrical' },
+        { id: 'appliance', label: 'Appliances' },
+        { id: 'structural', label: 'Structural' },
+        { id: 'pest', label: 'Pest Control' },
+        { id: 'security', label: 'Security / Access' },
+        { id: 'cleaning', label: 'Cleaning / Common Areas' },
+        { id: 'noise', label: 'Noise Complaint' },
+        { id: 'other', label: 'Other' }
+    ];
+
+    const [tcActiveProperty] = useState({
+        id: 1,
+        title: 'Modern Studio in Business Bay',
+        location: 'Business Bay, Executive Tower K, Unit 1805',
+        image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+        landlord: {
+            id: 102,
+            name: 'Fatima Al Zahra',
+            phone: '+971 55 333 4444',
+            email: 'fatima.zahra@email.com'
+        }
+    });
+
     const [tcComplaints, setTcComplaints] = useState([
         {
             id: 1,
-            category: 'HVAC',
-            issue: 'Air conditioning making loud noise',
-            description: 'The AC unit has been making a loud rattling noise for the past 3 days.',
-            status: 'in-progress',
-            priority: 'medium',
-            submittedOn: '2026-03-08',
-            submittedTime: '14:30',
+            propertyId: 1,
+            property: {
+                title: 'Modern Studio in Business Bay',
+                location: 'Business Bay, Executive Tower K'
+            },
             landlord: {
                 name: 'Fatima Al Zahra',
                 phone: '+971 55 333 4444',
                 email: 'fatima.zahra@email.com'
             },
+            category: 'HVAC',
+            issue: 'Air conditioning making loud noise',
+            description: 'The AC unit has been making a loud rattling noise for the past 3 days.',
+            images: [
+                'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=400'
+            ],
+            status: 'in-progress',
+            priority: 'medium',
+            submittedOn: '2026-03-08',
+            submittedTime: '14:30',
             notes: [
                 {
                     id: 1,
@@ -65,19 +110,25 @@ const TenantComplaints = () => {
         },
         {
             id: 2,
-            category: 'Plumbing',
-            issue: 'Kitchen sink draining slowly',
-            description: 'The kitchen sink has been draining very slowly.',
-            status: 'resolved',
-            priority: 'low',
-            submittedOn: '2026-02-20',
-            submittedTime: '09:15',
-            resolvedOn: '2026-02-22',
+            propertyId: 1,
+            property: {
+                title: 'Modern Studio in Business Bay',
+                location: 'Business Bay, Executive Tower K'
+            },
             landlord: {
                 name: 'Fatima Al Zahra',
                 phone: '+971 55 333 4444',
                 email: 'fatima.zahra@email.com'
             },
+            category: 'Plumbing',
+            issue: 'Kitchen sink draining slowly',
+            description: 'The kitchen sink has been draining very slowly.',
+            images: [],
+            status: 'resolved',
+            priority: 'low',
+            submittedOn: '2026-02-20',
+            submittedTime: '09:15',
+            resolvedOn: '2026-02-22',
             notes: [
                 {
                     id: 1,
@@ -86,6 +137,30 @@ const TenantComplaints = () => {
                     time: '16:00',
                     by: 'landlord',
                     byName: 'Fatima Al Zahra'
+                },
+                {
+                    id: 2,
+                    text: 'Monday 2-4 PM works for me.',
+                    date: '2026-02-20',
+                    time: '11:30',
+                    by: 'tenant',
+                    byName: 'Aysha Al Awbathani'
+                },
+                {
+                    id: 3,
+                    text: 'Plumber visited and cleared the blockage. The drain should work normally now. Please let me know if the issue persists.',
+                    date: '2026-02-22',
+                    time: '16:00',
+                    by: 'landlord',
+                    byName: 'Fatima Al Zahra'
+                },
+                {
+                    id: 4,
+                    text: 'Yes, it is working perfectly now. Thank you!',
+                    date: '2026-02-22',
+                    time: '18:30',
+                    by: 'tenant',
+                    byName: 'Aysha Al Awbathani'
                 }
             ]
         }
@@ -126,13 +201,23 @@ const TenantComplaints = () => {
     };
 
 
+    const tcGetPriorityClass = (priority) => {
+        const classes = {
+            'high': 'tc-priority--high',
+            'medium': 'tc-priority--medium',
+            'low': 'tc-priority--low'
+        };
+        return classes[priority] || '';
+    };
+
     const tcFilteredComplaints = tcComplaints.filter(complaint => {
         if (tcFilterStatus !== 'all' && complaint.status !== tcFilterStatus) return false;
         if (tcSearchQuery) {
             const query = tcSearchQuery.toLowerCase();
             return (
                 complaint.issue.toLowerCase().includes(query) ||
-                complaint.category.toLowerCase().includes(query)
+                complaint.category.toLowerCase().includes(query) ||
+                complaint.description.toLowerCase().includes(query)
             );
         }
         return true;
@@ -145,6 +230,58 @@ const TenantComplaints = () => {
         resolved: tcComplaints.filter(c => c.status === 'resolved').length
     };
 
+    const tcHandleImageUpload = (e) => {
+        const files = Array.from(e.target.files);
+        const newImages = files.map(file => URL.createObjectURL(file));
+        setTcComplaintForm(prev => ({
+            ...prev,
+            images: [...prev.images, ...newImages].slice(0, 5)
+        }));
+    };
+
+    const tcRemoveImage = (index) => {
+        setTcComplaintForm(prev => ({
+            ...prev,
+            images: prev.images.filter((_, i) => i !== index)
+        }));
+    };
+
+    const tcHandleSubmitComplaint = () => {
+        if (!tcComplaintForm.category || !tcComplaintForm.issue || !tcComplaintForm.description) {
+            alert('Please fill in all required fields');
+            return;
+        }
+
+        const timestamp = new Date().toISOString();
+        const newComplaint = {
+            id: Date.now(),
+            propertyId: tcActiveProperty.id,
+            property: {
+                title: tcActiveProperty.title,
+                location: tcActiveProperty.location
+            },
+            landlord: tcActiveProperty.landlord,
+            category: tcCategories.find(c => c.id === tcComplaintForm.category)?.label || tcComplaintForm.category,
+            issue: tcComplaintForm.issue,
+            description: tcComplaintForm.description,
+            images: tcComplaintForm.images,
+            status: 'in-progress',
+            priority: 'medium',
+            submittedOn: timestamp.split('T')[0],
+            submittedTime: new Date().toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+            notes: []
+        };
+
+        setTcComplaints(prev => [newComplaint, ...prev]);
+        setTcShowCreateModal(false);
+        setTcComplaintForm({
+            propertyId: '',
+            category: '',
+            issue: '',
+            description: '',
+            images: []
+        });
+    };
 
     const tcHandleSendMessage = () => {
         if (!tcNewMessage.trim() || !tcSelectedComplaint) return;
@@ -264,6 +401,13 @@ const TenantComplaints = () => {
                         </div>
                     </div>
                     <div className="tc-header__right">
+                        <button
+                            className="tc-header__btn-new"
+                            onClick={() => setTcShowCreateModal(true)}
+                        >
+                            <Plus size={18} />
+                            <span>New Request</span>
+                        </button>
                         <button className="tc-header__bell">
                             <Bell size={20} />
                             {tcStats.inProgress > 0 && (
@@ -333,7 +477,24 @@ const TenantComplaints = () => {
                             </div>
                         </div>
 
-
+                        {tcFilteredComplaints.length === 0 ? (
+                        <div className="tc-empty">
+                            <MessageSquare size={48} />
+                            <h3>No Issues Found</h3>
+                            <p>
+                                {tcSearchQuery || tcFilterStatus !== 'all'
+                                    ? 'Try adjusting your filters.'
+                                    : 'You haven\'t reported any issues yet.'}
+                            </p>
+                            <button
+                                className="tc-empty__btn"
+                                onClick={() => setTcShowCreateModal(true)}
+                            >
+                                <Plus size={18} />
+                                Report an Issue
+                            </button>
+                        </div>
+                        ) : (
                         <div className="tc-cards">
                             {tcFilteredComplaints.map(complaint => (
                                 <div
@@ -349,22 +510,37 @@ const TenantComplaints = () => {
                                         </span>
                                     </div>
                                     <h4 className="tc-card__title">{complaint.issue}</h4>
-                                    <p className="tc-card__description">{complaint.description}</p>
+                                    <p className="tc-card__description">{complaint.description.length > 100
+                                        ? `${complaint.description.substring(0, 100)}...`
+                                        : complaint.description}
+                                    </p>
+
+
                                     <div className="tc-card__meta">
                                         <div className="tc-card__meta-item">
                                             <Calendar size={14} />
                                             <span>{tcFormatDate(complaint.submittedOn)}</span>
                                         </div>
                                         <div className="tc-card__meta-item">
+                                            <Camera size={14} />
+                                            <span>{complaint.images.length}</span>
+                                        </div>
+                                        <div className="tc-card__meta-item">
                                             <MessageSquare size={14} />
                                             <span>{complaint.notes.length}</span>
                                         </div>
                                     </div>
+                                    {complaint.notes.length > 0 && complaint.notes[complaint.notes.length - 1].by === 'landlord' && (
+                                        <div className="tc-card__new-response">
+                                            <AlertCircle size={12} />
+                                            <span>New response from landlord</span>
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
+                        )}
                     </div>
-
 
                     {tcSelectedComplaint && (
                         <div className="tc-detail">
@@ -383,23 +559,51 @@ const TenantComplaints = () => {
                                 <div className={`tc-detail__status-banner ${tcGetStatusClass(tcSelectedComplaint.status)}`}>
                                     {tcGetStatusIcon(tcSelectedComplaint.status)}
                                     <span>{tcGetStatusLabel(tcSelectedComplaint.status)}</span>
+                                    {tcSelectedComplaint.status === 'resolved' && tcSelectedComplaint.resolvedOn && (
+                                        <span className="tc-detail__resolved-date">
+                                            Resolved on {tcFormatDate(tcSelectedComplaint.resolvedOn)}
+                                        </span>
+                                    )}
                                 </div>
 
 
                                 <div className="tc-detail__section">
+                                    <div className="tc-detail__issue-header">
                                     <span className="tc-detail__category">{tcSelectedComplaint.category}</span>
+                                        <span className={`tc-detail__priority ${tcGetPriorityClass(tcSelectedComplaint.priority)}`}>
+                                             {tcSelectedComplaint.priority} priority
+                                        </span>
+                                    </div>
                                     <h4 className="tc-detail__issue-title">{tcSelectedComplaint.issue}</h4>
                                     <p className="tc-detail__description">{tcSelectedComplaint.description}</p>
                                     <div className="tc-detail__submitted">
                                         <Calendar size={14} />
-                                        <span>Submitted on {tcFormatDate(tcSelectedComplaint.submittedOn)}</span>
+                                        <span>Submitted on {tcFormatDate(tcSelectedComplaint.submittedOn)} at {tcSelectedComplaint.submittedTime}
+                                        </span>
                                     </div>
                                 </div>
+
+                                {tcSelectedComplaint.images.length > 0 && (
+                                    <div className="tc-detail__section">
+                                        <h5><Camera size={16} /> Attached Images ({tcSelectedComplaint.images.length})</h5>
+                                        <div className="tc-detail__images">
+                                            {tcSelectedComplaint.images.map((img, index) => (
+                                                <div key={index} className="tc-detail__image">
+                                                    <img src={img} alt={`Issue ${index + 1}`} />
+                                                    <div className="tc-detail__image-overlay">
+                                                        <Eye size={18} />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
 
 
                                 <div className="tc-detail__section">
                                     <h5><User size={16} /> Landlord</h5>
                                     <div className="tc-detail__landlord">
+                                        <div className="tc-detail__landlord-info">
                                         <span className="tc-detail__landlord-name">{tcSelectedComplaint.landlord.name}</span>
                                         <div className="tc-detail__landlord-contacts">
                                             <a href={`tel:${tcSelectedComplaint.landlord.phone}`}>
@@ -409,12 +613,19 @@ const TenantComplaints = () => {
                                                 <Mail size={14} /> {tcSelectedComplaint.landlord.email}
                                             </a>
                                         </div>
+                                        </div>
                                     </div>
                                 </div>
 
 
                                 <div className="tc-detail__section tc-detail__section--messages">
                                     <h5><MessageSquare size={16} /> Conversation</h5>
+
+                                    {tcSelectedComplaint.notes.length === 0 ? (
+                                        <p className="tc-detail__no-messages">
+                                            No messages yet. The landlord will respond to your request soon.
+                                        </p>
+                                    ) : (
                                     <div className="tc-detail__messages">
                                         {tcSelectedComplaint.notes.map(note => (
                                             <div
@@ -423,13 +634,13 @@ const TenantComplaints = () => {
                                             >
                                                 <div className="tc-detail__message-header">
                                                     <span className="tc-detail__message-by">{note.byName}</span>
-                                                    <span className="tc-detail__message-time">{note.date}</span>
+                                                    <span className="tc-detail__message-time">{note.date} at {note.time}</span>
                                                 </div>
                                                 <p className="tc-detail__message-text">{note.text}</p>
                                             </div>
                                         ))}
                                     </div>
-
+                                    )}
 
                                     {tcSelectedComplaint.status === 'in-progress' && (
                                         <div className="tc-detail__reply">
@@ -449,6 +660,13 @@ const TenantComplaints = () => {
                                             </button>
                                         </div>
                                     )}
+
+                                    {tcSelectedComplaint.status === 'resolved' && (
+                                        <div className="tc-detail__resolved-banner">
+                                            <CheckCheck size={18} />
+                                            <span>This issue has been resolved</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -456,8 +674,120 @@ const TenantComplaints = () => {
                 </div>
             </main>
 
+            {tcShowCreateModal && (
+                <div className="tc-modal-overlay" onClick={() => setTcShowCreateModal(false)}>
+                    <div className="tc-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="tc-modal__header">
+                            <h2>Report an Issue</h2>
+                            <button className="tc-modal__close" onClick={() => setTcShowCreateModal(false)}>
+                                <X size={24} />
+                            </button>
+                        </div>
 
-        </div>
+                        <div className="tc-modal__body">
+
+                            <div className="tc-modal__property">
+                                <img src={tcActiveProperty.image} alt={tcActiveProperty.title} />
+                                <div className="tc-modal__property-info">
+                                    <h4>{tcActiveProperty.title}</h4>
+                                    <p><MapPin size={14} /> {tcActiveProperty.location}</p>
+                                </div>
+                            </div>
+
+
+                            <div className="tc-form">
+                                <div className="tc-form__field">
+                                    <label>Category *</label>
+                                    <div className="tc-form__select">
+                                        <select
+                                            value={tcComplaintForm.category}
+                                            onChange={(e) => setTcComplaintForm(prev => ({ ...prev, category: e.target.value }))}
+                                        >
+                                            <option value="">Select category</option>
+                                            {tcCategories.map(cat => (
+                                                <option key={cat.id} value={cat.id}>{cat.label}</option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown size={16} />
+                                    </div>
+                                </div>
+
+                                <div className="tc-form__field">
+                                    <label>Issue Summary *</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Brief description of the issue"
+                                        value={tcComplaintForm.issue}
+                                        onChange={(e) => setTcComplaintForm(prev => ({ ...prev, issue: e.target.value }))}
+                                        maxLength={100}
+                                    />
+                                    <span className="tc-form__hint">{tcComplaintForm.issue.length}/100 characters</span>
+                                </div>
+
+                                <div className="tc-form__field">
+                                    <label>Detailed Description *</label>
+                                    <textarea
+                                        placeholder="Provide as much detail as possible about the issue..."
+                                        value={tcComplaintForm.description}
+                                        onChange={(e) => setTcComplaintForm(prev => ({ ...prev, description: e.target.value }))}
+                                        rows={4}
+                                    />
+                                </div>
+
+                                <div className="tc-form__field">
+                                    <label>Attach Photos (Optional)</label>
+                                    <p className="tc-form__sublabel">Add up to 5 photos to help explain the issue</p>
+
+                                    <div className="tc-form__images">
+                                        {tcComplaintForm.images.map((img, index) => (
+                                            <div key={index} className="tc-form__image-preview">
+                                                <img src={img} alt={`Upload ${index + 1}`} />
+                                                <button
+                                                    className="tc-form__image-remove"
+                                                    onClick={() => tcRemoveImage(index)}
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </div>
+                                        ))}
+
+                                        {tcComplaintForm.images.length < 5 && (
+                                            <label className="tc-form__image-upload">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    multiple
+                                                    onChange={tcHandleImageUpload}
+                                                    hidden
+                                                />
+                                                <Upload size={24} />
+                                                <span>Add Photo</span>
+                                            </label>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="tc-modal__footer">
+                            <button
+                                className="tc-modal__btn tc-modal__btn--cancel"
+                                onClick={() => setTcShowCreateModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                className="tc-modal__btn tc-modal__btn--submit"
+                                onClick={tcHandleSubmitComplaint}
+                            >
+                                <Send size={18} />
+                                Submit Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+</div>
     );
 };
 
