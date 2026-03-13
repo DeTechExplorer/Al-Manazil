@@ -7,13 +7,17 @@ import {
   Settings, LogOut, Building, Sliders, ChevronRight, Building2
 } from 'lucide-react';
 import '../css/TenantBrowsing.css';
+import { useAuth } from '../context/AuthContext';
 
 export default function TenantSearch() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('search');
   const [showFilters, setShowFilters] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+
+
+
 
   const [filters, setFilters] = useState({
     location: '',
@@ -32,11 +36,12 @@ export default function TenantSearch() {
 
   const navItems = [
     { id: 'search', icon: Search, label: 'Search', path: '/tenant/search' },
-    { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved' },
-    { id: 'applications', icon: FileText, label: 'My Applications', path: '/tenant/applications' },
+    { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved', requiresAuth: true  },
+    { id: 'applications', icon: FileText, label: 'My Applications', path: '/tenant/applications', requiresAuth: true  },
     { id: 'Properties', icon: Building2, label: 'Property Listings', path: '/tenant/properties' },
-    { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease', requiresAuth: true },
-    { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/tenant/complaints', requiresLease: true }
+    { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease', requiresAuth: true, requiresLease: true },
+    { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments', requiresAuth: true, requiresLease: true },
+    { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/tenant/complaints', requiresLease: true, requiresAuth: true, }
   ];
 
 
@@ -160,8 +165,8 @@ export default function TenantSearch() {
   const emirates = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'];
 
   const toggleSaveProperty = (propertyId) => {
-    if (!isLoggedIn) {
-      alert('Please login to save properties');
+    if (!isAuthenticated) {
+      navigate('/tenant/login');
       return;
     }
     setSavedProperties(prev =>
@@ -199,10 +204,14 @@ export default function TenantSearch() {
   const featuredProperties = filteredProperties.filter(p => p.featured);
   const regularProperties = filteredProperties.filter(p => !p.featured);
 
+  const hasActiveLease = user?.hasActiveLease || false;
+
   return (
       <div className="tenant-layout">
-
-        <aside className="tenant-sidebarSection">
+        {sidebarOpen && (
+            <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+        )}
+        <aside className={`tenant-sidebarSection ${sidebarOpen ? 'sidebar--open' : ''}`}>
           <div className="sidebarSection-inner">
             <Link to="/" className="sidebarSection-logo">
               <div className="logo-icon">
@@ -215,50 +224,93 @@ export default function TenantSearch() {
             </Link>
 
             <nav className="sidebarSection-nav">
-              {navItems.map((item) => {
-                if (item.requiresLease && !isLoggedIn) return null;
 
-                return (
+              <div className="nav-group">
+                <span className="nav-group-label">Main Menu</span>
+                {navItems.filter(item => !item.requiresAuth).map((item) => (
                     <button
                         key={item.id}
                         onClick={() => {
                           setActiveTab(item.id);
                           navigate(item.path);
+                          setSidebarOpen(false);
                         }}
                         className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
                     >
                       <item.icon size={20} />
                       <span>{item.label}</span>
-                      {item.id === 'saved' && savedProperties.length > 0 && (
-                          <span className="nav-badge">{savedProperties.length}</span>
-                      )}
                     </button>
-                );
-              })}
+                ))}
+              </div>
+
+              {isAuthenticated && (
+                  <div className="nav-group">
+                    <span className="nav-group-label">My Rentals</span>
+                    {navItems.filter(item => item.requiresAuth && !item.requiresLease).map((item) => (
+                        <button
+                            key={item.id}
+                            onClick={() => {
+                              setActiveTab(item.id);
+                              navigate(item.path);
+                              setSidebarOpen(false);
+                            }}
+                            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                        >
+                          <item.icon size={20} />
+                          <span>{item.label}</span>
+                          {item.id === 'saved' && savedProperties.length > 0 && (
+                              <span className="nav-badge">{savedProperties.length}</span>
+                          )}
+                        </button>
+                    ))}
+
+                    {hasActiveLease && navItems.filter(item => item.requiresLease).map((item) => (
+                        <button
+                            key={item.id}
+                            onClick={() => {
+                              setActiveTab(item.id);
+                              navigate(item.path);
+                              setSidebarOpen(false);
+                            }}
+                            className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                        >
+                          <item.icon size={20} />
+                          <span>{item.label}</span>
+                        </button>
+                    ))}
+                  </div>
+              )}
             </nav>
 
-            {isLoggedIn ? (
+
+            {isAuthenticated ? (
                 <div className="sidebar-user">
                   <div className="user-info">
                     <div className="user-avatar">
                       <User size={18} />
                     </div>
                     <div className="user-details">
-                      <span className="user-name">Omar Hassan</span>
+                      <span className="user-name">{user?.full_name || 'User'}</span>
                       <span className="user-role">Tenant</span>
                     </div>
                   </div>
                   <div className="user-actions">
-                    <button className="action-btn" title="Settings">
+                    <button className="action-btn" title="Settings" onClick={() => navigate('/tenant/settings')}>
                       <Settings size={18} />
                     </button>
-                    <button className="action-btn" title="Logout">
+                    <button className="action-btn" title="Logout" onClick={logout}>
                       <LogOut size={18} />
                     </button>
                   </div>
                 </div>
             ) : (
                 <div className="sidebar-auth">
+                  <button className="sidebar-login-btn" onClick={() => navigate('/tenant/login')}>
+                    Sign In
+                  </button>
+                  <button className="sidebar-signup-btn" onClick={() => navigate('/tenant/signup')}>
+                    Create Account
+                  </button>
                 </div>
             )}
           </div>
@@ -269,28 +321,34 @@ export default function TenantSearch() {
 
           <header className="tenant-header">
             <div className="header-left">
+              <button className="header-menu-btn" onClick={() => setSidebarOpen(true)}>
+                <span></span>
+                <span></span>
+                <span></span>
+              </button>
+              <div>
               <h1>Find Your Perfect Home</h1>
               <p>Browse verified rental properties across the UAE</p>
             </div>
+            </div>
             <div className="header-right">
-              {!isLoggedIn && (
-                  <div className="header-auth">
-                    <button className="btn-header-signin" onClick={() => navigate('/tenant/login')}>
-                      Login
-                    </button>
-                    <button className="btn-header-register" onClick={() => navigate('/tenant/register')}>
-                      Sign Up
-                    </button>
-                  </div>
-              )}
-              {isLoggedIn && (
+              {isAuthenticated ? (
                   <button className="notification-btn">
                     <Bell size={20} />
                     <span className="notif-badge">3</span>
                   </button>
-              )}
+              ) : (
+                <div className="header-auth">
+                <button className="btn-header-signin" onClick={() => navigate('/tenant/login')}>
+              Sign In
+            </button>
+              <button className="btn-header-register" onClick={() => navigate('/tenant/signup')}>
+                Sign Up
+              </button>
             </div>
-          </header>
+            )}
+      </div>
+</header>
 
           <div className="search-section">
             <div className="search-card">

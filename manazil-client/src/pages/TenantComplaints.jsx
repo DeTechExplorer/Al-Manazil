@@ -7,6 +7,7 @@ import {
     Building2, MapPin, AlertCircle, FileSignature,
     Camera, Upload, Trash2, Eye, CheckCheck, AlertTriangle
 } from 'lucide-react';
+import "../css/TenantComplaints.css";
 
 
 const TenantComplaints = () => {
