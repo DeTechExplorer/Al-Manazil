@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef  } from 'react';
+import React, { useState, useEffect, useRef, RefreshCw  } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, AlertCircle,
@@ -6,6 +6,8 @@ import {
     MapPin, Users, Check, ChevronRight
 } from 'lucide-react';
 import '../css/TenantSignUp.css';
+
+import api from '../api/axiosClient';
 
 
 export default function TenantSignUp() {
@@ -27,7 +29,7 @@ export default function TenantSignUp() {
         email: '',
         password: '',
         confirmPassword: '',
-        fullName: '',
+        full_name: '',
         phone: '',
         agreeTerms: false,
 
@@ -59,6 +61,20 @@ export default function TenantSignUp() {
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: '' }));
         }
+        setSignupError('');
+    };
+
+    const handleOtpChange = (index, value) => {
+        if (!/^\d*$/.test(value)) return;
+
+        const newOtp = [...otp];
+        newOtp[index] = value.slice(-1);
+        setOtp(newOtp);
+
+        if (value && index < 5) {
+            otpRefs.current[index + 1]?.focus();
+        }
+
         setSignupError('');
     };
 
@@ -142,67 +158,70 @@ export default function TenantSignUp() {
         }
     };
 
-
-
-    const handleNext = () => {
-        if (validateStep(currentStep)) {
-            setCurrentStep(prev => Math.min(prev + 1, 4));
+    const handleVerifyAndRegister = async () => {
+        const otpCode = otp.join('');
+        if (otpCode.length !== 6) {
+            setSignupError('Please enter the complete 6-digit code');
+            return;
         }
-    };
-
-    const handleBack = () => {
-        setCurrentStep(prev => Math.max(prev - 1, 1));
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!validateStep(4)) return;
 
         setIsLoading(true);
         setSignupError('');
 
         try {
-            const signupData = {
+            await api.post('/tenants/register/verify-otp', {
+                email: formData.email,
+                otp: otpCode
+            });
+
+            const response = await api.post('/tenants/register', {
                 email: formData.email,
                 password: formData.password,
-                role: 'tenant',
-                profile: {
-                    full_name: formData.fullName,
-                    phone: formData.phone,
-                    nationality: formData.nationality,
-                    date_of_birth: formData.dateOfBirth || null,
-                    emirates_id: formData.emiratesId,
-                    marital_status: formData.maritalStatus || null,
-                    number_of_occupants: parseInt(formData.numberOfOccupants) || 1,
-                    employment_status: formData.employmentStatus,
-                    company_name: formData.companyName || null,
-                    job_title: formData.jobTitle || null,
-                    monthly_salary: formData.monthlySalary ? parseFloat(formData.monthlySalary) : null,
-                    current_address: formData.currentAddress || null,
-                    emergency_contact: formData.emergencyContactName || null,
-                    emergency_phone: formData.emergencyContactPhone || null
-                }
-            };
+                full_name: formData.full_name,
+                phone: formData.phone
+            });
 
-            const response = await registerTenant(signupData);
-
-            if (response.success) {
+            if (response.data.success) {
                 navigate('/tenant/login', {
                     state: { message: 'Account created successfully! Please sign in.' }
                 });
             }
         } catch (error) {
-            setSignupError(error.message || 'Registration failed. Please try again.');
+            setSignupError(error.response?.data?.message || 'Verification failed. Please try again.');
         } finally {
             setIsLoading(false);
         }
     };
 
-    const registerTenant = async (data) => {
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        console.log('Registration data:', data);
-        return { success: true, message: 'Account created successfully' };
+
+    const handleResendOTP = async () => {
+        if (otpTimer > 0) return;
+
+        setResendLoading(true);
+        setSignupError('');
+
+        try {
+            await api.post('/tenants/register/resend-otp', {
+                email: formData.email,
+                full_name: formData.full_name
+            });
+
+            setOtp(['', '', '', '', '', '']);
+            setOtpTimer(60);
+        } catch (error) {
+            setSignupError(error.response?.data?.message || 'Failed to resend code');
+        } finally {
+            setResendLoading(false);
+        }
     };
+
+    const handleBack = () => {
+        if (currentStep === 2) {
+            setOtp(['', '', '', '', '', '']);
+        }
+        setCurrentStep(prev => Math.max(prev - 1, 1));
+    };
+
 
     const getPasswordStrength = () => {
         const password = formData.password;
@@ -218,24 +237,6 @@ export default function TenantSignUp() {
         if (strength <= 2) return { strength: 33, label: 'Weak', color: 'var(--red)' };
         if (strength <= 4) return { strength: 66, label: 'Medium', color: 'var(--amber)' };
         return { strength: 100, label: 'Strong', color: 'var(--green)' };
-    };
-
-    const formatEmiratesId = (value) => {
-        const digits = value.replace(/\D/g, '');
-        let formatted = '';
-        if (digits.length > 0) formatted += digits.substring(0, 3);
-        if (digits.length > 3) formatted += '-' + digits.substring(3, 7);
-        if (digits.length > 7) formatted += '-' + digits.substring(7, 14);
-        if (digits.length > 14) formatted += '-' + digits.substring(14, 15);
-        return formatted;
-    };
-
-    const handleEmiratesIdChange = (e) => {
-        const formatted = formatEmiratesId(e.target.value);
-        setFormData(prev => ({ ...prev, emiratesId: formatted }));
-        if (errors.emiratesId) {
-            setErrors(prev => ({ ...prev, emiratesId: '' }));
-        }
     };
 
     const passwordStrength = getPasswordStrength();
@@ -300,12 +301,23 @@ export default function TenantSignUp() {
                             </div>
                         )}
 
-                        <form onSubmit={handleSubmit} className="signup-form">
+                        <div className="signup-form">
                             {currentStep === 1 && (
-                                <div className="signup-form-step">
-                                    <div className="signup-step-section">
-                                        <h3 className="signup-section-title">Login Credentials</h3>
-                                        <p className="signup-section-desc">This information is private and used for account access only.</p>
+                                <form className="signup-form-step" onSubmit={(e) => { e.preventDefault(); handleSendOTP(); }}>
+                                    <div className="signup-form-group">
+                                        <label htmlFor="full_name">Full Name *</label>
+                                        <div className={`signup-input-wrapper ${errors.full_name ? 'error' : ''}`}>
+                                            <User size={18} />
+                                            <input
+                                                type="text"
+                                                id="full_name"
+                                                name="full_name"
+                                                value={formData.full_name}
+                                                onChange={handleChange}
+                                                placeholder="Enter your full name"
+                                            />
+                                        </div>
+                                        {errors.full_name && <span className="signup-error-text">{errors.full_name}</span>}
                                     </div>
 
                                     <div className="signup-form-group">
@@ -322,6 +334,22 @@ export default function TenantSignUp() {
                                             />
                                         </div>
                                         {errors.email && <span className="signup-error-text">{errors.email}</span>}
+                                    </div>
+
+                                    <div className="signup-form-group">
+                                        <label htmlFor="phone">Phone Number *</label>
+                                        <div className={`signup-input-wrapper ${errors.phone ? 'error' : ''}`}>
+                                            <Phone size={18} />
+                                            <input
+                                                type="tel"
+                                                id="phone"
+                                                name="phone"
+                                                value={formData.phone}
+                                                onChange={handleChange}
+                                                placeholder="+971 50 123 4567"
+                                            />
+                                        </div>
+                                        {errors.phone && <span className="signup-error-text">{errors.phone}</span>}
                                     </div>
 
                                     <div className="signup-form-group">
@@ -380,337 +408,115 @@ export default function TenantSignUp() {
                                         </div>
                                         {errors.confirmPassword && <span className="signup-error-text">{errors.confirmPassword}</span>}
                                     </div>
-                                </div>
+                                    <div className={`signup-form-group signup-checkbox-group ${errors.agreeTerms ? 'error' : ''}`}>
+                                        <label className="signup-checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="agreeTerms"
+                                                checked={formData.agreeTerms}
+                                                onChange={handleChange}
+                                            />
+                                            I agree to the <Link to="/terms" target="_blank">Terms of Service</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link> *
+                                        </label>
+                                        {errors.agreeTerms && <span className="signup-error-text">{errors.agreeTerms}</span>}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        className="signup-btn-next"
+                                        disabled={isLoading}
+                                    >
+                                        {isLoading ? (
+                                            <>
+                                                <span className="signup-spinner"></span>
+                                                Sending Code...
+                                            </>
+                                        ) : (
+                                            <>
+                                                Continue
+                                                <ArrowRight size={18} />
+                                            </>
+                                        )}
+                                    </button>
+                                </form>
                             )}
 
                             {currentStep === 2 && (
-                                <div className="signup-form-step">
-                                    <div className="signup-step-section">
-                                        <h3 className="signup-section-title">Personal Details</h3>
-                                        <p className="signup-section-desc">This information will be visible to landlords when you apply for properties.</p>
+                            <form className="signup-form-step" onSubmit={(e) => { e.preventDefault(); handleVerifyAndRegister(); }}>
+                                <div className="otp-verification">
+                                    <div className="otp-icon">
+                                        <Mail size={48} />
                                     </div>
+                                    <h3>Check Your Email</h3>
+                                    <p>We've sent a 6-digit verification code to:</p>
+                                    <p className="otp-email">{formData.email}</p>
 
-                                    <div className="signup-form-row">
-                                        <div className="signup-form-group">
-                                            <label htmlFor="fullName">Full Name *</label>
-                                            <div className={`signup-input-wrapper ${errors.fullName ? 'error' : ''}`}>
-                                                <User size={18} />
-                                                <input
-                                                    type="text"
-                                                    id="fullName"
-                                                    name="fullName"
-                                                    value={formData.fullName}
-                                                    onChange={handleChange}
-                                                    placeholder="Enter your full name"
-                                                />
-                                            </div>
-                                            {errors.fullName && <span className="signup-error-text">{errors.fullName}</span>}
-                                        </div>
-
-                                        <div className="signup-form-group">
-                                            <label htmlFor="phone">Phone Number *</label>
-                                            <div className={`signup-input-wrapper ${errors.phone ? 'error' : ''}`}>
-                                                <Phone size={18} />
-                                                <input
-                                                    type="tel"
-                                                    id="phone"
-                                                    name="phone"
-                                                    value={formData.phone}
-                                                    onChange={handleChange}
-                                                    placeholder="+971 50 123 4567"
-                                                />
-                                            </div>
-                                            {errors.phone && <span className="signup-error-text">{errors.phone}</span>}
-                                        </div>
-                                    </div>
-
-                                    <div className="signup-form-row">
-                                        <div className="signup-form-group">
-                                            <label htmlFor="nationality">Nationality</label>
-                                            <div className="signup-input-wrapper signup-select-wrapper">
-                                                <select
-                                                    id="nationality"
-                                                    name="nationality"
-                                                    value={formData.nationality}
-                                                    onChange={handleChange}
-                                                >
-                                                    <option value="">Select nationality</option>
-                                                    {nationalities.map(nat => (
-                                                        <option key={nat} value={nat}>{nat}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <div className="signup-form-group">
-                                            <label htmlFor="dateOfBirth">Date of Birth</label>
-                                            <div className="signup-input-wrapper">
-                                                <Calendar size={18} />
-                                                <input
-                                                    type="date"
-                                                    id="dateOfBirth"
-                                                    name="dateOfBirth"
-                                                    value={formData.dateOfBirth}
-                                                    onChange={handleChange}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="signup-form-group">
-                                        <label htmlFor="emiratesId">Emirates ID *</label>
-                                        <div className={`signup-input-wrapper ${errors.emiratesId ? 'error' : ''}`}>
-                                            <CreditCard size={18} />
+                                    <div className="otp-inputs">
+                                        {otp.map((digit, index) => (
                                             <input
+                                                key={index}
+                                                ref={el => otpRefs.current[index] = el}
                                                 type="text"
-                                                id="emiratesId"
-                                                name="emiratesId"
-                                                value={formData.emiratesId}
-                                                onChange={handleEmiratesIdChange}
-                                                placeholder="784-XXXX-XXXXXXX-X"
-                                                maxLength="18"
+                                                inputMode="numeric"
+                                                maxLength={1}
+                                                value={digit}
+                                                onChange={(e) => handleOtpChange(index, e.target.value)}
+                                                onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                                                onPaste={index === 0 ? handleOtpPaste : undefined}
+                                                className="otp-input"
                                             />
-                                        </div>
-                                        {errors.emiratesId && <span className="signup-error-text">{errors.emiratesId}</span>}
+                                        ))}
                                     </div>
 
-                                    <div className="signup-form-row">
-                                        <div className="signup-form-group">
-                                            <label htmlFor="maritalStatus">Marital Status</label>
-                                            <div className="signup-input-wrapper signup-select-wrapper">
-                                                <select
-                                                    id="maritalStatus"
-                                                    name="maritalStatus"
-                                                    value={formData.maritalStatus}
-                                                    onChange={handleChange}
-                                                >
-                                                    <option value="">Select status</option>
-                                                    <option value="Single">Single</option>
-                                                    <option value="Married">Married</option>
-                                                    <option value="Divorced">Divorced</option>
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <div className="signup-form-group">
-                                            <label htmlFor="numberOfOccupants">Number of Occupants</label>
-                                            <div className="signup-input-wrapper">
-                                                <Users size={18} />
-                                                <input
-                                                    type="number"
-                                                    id="numberOfOccupants"
-                                                    name="numberOfOccupants"
-                                                    value={formData.numberOfOccupants}
-                                                    onChange={handleChange}
-                                                    min="1"
-                                                    max="20"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {currentStep === 3 && (
-                                <div className="signup-form-step">
-                                    <div className="signup-step-section">
-                                        <h3 className="signup-section-title">Employment Details</h3>
-                                        <p className="signup-section-desc">Your employment information helps landlords assess your application.</p>
-                                    </div>
-
-                                    <div className="signup-form-group">
-                                        <label htmlFor="employmentStatus">Employment Status *</label>
-                                        <div className={`signup-input-wrapper signup-select-wrapper ${errors.employmentStatus ? 'error' : ''}`}>
-                                            <select
-                                                id="employmentStatus"
-                                                name="employmentStatus"
-                                                value={formData.employmentStatus}
-                                                onChange={handleChange}
+                                    <div className="otp-resend">
+                                        {otpTimer > 0 ? (
+                                            <p>Resend code in <strong>{otpTimer}s</strong></p>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className="otp-resend-btn"
+                                                onClick={handleResendOTP}
+                                                disabled={resendLoading}
                                             >
-                                                <option value="">Select status</option>
-                                                <option value="Employed">Employed</option>
-                                                <option value="Self-employed">Self-employed</option>
-                                                <option value="Student">Student</option>
-                                                <option value="Retired">Retired</option>
-                                                <option value="Unemployed">Unemployed</option>
-                                            </select>
-                                        </div>
-                                        {errors.employmentStatus && <span className="signup-error-text">{errors.employmentStatus}</span>}
-                                    </div>
-
-                                    {(formData.employmentStatus === 'Employed' || formData.employmentStatus === 'Self-employed') && (
-                                        <>
-                                            <div className="signup-form-row">
-                                                <div className="signup-form-group">
-                                                    <label htmlFor="companyName">Company Name *</label>
-                                                    <div className={`signup-input-wrapper ${errors.companyName ? 'error' : ''}`}>
-                                                        <Building size={18} />
-                                                        <input
-                                                            type="text"
-                                                            id="companyName"
-                                                            name="companyName"
-                                                            value={formData.companyName}
-                                                            onChange={handleChange}
-                                                            placeholder="Enter company name"
-                                                        />
-                                                    </div>
-                                                    {errors.companyName && <span className="signup-error-text">{errors.companyName}</span>}
-                                                </div>
-
-                                                <div className="signup-form-group">
-                                                    <label htmlFor="jobTitle">Job Title *</label>
-                                                    <div className={`signup-input-wrapper ${errors.jobTitle ? 'error' : ''}`}>
-                                                        <Briefcase size={18} />
-                                                        <input
-                                                            type="text"
-                                                            id="jobTitle"
-                                                            name="jobTitle"
-                                                            value={formData.jobTitle}
-                                                            onChange={handleChange}
-                                                            placeholder="Enter job title"
-                                                        />
-                                                    </div>
-                                                    {errors.jobTitle && <span className="signup-error-text">{errors.jobTitle}</span>}
-                                                </div>
-                                            </div>
-
-                                            <div className="signup-form-group">
-                                                <label htmlFor="monthlySalary">Monthly Salary (AED)</label>
-                                                <div className="signup-input-wrapper">
-                                                    <span className="signup-currency-prefix">AED</span>
-                                                    <input
-                                                        type="number"
-                                                        id="monthlySalary"
-                                                        name="monthlySalary"
-                                                        value={formData.monthlySalary}
-                                                        onChange={handleChange}
-                                                        placeholder="Enter monthly salary"
-                                                        className="with-prefix"
-                                                    />
-                                                </div>
-                                                <span className="signup-helper-text">Optional - You can add this later</span>
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
-                            )}
-
-                            {currentStep === 4 && (
-                                <div className="signup-form-step">
-                                    <div className="signup-step-section">
-                                        <h3 className="signup-section-title">Additional Information</h3>
-                                        <p className="signup-section-desc">Optional details that may be helpful for your applications.</p>
-                                    </div>
-
-                                    <div className="signup-form-group">
-                                        <label htmlFor="currentAddress">Current Address</label>
-                                        <div className="signup-input-wrapper">
-                                            <MapPin size={18} />
-                                            <textarea
-                                                id="currentAddress"
-                                                name="currentAddress"
-                                                value={formData.currentAddress}
-                                                onChange={handleChange}
-                                                placeholder="Enter your current address"
-                                                rows="2"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="signup-form-row">
-                                        <div className="signup-form-group">
-                                            <label htmlFor="emergencyContactName">Emergency Contact Name</label>
-                                            <div className="signup-input-wrapper">
-                                                <User size={18} />
-                                                <input
-                                                    type="text"
-                                                    id="emergencyContactName"
-                                                    name="emergencyContactName"
-                                                    value={formData.emergencyContactName}
-                                                    onChange={handleChange}
-                                                    placeholder="Contact name"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="signup-form-group">
-                                            <label htmlFor="emergencyContactPhone">Emergency Contact Phone</label>
-                                            <div className="signup-input-wrapper">
-                                                <Phone size={18} />
-                                                <input
-                                                    type="tel"
-                                                    id="emergencyContactPhone"
-                                                    name="emergencyContactPhone"
-                                                    value={formData.emergencyContactPhone}
-                                                    onChange={handleChange}
-                                                    placeholder="+971 50 123 4567"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="signup-agreements-section">
-                                        <h4>Terms & Agreements</h4>
-
-                                        <div className={`signup-form-group signup-checkbox-group ${errors.agreeTerms ? 'error' : ''}`}>
-                                            <label className="signup-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    name="agreeTerms"
-                                                    checked={formData.agreeTerms}
-                                                    onChange={handleChange}
-                                                />
-                                                I agree to the <Link to="/terms" target="_blank">Terms of Service</Link> *
-                                            </label>
-                                            {errors.agreeTerms && <span className="signup-error-text">{errors.agreeTerms}</span>}
-                                        </div>
-
-                                        <div className={`signup-form-group signup-checkbox-group ${errors.agreePrivacy ? 'error' : ''}`}>
-                                            <label className="signup-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    name="agreePrivacy"
-                                                    checked={formData.agreePrivacy}
-                                                    onChange={handleChange}
-                                                />
-                                                I agree to the <Link to="/privacy" target="_blank">Privacy Policy</Link> *
-                                            </label>
-                                            {errors.agreePrivacy && <span className="signup-error-text">{errors.agreePrivacy}</span>}
-                                        </div>
+                                                {resendLoading ? (
+                                                    <RefreshCw size={16} className="spinning" />
+                                                ) : (
+                                                    <RefreshCw size={16} />
+                                                )}
+                                                Resend Code
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
-                            )}
 
                             <div className="signup-form-navigation">
-                                {currentStep > 1 && (
                                     <button type="button" className="signup-btn-back" onClick={handleBack}>
                                         <ArrowLeft size={18} />
                                         Back
                                     </button>
-                                )}
 
-                                {currentStep < 4 ? (
-                                    <button type="button" className="signup-btn-next" onClick={handleNext}>
-                                        Next
-                                        <ArrowRight size={18} />
-                                    </button>
-                                ) : (
-                                    <button type="submit" className="signup-btn-submit" disabled={isLoading}>
-                                        {isLoading ? (
+                                <button
+                                    type="button"
+                                    className="signup-btn-submit"
+                                    onClick={handleVerifyAndRegister}
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? (
                                             <>
                                                 <span className="signup-spinner"></span>
                                                 Creating Account...
                                             </>
                                         ) : (
                                             <>
-                                                Create Account
+                                                Verify & Create Account
                                                 <ChevronRight size={18} />
                                             </>
                                         )}
                                     </button>
+                            </div>
+                            </form>
                                 )}
                             </div>
-                        </form>
 
                         <div className="signup-form-footer">
                             <p>
