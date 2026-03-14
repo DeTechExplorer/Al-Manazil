@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef  } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, AlertCircle,
@@ -6,6 +6,7 @@ import {
     MapPin, Users, Check, ChevronRight
 } from 'lucide-react';
 import '../css/TenantSignUp.css';
+
 
 export default function TenantSignUp() {
     const navigate = useNavigate();
@@ -16,39 +17,38 @@ export default function TenantSignUp() {
     const [isLoading, setIsLoading] = useState(false);
     const [signupError, setSignupError] = useState('');
 
+    const [otp, setOtp] = useState(['', '', '', '', '', '']);
+    const [otpTimer, setOtpTimer] = useState(0);
+    const [resendLoading, setResendLoading] = useState(false);
+    const otpRefs = useRef([]);
+
+
     const [formData, setFormData] = useState({
         email: '',
         password: '',
         confirmPassword: '',
         fullName: '',
         phone: '',
-        nationality: '',
-        dateOfBirth: '',
-        emiratesId: '',
-        maritalStatus: '',
-        numberOfOccupants: 1,
-        employmentStatus: '',
-        companyName: '',
-        jobTitle: '',
-        monthlySalary: '',
-        currentAddress: '',
-        emergencyContactName: '',
-        emergencyContactPhone: '',
         agreeTerms: false,
-        agreePrivacy: false
+
     });
 
     const steps = [
         { id: 1, title: 'Account', description: 'Create your login credentials' },
-        { id: 2, title: 'Personal', description: 'Your personal information' },
-        { id: 3, title: 'Employment', description: 'Your work details' },
-        { id: 4, title: 'Additional', description: 'Address & emergency contact' }
+        { id: 2, title: 'Verify', description: 'Verify your email address' },
+        { id: 3, title: 'Complete', description: 'Finish registration' }
     ];
 
-    const nationalities = [
-        'UAE', 'Saudi Arabia', 'Egypt', 'India', 'Pakistan', 'Philippines',
-        'Bangladesh', 'United Kingdom', 'United States', 'Other'
-    ];
+    useEffect(() => {
+        let interval;
+        if (otpTimer > 0) {
+            interval = setInterval(() => {
+                setOtpTimer(prev => prev - 1);
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [otpTimer]);
+
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -62,14 +62,40 @@ export default function TenantSignUp() {
         setSignupError('');
     };
 
+    const handleOtpKeyDown = (index, e) => {
+        if (e.key === 'Backspace' && !otp[index] && index > 0) {
+            otpRefs.current[index - 1]?.focus();
+        }
+    };
+
+    const handleOtpPaste = (e) => {
+        e.preventDefault();
+        const pastedData = e.clipboardData.getData('text').slice(0, 6);
+        if (/^\d+$/.test(pastedData)) {
+            const newOtp = pastedData.split('').concat(Array(6).fill('')).slice(0, 6);
+            setOtp(newOtp);
+            otpRefs.current[Math.min(pastedData.length, 5)]?.focus();
+        }
+    };
+
+
+
     const validateStep = (step) => {
         const newErrors = {};
 
         if (step === 1) {
+            if (!formData.full_name.trim()) {
+                newErrors.full_name = 'Full name is required';
+            }
             if (!formData.email.trim()) {
                 newErrors.email = 'Email is required';
             } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
                 newErrors.email = 'Please enter a valid email';
+            }
+            if (!formData.phone.trim()) {
+                newErrors.phone = 'Phone number is required';
+            } else if (!/^(\+971|971|05|5)\d{8,9}$/.test(formData.phone.replace(/\s/g, ''))) {
+                newErrors.phone = 'Please enter a valid UAE phone number';
             }
             if (!formData.password) {
                 newErrors.password = 'Password is required';
@@ -83,50 +109,40 @@ export default function TenantSignUp() {
             } else if (formData.password !== formData.confirmPassword) {
                 newErrors.confirmPassword = 'Passwords do not match';
             }
-        }
-
-        if (step === 2) {
-            if (!formData.fullName.trim()) {
-                newErrors.fullName = 'Full name is required';
-            }
-            if (!formData.phone.trim()) {
-                newErrors.phone = 'Phone number is required';
-            } else if (!/^(\+971|971|05|5)\d{8,9}$/.test(formData.phone.replace(/\s/g, ''))) {
-                newErrors.phone = 'Please enter a valid UAE phone number';
-            }
-            if (!formData.emiratesId.trim()) {
-                newErrors.emiratesId = 'Emirates ID is required';
-            } else if (!/^784-\d{4}-\d{7}-\d{1}$/.test(formData.emiratesId)) {
-                newErrors.emiratesId = 'Format: 784-XXXX-XXXXXXX-X';
-            }
-        }
-
-        if (step === 3) {
-            if (!formData.employmentStatus) {
-                newErrors.employmentStatus = 'Employment status is required';
-            }
-            if (formData.employmentStatus === 'Employed' || formData.employmentStatus === 'Self-employed') {
-                if (!formData.companyName.trim()) {
-                    newErrors.companyName = 'Company name is required';
-                }
-                if (!formData.jobTitle.trim()) {
-                    newErrors.jobTitle = 'Job title is required';
-                }
-            }
-        }
-
-        if (step === 4) {
             if (!formData.agreeTerms) {
                 newErrors.agreeTerms = 'You must agree to the Terms of Service';
-            }
-            if (!formData.agreePrivacy) {
-                newErrors.agreePrivacy = 'You must agree to the Privacy Policy';
             }
         }
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
+
+
+    const handleSendOTP = async () => {
+        if (!validateStep(1)) return;
+
+        setIsLoading(true);
+        setSignupError('');
+
+        try {
+            await api.post('/tenants/register/initiate', {
+                email: formData.email,
+                password: formData.password,
+                full_name: formData.full_name,
+                phone: formData.phone
+            });
+
+            setOtpTimer(60);
+            setCurrentStep(2);
+        } catch (error) {
+            setSignupError(error.response?.data?.message || 'Failed to send verification code');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+
 
     const handleNext = () => {
         if (validateStep(currentStep)) {

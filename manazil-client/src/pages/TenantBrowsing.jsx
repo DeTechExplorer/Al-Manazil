@@ -308,7 +308,7 @@ export default function TenantSearch() {
                   <button className="sidebar-login-btn" onClick={() => navigate('/tenant/login')}>
                     Sign In
                   </button>
-                  <button className="sidebar-signup-btn" onClick={() => navigate('/tenant/signup')}>
+                  <button className="sidebar-signup-btn" onClick={() => navigate('/tenant/register')}>
                     Create Account
                   </button>
                 </div>
@@ -342,7 +342,7 @@ export default function TenantSearch() {
                 <button className="btn-header-signin" onClick={() => navigate('/tenant/login')}>
               Sign In
             </button>
-              <button className="btn-header-register" onClick={() => navigate('/tenant/signup')}>
+              <button className="btn-header-register" onClick={() => navigate('/tenant/register')}>
                 Sign Up
               </button>
             </div>
