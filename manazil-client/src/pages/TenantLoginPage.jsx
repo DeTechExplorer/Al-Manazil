@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import '../css/TenantLogin.css';
+import { tenantLogin } from '../api/authApi';
+import { useAuth } from '../context/AuthContext';
+
 
 export default function TenantLogin() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { login, isAuthenticated } = useAuth();
     const [formData, setFormData] = useState({
         email: '',
         password: ''
@@ -13,6 +18,21 @@ export default function TenantLogin() {
     const [errors, setErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [loginError, setLoginError] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
+
+
+    useEffect(() => {
+        if (location.state?.message) {
+            setSuccessMessage(location.state.message);
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state]);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate('/tenant/search');
+        }
+    }, [isAuthenticated, navigate]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -22,6 +42,7 @@ export default function TenantLogin() {
             setErrors(prev => ({ ...prev, [name]: '' }));
         }
         setLoginError('');
+        setSuccessMessage('');
     };
 
     const validateForm = () => {
@@ -43,40 +64,32 @@ export default function TenantLogin() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         if (!validateForm()) return;
 
         setIsLoading(true);
         setLoginError('');
+        setSuccessMessage('');
 
         try {
-            const response = await loginTenant(formData);
-            if (response.success) {
-                localStorage.setItem('token', response.token);
-                localStorage.setItem('user', JSON.stringify(response.user));
+            const response = await tenantLogin({
+                email: formData.email,
+                password: formData.password
+            });
 
+            if (response.data.success) {
+                login(response.data.token, {
+                    ...response.data.user,
+                    ...response.data.profile
+                });
 
                 navigate('/tenant/search');
             }
         } catch (error) {
-            setLoginError(error.message || 'Invalid email or password. Please try again.');
+            const errorMessage = error.response?.data?.message || 'Invalid email or password. Please try again.';
+            setLoginError(errorMessage);
         } finally {
             setIsLoading(false);
         }
-    };
-
-    const loginTenant = async (data) => {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        return {
-            success: true,
-            token: 'demo-token-123',
-            user: {
-                id: 1,
-                email: data.email,
-                role: 'tenant',
-                full_name: 'Demo User'
-            }
-        };
     };
 
     return (
@@ -129,6 +142,13 @@ export default function TenantLogin() {
                             <h2>Sign In</h2>
                             <p>Enter your credentials to access your account</p>
                         </div>
+
+                        {successMessage && (
+                            <div className="login-success-banner">
+                                <CheckCircle size={18} />
+                                <span>{successMessage}</span>
+                            </div>
+                        )}
 
                         {loginError && (
                             <div className="login-error-banner">
