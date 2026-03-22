@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, Heart, Bed, Bath, Square, Star,
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import '../css/TenantBrowsing.css';
 import { useAuth } from '../context/AuthContext';
+import api from '../api/axiosClient';
 
 export default function TenantSearch() {
   const navigate = useNavigate();
@@ -17,6 +18,19 @@ export default function TenantSearch() {
   const { user, isAuthenticated, logout } = useAuth();
 
 
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const response = await api.get('/properties');
+        setProperties(response.data.properties || []);
+      } catch (err) {
+        console.error('Failed to fetch properties:', err);
+      } finally {
+        setIsPageLoading(false);
+      }
+    };
+    fetchProperties();
+  }, []);
 
 
   const [filters, setFilters] = useState({
@@ -44,123 +58,8 @@ export default function TenantSearch() {
     { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/tenant/complaints', requiresLease: true, requiresAuth: true, }
   ];
 
-
-  const properties = [
-    {
-      id: 1,
-      title: 'Luxury Marina Apartment with Sea View',
-      location: 'Dubai Marina',
-      emirate: 'Dubai',
-      price: 95000,
-      priceType: 'year',
-      type: 'Apartment',
-      bedrooms: 2,
-      bathrooms: 2,
-      area: 1200,
-      image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-      amenities: ['Pool', 'Gym', 'Parking', 'Security', 'Balcony'],
-      landlord: 'Ahmed Properties',
-      rating: 4.8,
-      featured: true,
-      available: true,
-      postedDate: '2025-01-10'
-    },
-    {
-      id: 2,
-      title: 'Modern Business Bay Studio',
-      location: 'Business Bay',
-      emirate: 'Dubai',
-      price: 55000,
-      priceType: 'year',
-      type: 'Studio',
-      bedrooms: 0,
-      bathrooms: 1,
-      area: 650,
-      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-      amenities: ['Gym', 'Parking', 'Metro Access', 'Furnished'],
-      landlord: 'Marina Properties',
-      rating: 4.5,
-      featured: false,
-      available: true,
-      postedDate: '2025-01-08'
-    },
-    {
-      id: 3,
-      title: 'Spacious Family Villa in Jumeirah',
-      location: 'Jumeirah',
-      emirate: 'Dubai',
-      price: 280000,
-      priceType: 'year',
-      type: 'Villa',
-      bedrooms: 4,
-      bathrooms: 5,
-      area: 3500,
-      image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800',
-      amenities: ['Private Garden', 'Pool', 'Maid Room', 'Parking', 'Security'],
-      landlord: 'Al-Mansouri Properties',
-      rating: 4.9,
-      featured: true,
-      available: true,
-      postedDate: '2025-01-12'
-    },
-    {
-      id: 4,
-      title: 'Cozy 1BR in Al Majaz',
-      location: 'Al Majaz',
-      emirate: 'Sharjah',
-      price: 32000,
-      priceType: 'year',
-      type: 'Apartment',
-      bedrooms: 1,
-      bathrooms: 1,
-      area: 800,
-      image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
-      amenities: ['Parking', 'Gym', 'Lake View'],
-      landlord: 'Sharjah Homes',
-      rating: 4.3,
-      featured: false,
-      available: true,
-      postedDate: '2025-01-05'
-    },
-    {
-      id: 5,
-      title: 'JBR Beachfront Apartment',
-      location: 'JBR',
-      emirate: 'Dubai',
-      price: 120000,
-      priceType: 'year',
-      type: 'Apartment',
-      bedrooms: 2,
-      bathrooms: 2,
-      area: 1400,
-      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800',
-      amenities: ['Beach Access', 'Pool', 'Gym', 'Concierge', 'Parking'],
-      landlord: 'JBR Living',
-      rating: 4.7,
-      featured: true,
-      available: true,
-      postedDate: '2025-01-11'
-    },
-    {
-      id: 6,
-      title: 'Downtown Dubai 3BR with Burj View',
-      location: 'Downtown Dubai',
-      emirate: 'Dubai',
-      price: 180000,
-      priceType: 'year',
-      type: 'Apartment',
-      bedrooms: 3,
-      bathrooms: 3,
-      area: 1800,
-      image: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800',
-      amenities: ['Burj Khalifa View', 'Pool', 'Gym', 'Concierge', 'Parking'],
-      landlord: 'Downtown Properties',
-      rating: 4.8,
-      featured: false,
-      available: true,
-      postedDate: '2025-01-09'
-    }
-  ];
+  const [properties, setProperties] = useState([]);
+  const [isPageLoading, setIsPageLoading] = useState(true);
 
   const emirates = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'];
 
@@ -206,6 +105,7 @@ export default function TenantSearch() {
 
   const hasActiveLease = user?.hasActiveLease || false;
 
+  if (isPageLoading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'100vh'}}>Loading properties...</div>;
   return (
       <div className="tenant-layout">
         {sidebarOpen && (

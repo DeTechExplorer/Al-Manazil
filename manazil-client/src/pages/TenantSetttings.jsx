@@ -79,16 +79,7 @@ export default function TenantSettings() {
         fetchProfile();
     }, [isAuthenticated, navigate]);
 
-    useEffect(() => {
-        if (isPageLoading) return;
-        if (!isAuthenticated) {
-            navigate('/tenant/login');
-            return;
-        }
-        fetchProfile();
-    }, [isAuthenticated, isPageLoading, navigate]);
 
-    
     const fetchProfile = async () => {
         setIsPageLoading(true);
         setError('');

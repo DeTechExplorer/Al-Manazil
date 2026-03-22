@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Search, Heart, Home, FileText, CreditCard, MessageSquare,
@@ -8,7 +8,8 @@ import {
     Camera, Upload, Trash2, Eye, CheckCheck, AlertTriangle
 } from 'lucide-react';
 import "../css/TenantComplaints.css";
-
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 const TenantComplaints = () => {
     const navigate = useNavigate();
@@ -19,8 +20,9 @@ const TenantComplaints = () => {
     const [tcShowCreateModal, setTcShowCreateModal] = useState(false);
     const [tcNewMessage, setTcNewMessage] = useState('');
     const [tcSidebarOpen, setTcSidebarOpen] = useState(false);
-
-
+    const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+    const [isPageLoading, setIsPageLoading] = useState(false);
+    const [tcComplaints, setTcComplaints] = useState([]);
     const [tcComplaintForm, setTcComplaintForm] = useState({
         propertyId: '',
         category: '',
@@ -66,107 +68,6 @@ const TenantComplaints = () => {
             email: 'fatima.zahra@email.com'
         }
     });
-
-    const [tcComplaints, setTcComplaints] = useState([
-        {
-            id: 1,
-            propertyId: 1,
-            property: {
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K'
-            },
-            landlord: {
-                name: 'Fatima Al Zahra',
-                phone: '+971 55 333 4444',
-                email: 'fatima.zahra@email.com'
-            },
-            category: 'HVAC',
-            issue: 'Air conditioning making loud noise',
-            description: 'The AC unit has been making a loud rattling noise for the past 3 days.',
-            images: [
-                'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=400'
-            ],
-            status: 'in-progress',
-            priority: 'medium',
-            submittedOn: '2026-03-08',
-            submittedTime: '14:30',
-            notes: [
-                {
-                    id: 1,
-                    text: 'Thank you for reporting this. I have contacted the AC technician.',
-                    date: '2026-03-08',
-                    time: '16:45',
-                    by: 'landlord',
-                    byName: 'Fatima Al Zahra'
-                },
-                {
-                    id: 2,
-                    text: 'Yes, I will be home. Thank you for the quick response.',
-                    date: '2026-03-08',
-                    time: '17:00',
-                    by: 'tenant',
-                    byName: 'Aysha Al Awbathani'
-                }
-            ]
-        },
-        {
-            id: 2,
-            propertyId: 1,
-            property: {
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K'
-            },
-            landlord: {
-                name: 'Fatima Al Zahra',
-                phone: '+971 55 333 4444',
-                email: 'fatima.zahra@email.com'
-            },
-            category: 'Plumbing',
-            issue: 'Kitchen sink draining slowly',
-            description: 'The kitchen sink has been draining very slowly.',
-            images: [],
-            status: 'resolved',
-            priority: 'low',
-            submittedOn: '2026-02-20',
-            submittedTime: '09:15',
-            resolvedOn: '2026-02-22',
-            notes: [
-                {
-                    id: 1,
-                    text: 'Plumber visited and cleared the blockage.',
-                    date: '2026-02-22',
-                    time: '16:00',
-                    by: 'landlord',
-                    byName: 'Fatima Al Zahra'
-                },
-                {
-                    id: 2,
-                    text: 'Monday 2-4 PM works for me.',
-                    date: '2026-02-20',
-                    time: '11:30',
-                    by: 'tenant',
-                    byName: 'Aysha Al Awbathani'
-                },
-                {
-                    id: 3,
-                    text: 'Plumber visited and cleared the blockage. The drain should work normally now. Please let me know if the issue persists.',
-                    date: '2026-02-22',
-                    time: '16:00',
-                    by: 'landlord',
-                    byName: 'Fatima Al Zahra'
-                },
-                {
-                    id: 4,
-                    text: 'Yes, it is working perfectly now. Thank you!',
-                    date: '2026-02-22',
-                    time: '18:30',
-                    by: 'tenant',
-                    byName: 'Aysha Al Awbathani'
-                }
-            ]
-        }
-    ]);
-
 
     const tcFormatDate = (dateStr) => {
         if (!dateStr) return 'N/A';
@@ -247,67 +148,57 @@ const TenantComplaints = () => {
         }));
     };
 
-    const tcHandleSubmitComplaint = () => {
+    const tcHandleSubmitComplaint = async () => {
         if (!tcComplaintForm.category || !tcComplaintForm.issue || !tcComplaintForm.description) {
             alert('Please fill in all required fields');
             return;
         }
-
-        const timestamp = new Date().toISOString();
-        const newComplaint = {
-            id: Date.now(),
-            propertyId: tcActiveProperty.id,
-            property: {
-                title: tcActiveProperty.title,
-                location: tcActiveProperty.location
-            },
-            landlord: tcActiveProperty.landlord,
-            category: tcCategories.find(c => c.id === tcComplaintForm.category)?.label || tcComplaintForm.category,
-            issue: tcComplaintForm.issue,
-            description: tcComplaintForm.description,
-            images: tcComplaintForm.images,
-            status: 'in-progress',
-            priority: 'medium',
-            submittedOn: timestamp.split('T')[0],
-            submittedTime: new Date().toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
-            notes: []
-        };
-
-        setTcComplaints(prev => [newComplaint, ...prev]);
-        setTcShowCreateModal(false);
-        setTcComplaintForm({
-            propertyId: '',
-            category: '',
-            issue: '',
-            description: '',
-            images: []
-        });
+        try {
+            const response = await api.post('/tenants/complaints', {
+                property_id: tcActiveProperty.id,
+                landlord_user_id: tcActiveProperty.landlord?.id,
+                category: tcComplaintForm.category.toUpperCase(),
+                title: tcComplaintForm.issue,
+                description: tcComplaintForm.description,
+                priority: 'MEDIUM'
+            });
+            if (response.data.success) {
+                setTcShowCreateModal(false);
+                setTcComplaintForm({ propertyId: '', category: '', issue: '', description: '', images: [] });
+                const refresh = await api.get('/tenants/complaints');
+                if (refresh.data.success) setTcComplaints(refresh.data.complaints);
+            }
+        } catch (err) {
+            console.error('createComplaint error:', err);
+        }
     };
 
-    const tcHandleSendMessage = () => {
+    const tcHandleSendMessage = async () => {
         if (!tcNewMessage.trim() || !tcSelectedComplaint) return;
-
+        try{
+            const response = await api.post(`/tenants/complaints/${tcSelectedComplaint.id}/messages`, {
+                message_text: tcNewMessage
+            });
+     if (response.data.success) {
         const newNote = {
-            id: Date.now(),
+            id: response.data.message.message_id,
             text: tcNewMessage,
             date: new Date().toISOString().split('T')[0],
             time: new Date().toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
             by: 'tenant',
-            byName: 'Aysha Al Awbathani'
+            byName: user?.full_name || 'You'
         };
-
         setTcComplaints(prev => prev.map(c =>
             c.id === tcSelectedComplaint.id
                 ? { ...c, notes: [...c.notes, newNote] }
                 : c
         ));
-
-        setTcSelectedComplaint(prev => ({
-            ...prev,
-            notes: [...prev.notes, newNote]
-        }));
-
-        setTcNewMessage('');
+         setTcSelectedComplaint(prev => ({ ...prev, notes: [...prev.notes, newNote] }));
+         setTcNewMessage('');
+     }
+        } catch (err) {
+            console.error('sendMessage error:', err);
+        }
     };
 
 
@@ -375,7 +266,7 @@ const TenantComplaints = () => {
                     <div className="tc-sidebar__user">
                         <div className="tc-sidebar__user-avatar"><User size={20} /></div>
                         <div className="tc-sidebar__user-info">
-                            <span className="tc-sidebar__user-name">Aysha Al Awbathani</span>
+                            <span className="tc-sidebar__user-name">{user?.full_name || 'Tenant'}</span>
                             <span className="tc-sidebar__user-role">Tenant</span>
                         </div>
                         <div className="tc-sidebar__user-actions">

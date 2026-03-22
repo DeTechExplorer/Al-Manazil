@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Home, Search, Heart, FileText, CreditCard, MessageSquare,
@@ -8,6 +8,8 @@ import {
     CalendarDays, FileSignature, AlertTriangle, ChevronRight
 } from 'lucide-react';
 import '../css/TenantLease.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 const TenantLease = () => {
     const navigate = useNavigate();
@@ -16,6 +18,10 @@ const TenantLease = () => {
     const [tlShowSignModal, setTlShowSignModal] = useState(false);
     const [tlAgreedToTerms, setTlAgreedToTerms] = useState(false);
     const [tlSidebarOpen, setTlSidebarOpen] = useState(false);
+    const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+    const [isPageLoading, setIsPageLoading] = useState(true);
+    const [tlPendingLeases, setTlPendingLeases] = useState([]);
+    const [tlActiveLeases, setTlActiveLeases] = useState([]);
 
 
     const tlNavItems = [
@@ -31,115 +37,72 @@ const TenantLease = () => {
     ];
 
 
-    const [tlPendingLeases, setTlPendingLeases] = useState([
-        {
-            id: 2,
-            status: 'pending',
-            landlord: {
-                id: 101,
-                name: 'Ahmed Al Maktoum',
-                email: 'ahmed.maktoum@email.com',
-                phone: '+971 50 111 2222',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                verified: true
-            },
-            property: {
-                id: 5,
-                title: 'Premium 3BR Penthouse in JBR',
-                location: 'JBR, Sadaf Tower, Penthouse Level',
-                image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-                type: 'Penthouse',
-                bedrooms: 3,
-                bathrooms: 4,
-                area: 4200,
-                furnished: 'Furnished',
-                parking: 3
-            },
-            startDate: '2026-04-01',
-            endDate: '2027-03-31',
-            duration: 12,
-            annualRent: 350000,
-            securityDeposit: 17500,
-            paymentSchedule: 2,
-            payments: [
-                { amount: 175000, dueDate: '2026-04-01', status: 'pending' },
-                { amount: 175000, dueDate: '2026-10-01', status: 'pending' }
-            ],
-            responsibilities: {
-                dewa: 'tenant',
-                chiller: 'tenant',
-                ejari: 'tenant'
-            },
-            noticePeriod: 90,
-            specialTerms: '',
-            landlordSignedAt: '2026-03-08T11:00:00',
-            tenantSignedAt: null,
-            createdAt: '2026-03-08T10:00:00',
-            auditLog: [
-                { action: 'created', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2026-03-08T10:00:00' },
-                { action: 'landlord_signed', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2026-03-08T11:00:00' },
-                { action: 'sent_to_tenant', by: 'system', at: '2026-03-08T11:00:00' }
-            ]
+    useEffect(() => {
+        if (authLoading) return;
+        if (!isAuthenticated) {
+            navigate('/tenant/login');
+            return;
         }
-    ]);
-
-
-    const [tlActiveLeases, setTlActiveLeases] = useState([
-        {
-            id: 1,
-            status: 'active',
-            landlord: {
-                id: 102,
-                name: 'Fatima Al Zahra',
-                email: 'fatima.zahra@email.com',
-                phone: '+971 55 333 4444',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-                verified: true
-            },
-            property: {
-                id: 2,
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K, Unit 1805',
-                image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                type: 'Studio',
-                bedrooms: 0,
-                bathrooms: 1,
-                area: 520,
-                furnished: 'Furnished',
-                parking: 1
-            },
-            startDate: '2025-06-01',
-            endDate: '2026-05-31',
-            duration: 12,
-            annualRent: 45000,
-            securityDeposit: 2250,
-            paymentSchedule: 4,
-            payments: [
-                { amount: 11250, dueDate: '2025-06-01', status: 'paid', paidAt: '2025-05-28' },
-                { amount: 11250, dueDate: '2025-09-01', status: 'paid', paidAt: '2025-08-30' },
-                { amount: 11250, dueDate: '2025-12-01', status: 'paid', paidAt: '2025-11-29' },
-                { amount: 11250, dueDate: '2026-03-01', status: 'upcoming' }
-            ],
-            responsibilities: {
-                dewa: 'tenant',
-                chiller: 'tenant',
-                ejari: 'shared'
-            },
-            noticePeriod: 90,
-            ejariNumber: 'EJARI-2025-123456',
-            landlordSignedAt: '2025-05-18T14:00:00',
-            tenantSignedAt: '2025-05-20T10:00:00',
-            createdAt: '2025-05-15T09:00:00',
-            auditLog: [
-                { action: 'created', by: 'landlord', byName: 'Fatima Al Zahra', at: '2025-05-15T09:00:00' },
-                { action: 'landlord_signed', by: 'landlord', byName: 'Fatima Al Zahra', at: '2025-05-18T14:00:00' },
-                { action: 'sent_to_tenant', by: 'system', at: '2025-05-18T14:00:00' },
-                { action: 'tenant_signed', by: 'tenant', byName: 'Aysha Al Awbathani', at: '2025-05-20T10:00:00' },
-                { action: 'activated', by: 'system', at: '2025-05-20T10:00:00' }
-            ]
-        }
-    ]);
-
+        const fetchLeases = async () => {
+            setIsPageLoading(true);
+            try {
+                const response = await api.get('/tenants/lease');
+                if (response.data.success) {
+                    const mapLease = (l) => ({
+                        id: l.lease_id,
+                        status: l.lease_status,
+                        landlord: {
+                            id: l.landlord_user_id,
+                            name: l.landlord_name,
+                            email: l.landlord_email,
+                            phone: l.landlord_phone,
+                            avatar: '',
+                            verified: true
+                        },
+                        property: {
+                            id: l.property_id,
+                            title: l.property_title,
+                            location: l.property_location,
+                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            type: 'Apartment',
+                            bedrooms: l.bedrooms,
+                            bathrooms: l.bathrooms,
+                            area: l.area_sqft,
+                            furnished: l.utilities_included ? 'Furnished' : 'Unfurnished',
+                        },
+                        startDate: l.start_date,
+                        endDate: l.end_date,
+                        duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
+                        annualRent: l.rent_amount * 12,
+                        securityDeposit: l.security_deposit || 0,
+                        paymentSchedule: l.payments?.length || 1,
+                        payments: l.payments?.map(p => ({
+                            amount: p.amount,
+                            dueDate: p.due_date,
+                            status: p.payment_status,
+                            paidAt: p.paid_date
+                        })) || [],
+                        responsibilities: {
+                            dewa: 'tenant',
+                            chiller: 'tenant',
+                            ejari: 'shared'
+                        },
+                        noticePeriod: 90,
+                        landlordSignedAt: l.landlord_signature_date,
+                        tenantSignedAt: l.tenant_signature_date,
+                        createdAt: l.created_at
+                    });
+                    setTlPendingLeases(response.data.pending.map(mapLease));
+                    setTlActiveLeases(response.data.active.map(mapLease));
+                }
+            } catch (err) {
+                console.error('fetchLeases error:', err);
+            } finally {
+                setIsPageLoading(false);
+            }
+        };
+        fetchLeases();
+    }, [isAuthenticated, authLoading, navigate]);
 
     const tlFormatPrice = (price) => {
         if (!price) return '0';
@@ -200,46 +163,34 @@ const TenantLease = () => {
     };
 
 
-    const tlHandleSign = () => {
+    const tlHandleSign = async () => {
         if (!tlSelectedLease || !tlAgreedToTerms) return;
-
-        const timestamp = new Date().toISOString();
-
-        // Updatin the lease
-        const signedLease = {
-            ...tlSelectedLease,
-            status: 'active',
-            tenantSignedAt: timestamp,
-            auditLog: [
-                ...(tlSelectedLease.auditLog || []),
-                {
-                    action: 'tenant_signed',
-                    by: 'tenant',
-                    byName: 'Aysha Al Awbathani',
-                    at: timestamp
-                },
-                {
-                    action: 'activated',
-                    by: 'system',
-                    at: timestamp
-                }
-            ]
-        };
-
-        // Removin from pending toadd to active
-        setTlPendingLeases(prev => prev.filter(l => l.id !== tlSelectedLease.id));
-        setTlActiveLeases(prev => [signedLease, ...prev]);
-
-
-        tlCloseSignModal();
+        try {
+            const response = await api.put(`/tenants/lease/${tlSelectedLease.id}/sign`);
+            if (response.data.success) {
+                const timestamp = new Date().toISOString();
+                const signedLease = {...tlSelectedLease, status: 'active', tenantSignedAt: timestamp};
+                setTlPendingLeases(prev => prev.filter(l => l.id !== tlSelectedLease.id));
+                setTlActiveLeases(prev => [signedLease, ...prev]);
+                tlCloseSignModal();
+            }
+        } catch (err) {
+            console.error('signLease error:', err);
+        }
     };
-
 
     const tlStats = {
         pending: tlPendingLeases.length,
         active: tlActiveLeases.length
     };
 
+    if (isPageLoading) {
+        return (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+                Loading lease...
+            </div>
+        );
+    }
     return (
         <div className="tl-page">
 
@@ -334,7 +285,7 @@ const TenantLease = () => {
                     <div className="tl-sidebar__user">
                         <div className="tl-sidebar__user-avatar"><User size={20} /></div>
                         <div className="tl-sidebar__user-info">
-                            <span className="tl-sidebar__user-name">Aysha Al Awbathani</span>
+                            <span className="tl-sidebar__user-name">{user?.full_name || 'Tenant'}</span>
                             <span className="tl-sidebar__user-role">Tenant</span>
                         </div>
                         <div className="tl-sidebar__user-actions">
@@ -735,7 +686,7 @@ const TenantLease = () => {
                                         <Clock size={20} />
                                         <div>
                                             <span className="tl-modal__signature-role">Tenant (You)</span>
-                                            <span className="tl-modal__signature-name">Aysha Al Awbathani</span>
+                                            <span className="tl-modal__signature-name">{user?.full_name || 'Tenant'}</span>
                                             <span className="tl-modal__signature-pending">Awaiting your signature</span>
                                         </div>
                                     </div>

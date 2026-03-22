@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Home, Search, Heart, FileText, CreditCard, MessageSquare,
@@ -8,6 +8,9 @@ import {
     Send, Unlock, ChevronDown
 } from 'lucide-react';
 import '../css/TenantApplicationPage.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
+
 
 const TenantApplications = () => {
     const navigate = useNavigate();
@@ -18,7 +21,11 @@ const TenantApplications = () => {
     const [taShowApplicationModal, setTaShowApplicationModal] = useState(false);
     const [taSelectedProperty, setTaSelectedProperty] = useState(null);
     const [taSidebarOpen, setTaSidebarOpen] = useState(false);
-
+    const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+    const [isPageLoading, setIsPageLoading] = useState(true);
+    const [taApplications, setTaApplications] = useState([]);
+    const [fetchError, setFetchError] = useState('');
+    const [taUnlockedProperties, setTaUnlockedProperties] = useState([]);
     const [taApplicationForm, setTaApplicationForm] = useState({
         rentalType: 'yearly',
         moveInDate: '',
@@ -44,189 +51,52 @@ const TenantApplications = () => {
     ];
 
 
-    const taUnlockedProperties = [
-        {
-            id: 1,
-            viewingId: 4,
-            property: {
-                id: 5,
-                title: 'Premium 3BR Penthouse in JBR',
-                location: 'JBR, Sadaf Tower, Penthouse Level',
-                image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-                price: 350000,
-                bedrooms: 3,
-                bathrooms: 4,
-                area: 4200,
-                rentalTypes: ['yearly', 'monthly']
-            },
-            landlord: {
-                id: 101,
-                name: 'Ahmed Al Maktoum',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                responseRate: 98,
-                verified: true
-            },
-            viewingDate: '2026-02-01',
-            unlockedAt: '2026-02-01T11:00:00',
-            expiresAt: '2026-04-15T11:00:00'
-        },
-        {
-            id: 2,
-            viewingId: 8,
-            property: {
-                id: 2,
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K, Floor 18',
-                image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                price: 45000,
-                bedrooms: 0,
-                bathrooms: 1,
-                area: 520,
-                rentalTypes: ['yearly']
-            },
-            landlord: {
-                id: 102,
-                name: 'Fatima Al Zahra',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-                responseRate: 95,
-                verified: true
-            },
-            viewingDate: '2026-02-05',
-            unlockedAt: '2026-02-05T15:00:00',
-            expiresAt: '2026-04-19T15:00:00'
-        }
-    ];
 
 
-    const [taApplications, setTaApplications] = useState([
-        {
-            id: 1,
-            property: {
-                id: 1,
-                title: 'Luxury Marina Apartment with Stunning Sea View',
-                location: 'Dubai Marina, Tower 5, Floor 32',
-                image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                price: 95000,
-                bedrooms: 2,
-                bathrooms: 2,
-                area: 1450
-            },
-            landlord: {
-                id: 103,
-                name: 'Mohammed Al Rashid',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-                verified: true
-            },
-            rentalType: 'yearly',
-            moveInDate: '2026-03-01',
-            leaseDuration: '12 months',
-            residents: 2,
-            status: 'under_review',
-            appliedAt: '2026-02-03T10:30:00',
-            lastUpdated: '2026-02-03T10:30:00',
-            documents: [
-                { name: 'Emirates ID', uploaded: true },
-                { name: 'Passport Copy', uploaded: true },
-                { name: 'Salary Certificate', uploaded: true },
-                { name: 'Bank Statement', uploaded: true }
-            ]
-        },
-        {
-            id: 2,
-            property: {
-                id: 3,
-                title: 'Spacious Villa with Private Pool',
-                location: 'Arabian Ranches 2, Palma Residence',
-                image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
-                price: 220000,
-                bedrooms: 4,
-                bathrooms: 5,
-                area: 3800
-            },
-            landlord: {
-                id: 104,
-                name: 'Sara Al Mahmoud',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100',
-                verified: true
-            },
-            rentalType: 'yearly',
-            moveInDate: '2026-04-01',
-            leaseDuration: '24 months',
-            residents: 4,
-            status: 'approved',
-            appliedAt: '2026-01-20T14:00:00',
-            lastUpdated: '2026-01-25T09:00:00',
-            approvedAt: '2026-01-25T09:00:00',
-            documents: [
-                { name: 'Emirates ID', uploaded: true },
-                { name: 'Passport Copy', uploaded: true },
-                { name: 'Salary Certificate', uploaded: true },
-                { name: 'Bank Statement', uploaded: true }
-            ],
-            nextStep: 'Sign lease agreement'
-        },
-        {
-            id: 3,
-            property: {
-                id: 6,
-                title: 'Cozy 1BR in Al Barsha',
-                location: 'Al Barsha 1, Near Mall of Emirates',
-                image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
-                price: 55000,
-                bedrooms: 1,
-                bathrooms: 1,
-                area: 750
-            },
-            landlord: {
-                id: 105,
-                name: 'Khalid Ibrahim',
-                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100',
-                verified: false
-            },
-            rentalType: 'yearly',
-            moveInDate: '2026-02-15',
-            leaseDuration: '12 months',
-            residents: 1,
-            status: 'rejected',
-            appliedAt: '2026-01-15T11:00:00',
-            lastUpdated: '2026-01-18T16:00:00',
-            rejectedAt: '2026-01-18T16:00:00',
-            rejectionReason: 'Another applicant was selected for this property.'
-        },
-        {
-            id: 4,
-            property: {
-                id: 7,
-                title: 'Downtown Studio with Burj View',
-                location: 'Downtown Dubai, Boulevard Point',
-                image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800',
-                price: 75000,
-                bedrooms: 0,
-                bathrooms: 1,
-                area: 480
-            },
-            landlord: {
-                id: 106,
-                name: 'Layla Hassan',
-                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
-                verified: true
-            },
-            rentalType: 'yearly',
-            moveInDate: '2026-03-15',
-            leaseDuration: '12 months',
-            residents: 1,
-            status: 'more_info',
-            appliedAt: '2026-02-01T09:00:00',
-            lastUpdated: '2026-02-02T14:00:00',
-            infoRequested: 'Please provide your latest 3 months bank statements and updated salary certificate.',
-            documents: [
-                { name: 'Emirates ID', uploaded: true },
-                { name: 'Passport Copy', uploaded: true },
-                { name: 'Salary Certificate', uploaded: false },
-                { name: 'Bank Statement', uploaded: false }
-            ]
+    useEffect(() => {
+        if (authLoading) return;
+        if (!isAuthenticated) {
+            navigate('/tenant/login');
+            return;
         }
-    ]);
+        const fetchApplications = async () => {
+            setIsPageLoading(true);
+            try {
+                const response = await api.get('/tenants/applications');
+                if (response.data.success) {
+                    setTaApplications(response.data.applications.map(app => ({
+                        id: app.application_id,
+                        property: {
+                            id: app.property_id,
+                            title: app.property_title,
+                            location: app.property_location,
+                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: app.yearly_rate || app.monthly_rate * 12 || 0,
+                            bedrooms: app.bedrooms,
+                            bathrooms: app.bathrooms,
+                            area: app.area_sqft
+                        },
+                        landlord: {
+                            name: app.landlord_name,
+                            phone: app.landlord_phone,
+                            verified: true
+                        },
+                        rentalType: app.requested_rental_type,
+                        moveInDate: app.requested_start_date,
+                        status: app.status,
+                        appliedAt: app.submitted_at,
+                        lastUpdated: app.submitted_at
+                    })));
+                }
+            } catch (err) {
+                console.error('fetchApplications error:', err);
+                setFetchError('Failed to load applications.');
+            } finally {
+                setIsPageLoading(false);
+            }
+        };
+        fetchApplications();
+    }, [isAuthenticated, authLoading, navigate]);
 
 
     const taFormatPrice = (price) => {
@@ -299,6 +169,7 @@ const TenantApplications = () => {
     };
 
 
+
     const taFilteredApplications = taApplications.filter(app => {
         if (!app) return false;
         if (taFilterStatus !== 'all' && app.status !== taFilterStatus) return false;
@@ -340,35 +211,25 @@ const TenantApplications = () => {
     };
 
 
-    const taHandleSubmitApplication = () => {
-        if (!taSelectedProperty) {
-            setTaShowApplicationModal(false);
-            return;
+    const taHandleSubmitApplication = async () => {
+        if (!taSelectedProperty) return;
+        try {
+            const response = await api.post('/tenants/applications', {
+                property_id: taSelectedProperty.property?.id,
+                landlord_user_id: taSelectedProperty.landlord?.id,
+                requested_rental_type: taApplicationForm.rentalType,
+                requested_start_date: taApplicationForm.moveInDate,
+                additional_comments: taApplicationForm.message
+            });
+            if (response.data.success) {
+                setTaShowApplicationModal(false);
+                setTaSelectedProperty(null);
+            }
+        } catch (err) {
+            console.error('submitApplication error:', err);
         }
-
-        const newApplication = {
-            id: Date.now(),
-            property: taSelectedProperty.property || {},
-            landlord: taSelectedProperty.landlord || { id: 0, name: 'Unknown', avatar: '', verified: false },
-            rentalType: taApplicationForm.rentalType,
-            moveInDate: taApplicationForm.moveInDate || new Date().toISOString(),
-            leaseDuration: `${taApplicationForm.leaseDuration} months`,
-            residents: taApplicationForm.residents || 1,
-            status: 'submitted',
-            appliedAt: new Date().toISOString(),
-            lastUpdated: new Date().toISOString(),
-            documents: [
-                { name: 'Emirates ID', uploaded: true },
-                { name: 'Passport Copy', uploaded: true },
-                { name: 'Salary Certificate', uploaded: true },
-                { name: 'Bank Statement', uploaded: true }
-            ]
-        };
-
-        setTaApplications(prev => [newApplication, ...prev]);
-        setTaShowApplicationModal(false);
-        setTaSelectedProperty(null);
     };
+
 
     const taOpenApplicationDetail = (application) => {
         if (application) {
@@ -380,7 +241,15 @@ const TenantApplications = () => {
         setTaSelectedApplication(null);
     };
 
+
+if (isPageLoading) {
     return (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+            Loading applications...
+        </div>
+    );
+}
+return (
         <div className="ta-page">
             {taSidebarOpen && (
                 <div className="ta-sidebar-overlay" onClick={() => setTaSidebarOpen(false)} />

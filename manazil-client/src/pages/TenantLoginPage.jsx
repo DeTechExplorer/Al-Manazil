@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle} from 'lucide-react';
 import '../css/TenantLogin.css';
 import { tenantLogin } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
@@ -76,13 +76,13 @@ export default function TenantLogin() {
                 password: formData.password
             });
 
-            if (response.data.success) {
+            if (response.data.token) {
                 login(response.data.token, {
                     ...response.data.user,
                     ...response.data.profile
                 });
 
-                navigate('/tenant/search');
+                navigate('/tenant/browse');
             }
         } catch (error) {
             const errorMessage = error.response?.data?.message || 'Invalid email or password. Please try again.';

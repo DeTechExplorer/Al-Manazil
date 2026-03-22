@@ -1,11 +1,10 @@
 import { Router } from "express";
 import {
-    initiateRegistration,
-    verifyOTP,
-    resendOTP,
-    registerTenant,
-    loginTenant,
-    getTenantMe,
+    initiateRegistration, verifyOTP, resendOTP, registerTenant, loginTenant, getTenantMe,
+    getSavedProperties, getSavedPropertyIds, saveProperty, unsaveProperty,
+    getApplications, submitApplication, getApplicationById,
+    getComplaints, createComplaint, addComplaintMessage,
+    getPayments, getLeases, signLease,
 } from "../controllers/tenantController.js";
 import { protect, requireTenant } from "../middleware/authMiddleware.js";
 
@@ -17,12 +16,39 @@ router.get("/_ping", (req, res) => {
     res.json({ ok: true, scope: "tenant" });
 });
 
+
 router.post("/register", registerTenant);
 router.post("/login", loginTenant);
-router.get("/me", protect, requireTenant, getTenantMe);
 router.post("/register/initiate", initiateRegistration);
 router.post("/register/verify-otp", verifyOTP);
 router.post("/register/resend-otp", resendOTP);
+
+
+router.get("/me", protect, requireTenant, getTenantMe);
+
+
+router.get("/saved", protect, requireTenant, getSavedProperties);
+router.get("/saved/ids", protect, requireTenant, getSavedPropertyIds);
+router.post("/saved/:propertyId", protect, requireTenant, saveProperty);
+router.delete("/saved/:propertyId", protect, requireTenant, unsaveProperty);
+
+
+router.get("/applications", protect, requireTenant, getApplications);
+router.post("/applications", protect, requireTenant, submitApplication);
+router.get("/applications/:applicationId", protect, requireTenant, getApplicationById);
+
+
+router.get("/complaints", protect, requireTenant, getComplaints);
+router.post("/complaints", protect, requireTenant, createComplaint);
+router.post("/complaints/:complaintId/messages", protect, requireTenant, addComplaintMessage);
+
+
+router.get("/payments", protect, requireTenant, getPayments);
+
+
+router.get("/lease", protect, requireTenant, getLeases);
+router.put("/lease/:leaseId/sign", protect, requireTenant, signLease);
+
 
 
 export default router;

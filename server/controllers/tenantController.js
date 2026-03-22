@@ -370,3 +370,417 @@ export const getTenantMe = async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 };
+
+export const getSavedProperties = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                sp.saved_id, sp.property_id, sp.personal_notes, sp.saved_at,
+                p.title, p.location, p.emirate, p.bedrooms, p.bathrooms,
+                p.area_sqft, p.monthly_rate, p.yearly_rate, p.rental_types, p.property_status,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
+             FROM saved_properties sp
+             JOIN properties p ON sp.property_id = p.property_id
+             JOIN landlord_profiles lp ON p.landlord_user_id = lp.user_id
+             WHERE sp.user_id = $1
+             ORDER BY sp.saved_at DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, saved: result.rows });
+    } catch (err) {
+        console.error('getSavedProperties error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const getSavedPropertyIds = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            'SELECT property_id FROM saved_properties WHERE user_id = $1',
+            [user_id]
+        );
+        return res.json({ success: true, savedIds: result.rows.map(r => r.property_id) });
+    } catch (err) {
+        console.error('getSavedPropertyIds error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const saveProperty = async (req, res) => {
+    const { user_id } = req.user;
+    const { propertyId } = req.params;
+    const { personal_notes } = req.body;
+    try {
+        const propertyCheck = await pool.query(
+            'SELECT property_id FROM properties WHERE property_id = $1', [propertyId]
+        );
+        if (propertyCheck.rowCount === 0) return res.status(404).json({ message: 'Property not found' });
+
+        const existing = await pool.query(
+            'SELECT saved_id FROM saved_properties WHERE user_id = $1 AND property_id = $2',
+            [user_id, propertyId]
+        );
+        if (existing.rowCount > 0) return res.status(400).json({ message: 'Property already saved' });
+
+        const result = await pool.query(
+            `INSERT INTO saved_properties (user_id, property_id, personal_notes)
+             VALUES ($1, $2, $3) RETURNING *`,
+            [user_id, propertyId, personal_notes || null]
+        );
+        return res.status(201).json({ success: true, message: 'Property saved', saved: result.rows[0] });
+    } catch (err) {
+        console.error('saveProperty error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const unsaveProperty = async (req, res) => {
+    const { user_id } = req.user;
+    const { propertyId } = req.params;
+    try {
+        const result = await pool.query(
+            'DELETE FROM saved_properties WHERE user_id = $1 AND property_id = $2 RETURNING saved_id',
+            [user_id, propertyId]
+        );
+        if (result.rowCount === 0) return res.status(404).json({ message: 'Saved property not found' });
+        return res.json({ success: true, message: 'Property removed from saved' });
+    } catch (err) {
+        console.error('unsaveProperty error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+
+
+export const getApplications = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                a.application_id, a.status, a.requested_rental_type, a.requested_start_date,
+                a.requested_end_date, a.requested_rate, a.additional_comments, a.submitted_at,
+                p.property_id, p.title as property_title, p.location as property_location,
+                p.bedrooms, p.bathrooms, p.area_sqft,
+                p.monthly_rate, p.yearly_rate,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                lu.user_id as landlord_user_id,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
+             FROM applications a
+             JOIN properties p ON a.property_id = p.property_id
+             JOIN users lu ON a.landlord_user_id = lu.user_id
+             JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+             WHERE a.tenant_user_id = $1
+             ORDER BY a.submitted_at DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, applications: result.rows });
+    } catch (err) {
+        console.error('getApplications error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const submitApplication = async (req, res) => {
+    const { user_id } = req.user;
+    const {
+        property_id, landlord_user_id, requested_rental_type,
+        requested_start_date, requested_end_date, requested_rate,
+        additional_comments
+    } = req.body;
+
+    if (!property_id || !landlord_user_id || !requested_rental_type || !requested_start_date) {
+        return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    try {
+        const existing = await pool.query(
+            `SELECT application_id FROM applications 
+             WHERE tenant_user_id = $1 AND property_id = $2 AND status NOT IN ('rejected')`,
+            [user_id, property_id]
+        );
+        if (existing.rowCount > 0) {
+            return res.status(400).json({ message: 'You already have an active application for this property' });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO applications 
+             (tenant_user_id, landlord_user_id, property_id, requested_rental_type,
+              requested_start_date, requested_end_date, requested_rate, additional_comments, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
+             RETURNING *`,
+            [user_id, landlord_user_id, property_id, requested_rental_type,
+                requested_start_date, requested_end_date || null, requested_rate || null,
+                additional_comments || null]
+        );
+        return res.status(201).json({ success: true, application: result.rows[0] });
+    } catch (err) {
+        console.error('submitApplication error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const getApplicationById = async (req, res) => {
+    const { user_id } = req.user;
+    const { applicationId } = req.params;
+    try {
+        const result = await pool.query(
+            `SELECT a.*, p.title as property_title, p.location as property_location,
+                p.bedrooms, p.bathrooms, p.area_sqft,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
+             FROM applications a
+             JOIN properties p ON a.property_id = p.property_id
+             JOIN landlord_profiles lp ON a.landlord_user_id = lp.user_id
+             WHERE a.application_id = $1 AND a.tenant_user_id = $2`,
+            [applicationId, user_id]
+        );
+        if (result.rowCount === 0) return res.status(404).json({ message: 'Application not found' });
+        return res.json({ success: true, application: result.rows[0] });
+    } catch (err) {
+        console.error('getApplicationById error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+
+export const getComplaints = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                mr.request_id, mr.category, mr.title, mr.description,
+                mr.status, mr.priority, mr.created_at, mr.updated_at,
+                p.property_id, p.title as property_title, p.location as property_location,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                lu.email as landlord_email,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM maintenance_requests mr
+             JOIN properties p ON mr.property_id = p.property_id
+             JOIN users lu ON mr.landlord_user_id = lu.user_id
+             JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+             WHERE mr.tenant_user_id = $1
+             ORDER BY mr.created_at DESC`,
+            [user_id]
+        );
+
+
+        const complaints = await Promise.all(result.rows.map(async (complaint) => {
+            const messages = await pool.query(
+                `SELECT mm.*, 
+                    CASE WHEN mm.sender_role = 'tenant' THEN tp.full_name
+                         ELSE lp.full_name END as sender_name
+                 FROM maintenance_messages mm
+                 LEFT JOIN tenant_profiles tp ON mm.sender_user_id = tp.user_id AND mm.sender_role = 'tenant'
+                 LEFT JOIN landlord_profiles lp ON mm.sender_user_id = lp.user_id AND mm.sender_role = 'landlord'
+                 WHERE mm.request_id = $1
+                 ORDER BY mm.created_at ASC`,
+                [complaint.request_id]
+            );
+            return { ...complaint, messages: messages.rows };
+        }));
+
+        return res.json({ success: true, complaints });
+    } catch (err) {
+        console.error('getComplaints error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const createComplaint = async (req, res) => {
+    const { user_id } = req.user;
+    const { property_id, landlord_user_id, category, title, description, priority } = req.body;
+
+    if (!property_id || !landlord_user_id || !category || !title || !description) {
+        return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    try {
+        const result = await pool.query(
+            `INSERT INTO maintenance_requests 
+             (tenant_user_id, landlord_user_id, property_id, category, title, description, priority, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'submitted')
+             RETURNING *`,
+            [user_id, landlord_user_id, property_id, category, title, description, priority || 'MEDIUM']
+        );
+        return res.status(201).json({ success: true, complaint: result.rows[0] });
+    } catch (err) {
+        console.error('createComplaint error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const addComplaintMessage = async (req, res) => {
+    const { user_id, role } = req.user;
+    const { complaintId } = req.params;
+    const { message_text } = req.body;
+
+    if (!message_text?.trim()) {
+        return res.status(400).json({ message: 'Message text is required' });
+    }
+
+    try {
+        const complaintCheck = await pool.query(
+            'SELECT request_id FROM maintenance_requests WHERE request_id = $1 AND tenant_user_id = $2',
+            [complaintId, user_id]
+        );
+        if (complaintCheck.rowCount === 0) return res.status(404).json({ message: 'Complaint not found' });
+
+        const result = await pool.query(
+            `INSERT INTO maintenance_messages 
+             (request_id, sender_user_id, sender_role, message_text, message_type)
+             VALUES ($1, $2, $3, $4, 'text')
+             RETURNING *`,
+            [complaintId, user_id, role, message_text]
+        );
+
+        await pool.query(
+            `UPDATE maintenance_requests SET updated_at = NOW() WHERE request_id = $1`,
+            [complaintId]
+        );
+
+        return res.status(201).json({ success: true, message: result.rows[0] });
+    } catch (err) {
+        console.error('addComplaintMessage error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+export const getPayments = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                pay.payment_id, pay.amount, pay.due_date, pay.paid_date,
+                pay.payment_status, pay.payment_frequency, pay.payment_notes,
+                pay.created_at,
+                l.lease_id, l.start_date, l.end_date, l.rent_amount,
+                p.title as property_title, p.location as property_location, p.emirate,
+                lp.full_name as landlord_name,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM payments pay
+             JOIN leases l ON pay.lease_id = l.lease_id
+             JOIN properties p ON l.property_id = p.property_id
+             JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
+             WHERE pay.tenant_user_id = $1
+             ORDER BY pay.due_date DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, payments: result.rows });
+    } catch (err) {
+        console.error('getPayments error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+
+export const getLeases = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                l.lease_id, l.rental_type, l.rent_amount, l.rent_period,
+                l.start_date, l.end_date, l.security_deposit, l.lease_status,
+                l.tenant_signature, l.tenant_signature_date,
+                l.landlord_signature, l.landlord_signature_date,
+                l.utilities_included, l.pets_allowed, l.smoking_allowed,
+                l.created_at,
+                p.property_id, p.title as property_title, p.location as property_location,
+                p.emirate, p.bedrooms, p.bathrooms, p.area_sqft,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                lu.email as landlord_email,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM leases l
+             JOIN properties p ON l.property_id = p.property_id
+             JOIN users lu ON l.landlord_user_id = lu.user_id
+             JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+             WHERE l.tenant_user_id = $1
+             ORDER BY l.created_at DESC`,
+            [user_id]
+        );
+
+        const leases = result.rows;
+        const active = leases.filter(l => l.lease_status === 'active');
+        const pending = leases.filter(l => l.lease_status === 'pending');
+
+
+        const leasesWithPayments = await Promise.all(leases.map(async (lease) => {
+            const payments = await pool.query(
+                `SELECT payment_id, amount, due_date, paid_date, payment_status
+                 FROM payments WHERE lease_id = $1 ORDER BY due_date ASC`,
+                [lease.lease_id]
+            );
+            return { ...lease, payments: payments.rows };
+        }));
+
+        return res.json({
+            success: true,
+            leases: leasesWithPayments,
+            active: leasesWithPayments.filter(l => l.lease_status === 'active'),
+            pending: leasesWithPayments.filter(l => l.lease_status === 'pending')
+        });
+    } catch (err) {
+        console.error('getLeases error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const signLease = async (req, res) => {
+    const { user_id } = req.user;
+    const { leaseId } = req.params;
+
+    try {
+        const leaseCheck = await pool.query(
+            `SELECT lease_id, lease_status, landlord_signature 
+             FROM leases WHERE lease_id = $1 AND tenant_user_id = $2`,
+            [leaseId, user_id]
+        );
+
+        if (leaseCheck.rowCount === 0) return res.status(404).json({ message: 'Lease not found' });
+
+        const lease = leaseCheck.rows[0];
+
+        if (lease.lease_status !== 'pending') {
+            return res.status(400).json({ message: 'Lease is not pending signature' });
+        }
+        if (!lease.landlord_signature) {
+            return res.status(400).json({ message: 'Landlord has not signed yet' });
+        }
+
+        const profileResult = await pool.query(
+            'SELECT full_name FROM tenant_profiles WHERE user_id = $1', [user_id]
+        );
+        const tenantName = profileResult.rows[0]?.full_name || 'Tenant';
+        const timestamp = new Date();
+
+        const result = await pool.query(
+            `UPDATE leases 
+             SET tenant_signature = $1, tenant_signature_date = $2,
+                 lease_status = 'active', signed_at = $2
+             WHERE lease_id = $3
+             RETURNING *`,
+            [tenantName, timestamp, leaseId]
+        );
+
+        return res.json({ success: true, lease: result.rows[0] });
+    } catch (err) {
+        console.error('signLease error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
