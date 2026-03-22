@@ -10,6 +10,18 @@ CREATE TABLE users (
                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+--otp verification
+CREATE TABLE otp_verifications (
+                                   otp_id SERIAL PRIMARY KEY,
+                                   email VARCHAR(255) NOT NULL,
+                                   otp_code VARCHAR(6) NOT NULL,
+                                   purpose VARCHAR(20) DEFAULT 'registration' CHECK (purpose IN ('registration', 'password_reset', 'email_change')),
+                                   is_used BOOLEAN DEFAULT false,
+                                   expires_at TIMESTAMP NOT NULL,
+                                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_otp_email ON otp_verifications(email);
+CREATE INDEX idx_otp_expires ON otp_verifications(expires_at);
 
 -- TENANT TABLES
 
