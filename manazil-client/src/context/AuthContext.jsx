@@ -5,12 +5,14 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
     const [token, setToken] = useState(null);
     const [user, setUser] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const savedToken = localStorage.getItem("manazil_token");
         const savedUser = localStorage.getItem("manazil_user");
         if (savedToken) setToken(savedToken);
         if (savedUser) setUser(JSON.parse(savedUser));
+        setIsLoading(false);
     }, []);
 
     const login = (tokenValue, userValue) => {
