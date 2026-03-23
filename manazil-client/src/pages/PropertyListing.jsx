@@ -10,10 +10,13 @@ import {
 } from 'lucide-react';
 import '../css/PropertyListing.css';
 import TenantSidebar from '../pages/TenantSidebar.jsx';
+import { useAuth } from '../context/AuthContext';
+import api from "../api/axiosClient.js";
 
 const PropertyListings = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const { user, isAuthenticated } = useAuth();
 
     const [plSearchQuery, setPlSearchQuery] = useState('');
     const [plShowFilters, setPlShowFilters] = useState(false);
@@ -24,6 +27,8 @@ const PropertyListings = () => {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [plCurrentImageIndex, setPlCurrentImageIndex] = useState(0);
     const [plShowViewingModal, setPlShowViewingModal] = useState(false);
+    const [plAllProperties, setPlAllProperties] = useState([]);
+    const [isPageLoading, setIsPageLoading] = useState(true);
     const [plViewingForm, setPlViewingForm] = useState({
         preferredDate: '',
         preferredTime: '',
@@ -40,250 +45,77 @@ const PropertyListings = () => {
         furnished: 'all'
     });
 
-    const plAllProperties = [
-        {
-            id: 1,
-            title: 'Luxury Marina Apartment with Stunning Sea View',
-            description: 'Experience luxury living in this beautifully designed 2-bedroom apartment overlooking the Marina. Floor-to-ceiling windows offer breathtaking views of the water and city skyline. The open-plan living area features premium finishes, a modern kitchen with top-of-the-line appliances, and a spacious balcony perfect for entertaining.',
-            location: 'Dubai Marina, Tower 5, Floor 32',
-            emirate: 'Dubai',
-            price: 95000,
-            paymentTerms: '4 cheques',
-            type: 'Apartment',
-            bedrooms: 2,
-            bathrooms: 2,
-            area: 1450,
-            furnished: 'Furnished',
-            availableFrom: '2026-02-01',
-            images: [
-                'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'
-            ],
-            amenities: ['Swimming Pool', 'Gym', 'Parking', '24/7 Security', 'Balcony', 'Central AC'],
-            nearbyPlaces: ['Marina Mall - 5 min', 'Metro Station - 8 min', 'Beach - 3 min'],
-            landlord: {
-                id: 101,
-                name: 'Ahmed Al Maktoum',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-                rating: 4.9,
-                reviewCount: 47,
-                responseRate: 98,
-                responseTime: 'Within 2 hours',
-                memberSince: '2021',
-                verified: true,
-                propertiesListed: 12
-            },
-            featured: true,
-            verified: true,
-            views: 234,
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        },
-        {
-            id: 2,
-            title: 'Modern Studio in Business Bay',
-            description: 'Compact yet stylish studio apartment in the heart of Business Bay. Perfect for young professionals. Features a smart layout with sleeping area, kitchenette, and modern bathroom.',
-            location: 'Business Bay, Executive Tower K, Floor 18',
-            emirate: 'Dubai',
-            price: 45000,
-            paymentTerms: '2 cheques',
-            type: 'Studio',
-            bedrooms: 0,
-            bathrooms: 1,
-            area: 520,
-            furnished: 'Furnished',
-            availableFrom: '2026-01-20',
-            images: [
-                'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'
-            ],
-            amenities: ['Gym', 'Swimming Pool', 'Parking', 'Security', 'Central AC'],
-            nearbyPlaces: ['Dubai Mall - 10 min', 'Metro Station - 5 min'],
-            landlord: {
-                id: 102,
-                name: 'Sara Properties LLC',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-                rating: 4.7,
-                reviewCount: 32,
-                responseRate: 95,
-                responseTime: 'Within 4 hours',
-                memberSince: '2022',
-                verified: true,
-                propertiesListed: 8
-            },
-            featured: false,
-            verified: true,
-            views: 156,
-
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        },
-        {
-            id: 3,
-            title: 'Spacious Villa with Private Pool in Arabian Ranches',
-            description: 'Beautiful 4-bedroom villa in the prestigious Arabian Ranches community. This family home features a private garden with swimming pool, spacious living areas, modern kitchen, and covered parking.',
-            location: 'Arabian Ranches 2, Palma Residence',
-            emirate: 'Dubai',
-            price: 220000,
-            paymentTerms: '4 cheques',
-            type: 'Villa',
-            bedrooms: 4,
-            bathrooms: 5,
-            area: 3800,
-            furnished: 'Unfurnished',
-            availableFrom: '2026-03-01',
-            images: [
-                'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
-                'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800'
-            ],
-            amenities: ['Private Pool', 'Garden', 'Parking', 'Maid Room', 'Central AC'],
-            nearbyPlaces: ['GEMS School - 5 min', 'Golf Club - 3 min'],
-            landlord: {
-                id: 103,
-                name: 'Mohammed Real Estate',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                rating: 4.8,
-                reviewCount: 28,
-                responseRate: 92,
-                responseTime: 'Within 1 day',
-                memberSince: '2020',
-                verified: true,
-                propertiesListed: 5
-            },
-            featured: true,
-            verified: true,
-            views: 189,
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        },
-        {
-            id: 4,
-            title: 'Cozy 1BR in Al Reem Island',
-            description: 'Well-maintained 1-bedroom apartment in Al Reem Island with stunning city views. Features open kitchen, spacious bedroom with built-in wardrobes.',
-            location: 'Al Reem Island, Sun Tower',
-            emirate: 'Abu Dhabi',
-            price: 55000,
-            paymentTerms: '2 cheques',
-            type: 'Apartment',
-            bedrooms: 1,
-            bathrooms: 1,
-            area: 850,
-            furnished: 'Semi-Furnished',
-            availableFrom: '2026-01-15',
-            images: [
-                'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'
-            ],
-            amenities: ['Gym', 'Swimming Pool', 'Parking', 'Kids Play Area'],
-            nearbyPlaces: ['Boutik Mall - 5 min', 'Reem Park - 10 min'],
-            landlord: {
-                id: 104,
-                name: 'Khalid Properties',
-                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100',
-                rating: 4.6,
-                reviewCount: 19,
-                responseRate: 88,
-                responseTime: 'Within 6 hours',
-                memberSince: '2023',
-                verified: false,
-                propertiesListed: 3
-            },
-            featured: false,
-            verified: false,
-            views: 98,
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        },
-        {
-            id: 5,
-            title: 'Premium 3BR Penthouse in JBR',
-            description: 'Exclusive penthouse living in Jumeirah Beach Residence. Stunning 3-bedroom duplex offers panoramic sea views, private rooftop terrace, premium finishes throughout.',
-            location: 'JBR, Sadaf Tower, Penthouse Level',
-            emirate: 'Dubai',
-            price: 350000,
-            paymentTerms: '1 cheque',
-            type: 'Penthouse',
-            bedrooms: 3,
-            bathrooms: 4,
-            area: 4200,
-            furnished: 'Furnished',
-            availableFrom: '2026-02-15',
-            images: [
-                'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-                'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800'
-            ],
-            amenities: ['Private Terrace', 'Beach Access', 'Smart Home', 'Gym', 'Concierge'],
-            nearbyPlaces: ['The Walk JBR - 1 min', 'Beach - Direct Access'],
-            landlord: {
-                id: 105,
-                name: 'Luxury Homes UAE',
-                avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100',
-                rating: 5.0,
-                reviewCount: 15,
-                responseRate: 100,
-                responseTime: 'Within 1 hour',
-                memberSince: '2019',
-                verified: true,
-                propertiesListed: 20
-            },
-            featured: true,
-            verified: true,
-            views: 312,
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        },
-        {
-            id: 6,
-            title: 'Family Townhouse in Sharjah',
-            description: 'Affordable 3-bedroom townhouse perfect for families. Features spacious living areas, private garden, parking, and close proximity to schools.',
-            location: 'Al Nahda, Sharjah',
-            emirate: 'Sharjah',
-            price: 65000,
-            paymentTerms: '4 cheques',
-            type: 'Townhouse',
-            bedrooms: 3,
-            bathrooms: 3,
-            area: 2200,
-            furnished: 'Unfurnished',
-            availableFrom: '2026-01-25',
-            images: [
-                'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
-            ],
-            amenities: ['Garden', 'Parking', 'Central AC', 'Storage'],
-            nearbyPlaces: ['Mosque - 2 min', 'Schools - 5 min'],
-            landlord: {
-                id: 106,
-                name: 'Sharjah Properties',
-                avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100',
-                rating: 4.5,
-                reviewCount: 23,
-                responseRate: 85,
-                responseTime: 'Within 1 day',
-                memberSince: '2021',
-                verified: true,
-                propertiesListed: 7
-            },
-            featured: false,
-            verified: true,
-            views: 145,
-            viewingAvailability: {
-                days: ['Saturday', 'Sunday', 'Monday'],
-                timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
-            }
-        }
-    ];
 
     useEffect(() => {
+        const fetchProperties = async () => {
+            setIsPageLoading(true);
+            try {
+                const response = await api.get('/properties?limit=50');
+                const mapped = (response.data.properties || []).map(p => ({
+                    id: p.property_id,
+                    title: p.title,
+                    description: p.description || '',
+                    location: p.location,
+                    emirate: p.emirate,
+                    price: p.yearly_rate || (p.monthly_rate * 12) || 0,
+                    paymentTerms: p.payment_terms ? `${p.payment_terms.length} cheques` : 'Contact landlord',
+                    type: p.property_type ? (p.property_type.charAt(0).toUpperCase() + p.property_type.slice(1)) : 'Apartment',
+                    bedrooms: p.bedrooms,
+                    bathrooms: p.bathrooms,
+                    area: p.area_sqft,
+                    furnished: p.furnishing_status ? (p.furnishing_status.charAt(0).toUpperCase() + p.furnishing_status.slice(1)) : 'Unfurnished',
+                    availableFrom: p.available_from || new Date().toISOString(),
+                    images: Array.isArray(p.all_images) && p.all_images.length > 0
+                        ? p.all_images
+                        : [p.primary_image_url || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800'],
+                    amenities: Array.isArray(p.amenities) ? p.amenities : [],
+                    nearbyPlaces: [],
+                    landlord: {
+                        id: p.landlord_user_id,
+                        name: p.landlord_display_name || 'Landlord',
+                        avatar: '',
+                        rating: 4.8,
+                        reviewCount: 0,
+                        responseRate: 95,
+                        responseTime: 'Within 24 hours',
+                        memberSince: new Date(p.created_at).getFullYear().toString(),
+                        verified: p.is_verified || false,
+                        propertiesListed: 0
+                    },
+                    featured: p.featured || false,
+                    verified: p.is_verified || false,
+                    views: p.view_count || 0,
+                    viewingAvailability: {
+                        days: ['Saturday', 'Sunday', 'Monday', 'Tuesday'],
+                        timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
+                    }
+                }));
+                setPlAllProperties(mapped);
+            } catch (err) {
+                console.error('fetchProperties error:', err);
+            } finally {
+                setIsPageLoading(false);
+            }
+        };
+        fetchProperties();
+    }, []);
+
+
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        const fetchSavedIds = async () => {
+            try {
+                const response = await api.get('/tenants/saved/ids');
+                if (response.data.success) setPlSavedProperties(response.data.savedIds);
+            } catch (err) {
+                console.error('fetchSavedIds error:', err);
+            }
+        };
+        fetchSavedIds();
+    }, [isAuthenticated]);
+
+    useEffect(() => {
+        if (plAllProperties.length === 0) return;
         const searchParams = new URLSearchParams(location.search);
         const propertyId = searchParams.get('property');
         if (propertyId) {
@@ -294,7 +126,8 @@ const PropertyListings = () => {
                 document.body.style.overflow = 'hidden';
             }
         }
-    }, [location.search]);
+    }, [location.search, plAllProperties]);
+
 
     const plFilteredProperties = plAllProperties.filter(property => {
         if (plSearchQuery) {
@@ -318,6 +151,23 @@ const PropertyListings = () => {
         return true;
     });
 
+
+
+    useEffect(() => {
+        const searchParams = new URLSearchParams(location.search);
+        const propertyId = searchParams.get('property');
+        if (propertyId) {
+            const property = plAllProperties.find(p => p.id === parseInt(propertyId));
+            if (property) {
+                setPlSelectedProperty(property);
+                setPlCurrentImageIndex(0);
+                document.body.style.overflow = 'hidden';
+            }
+        }
+    }, [location.search]);
+
+
+
     const plSortedProperties = [...plFilteredProperties].sort((a, b) => {
         switch (plSortBy) {
             case 'price-low': return a.price - b.price;
@@ -327,12 +177,22 @@ const PropertyListings = () => {
         }
     });
 
-    const plToggleSaveProperty = (propertyId, e) => {
+    const plToggleSaveProperty = async (propertyId, e) => {
         e.stopPropagation();
-        setPlSavedProperties(prev =>
-            prev.includes(propertyId) ? prev.filter(id => id !== propertyId) : [...prev, propertyId]
-        );
+        if (!isAuthenticated) { navigate('/tenant/login'); return; }
+        try {
+            if (plSavedProperties.includes(propertyId)) {
+                await api.delete(`/tenants/saved/${propertyId}`);
+                setPlSavedProperties(prev => prev.filter(id => id !== propertyId));
+            } else {
+                await api.post(`/tenants/saved/${propertyId}`);
+                setPlSavedProperties(prev => [...prev, propertyId]);
+            }
+        } catch (err) {
+            console.error('toggleSave error:', err);
+        }
     };
+
 
     const plOpenModal = (property) => {
         setPlSelectedProperty(property);
@@ -377,32 +237,56 @@ const PropertyListings = () => {
         return <IconComponent size={16} />;
     };
 
-    const plFormatPrice = (price) => new Intl.NumberFormat('en-AE').format(price);
-    const plFormatDate = (dateStr) => new Date(dateStr).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' });
-    const plHasActiveFilters = () => plFilters.emirate !== 'all' || plFilters.propertyType !== 'all' || plFilters.minPrice !== '' || plFilters.maxPrice !== '' || plFilters.bedrooms !== 'all' || plFilters.furnished !== 'all' || plSearchQuery !== '';
     const plHandleApplyViewing = (e) => {
         e.stopPropagation();
+        if (!isAuthenticated) { navigate('/tenant/login'); return; }
         setPlShowViewingModal(true);
         setPlViewingForm({ preferredDate: '', preferredTime: '', message: '' });
         setPlViewingSubmitted(false);
     };
 
-    const plSubmitViewingRequest = () => {
-        console.log('Viewing request:', {
-            propertyId: plSelectedProperty.id,
-            ...plViewingForm
-        });
-        setPlViewingSubmitted(true);
-        setTimeout(() => {
-            setPlShowViewingModal(false);
-            setPlViewingSubmitted(false);
-        }, 2000);
+    const plSubmitViewingRequest = async () => {
+        if (!isAuthenticated) { navigate('/tenant/login'); return; }
+        try {
+            await api.post('/properties/viewings', {
+                property_id: plSelectedProperty.id,
+                landlord_user_id: plSelectedProperty.landlord.id,
+                preferred_date: plViewingForm.preferredDate,
+                preferred_time: plViewingForm.preferredTime,
+                message: plViewingForm.message
+            });
+            setPlViewingSubmitted(true);
+            setTimeout(() => {
+                setPlShowViewingModal(false);
+                setPlViewingSubmitted(false);
+            }, 2000);
+        } catch (err) {
+            console.error('submitViewing error:', err);
+            setPlViewingSubmitted(true);
+            setTimeout(() => {
+                setPlShowViewingModal(false);
+                setPlViewingSubmitted(false);
+            }, 2000);
+        }
     };
 
     const plCloseViewingModal = () => {
         setPlShowViewingModal(false);
         setPlViewingForm({ preferredDate: '', preferredTime: '', message: '' });
     };
+
+    const plFormatPrice = (price) => new Intl.NumberFormat('en-AE').format(price);
+    const plFormatDate = (dateStr) => {
+        if (!dateStr) return 'N/A';
+        return new Date(dateStr).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+    const plHasActiveFilters = () => plFilters.emirate !== 'all' || plFilters.propertyType !== 'all' || plFilters.minPrice !== '' || plFilters.maxPrice !== '' || plFilters.bedrooms !== 'all' || plFilters.furnished !== 'all' || plSearchQuery !== '';
+
+    if (isPageLoading) return (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+            Loading properties...
+        </div>
+    );
 
     return (
         <div className="pl-page">
@@ -413,7 +297,7 @@ const PropertyListings = () => {
             <main className="pl-main">
                 <header className="pl-header">
                     <div className="pl-header__left">
-                        <button className="pl-header__menu" onClick={() => setPlSidebarOpen(!plSidebarOpen)}><Menu size={24} /></button>
+                        <button className="pl-header__menu" onClick={() => setSidebarOpen(true)}><Menu size={24} /></button>
                         <div>
                             <h1 className="pl-header__title">Property Listings</h1>
                             <p className="pl-header__subtitle">{plSortedProperties.length} properties available</p>

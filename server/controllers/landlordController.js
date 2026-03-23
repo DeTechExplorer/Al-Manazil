@@ -144,3 +144,56 @@ export const getLandlordMe = async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 };
+
+export const getViewingRequests = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                v.viewing_id, v.scheduled_date, v.status, v.created_at,
+                u.user_id as tenant_user_id,
+                tp.full_name as tenant_name, tp.phone as tenant_phone,
+                u.email as tenant_email,
+                p.property_id, p.title as property_title,
+                p.location as property_location,
+                p.bedrooms, p.bathrooms, p.area_sqft, p.yearly_rate,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM viewings v
+             JOIN users u ON v.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             JOIN properties p ON v.property_id = p.property_id
+             WHERE v.landlord_user_id = $1
+             ORDER BY v.created_at DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, viewings: result.rows });
+    } catch (err) {
+        console.error('getViewingRequests error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const updateViewingStatus = async (req, res) => {
+    const { user_id } = req.user;
+    const { viewingId } = req.params;
+    const { status } = req.body;
+
+    if (!['confirmed', 'completed', 'cancelled'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    try {
+        const result = await pool.query(
+            `UPDATE viewings SET status = $1
+             WHERE viewing_id = $2 AND landlord_user_id = $3
+             RETURNING *`,
+            [status, viewingId, user_id]
+        );
+        if (result.rowCount === 0) return res.status(404).json({ message: 'Viewing not found' });
+        return res.json({ success: true, viewing: result.rows[0] });
+    } catch (err) {
+        console.error('updateViewingStatus error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};

@@ -5,8 +5,11 @@ import {
     createProperty,
     updateProperty,
     getMyProperties,
+    submitViewingRequest
 } from "../controllers/propertyController.js";
 import { protect, requireLandlord } from "../middleware/authMiddleware.js";
+
+
 
 const router = Router();
 
@@ -25,5 +28,6 @@ router.get("/:id", getPropertyById);
 
 router.post("/", protect, requireLandlord, createProperty);
 router.put("/:id", protect, requireLandlord, updateProperty);
+router.post("/viewings", protect, submitViewingRequest);
 
 export default router;

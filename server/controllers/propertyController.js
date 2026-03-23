@@ -50,24 +50,44 @@ export const getPublicProperties = async (req, res) => {
                 p.property_id,
                 p.title,
                 p.location,
+                p.description,
                 p.emirate,
                 p.bedrooms,
                 p.bathrooms,
                 p.area_sqft,
-                p.daily_rate,
                 p.monthly_rate,
                 p.yearly_rate,
+                p.rental_types,
+                p.property_type,
+                p.furnishing_status,
+                p.available_from,
+                p.featured,
+                p.is_verified,
+                p.view_count,
+                p.payment_terms,
                 p.property_status,
                 p.created_at,
+                p.landlord_user_id,
                 img.image_url AS primary_image_url,
-                lpp.display_name AS landlord_display_name
+                lpp.display_name AS landlord_display_name,
+                lpp.public_phone AS landlord_phone,
+                lpp.experience_years AS landlord_experience,
+                lpp.show_contact_info,
+                COALESCE(
+                        (SELECT json_agg(amenity_name ORDER BY amenity_name)
+                         FROM property_amenities WHERE property_id = p.property_id),
+                        '[]'::json
+                ) AS amenities,
+                COALESCE(
+                        (SELECT json_agg(image_url ORDER BY is_primary DESC, uploaded_at ASC)
+                         FROM property_images WHERE property_id = p.property_id),
+                        '[]'::json
+                ) AS all_images
             FROM properties p
-                     LEFT JOIN property_images img
-                               ON img.property_id = p.property_id AND img.is_primary = true
-                     LEFT JOIN landlord_public_profiles lpp
-                               ON lpp.user_id = p.landlord_user_id
+                     LEFT JOIN property_images img ON img.property_id = p.property_id AND img.is_primary = true
+                     LEFT JOIN landlord_public_profiles lpp ON lpp.user_id = p.landlord_user_id
             WHERE ${whereClauses.join(" AND ")}
-            ORDER BY p.created_at DESC
+            ORDER BY p.featured DESC, p.created_at DESC
                 LIMIT $${limitIndex} OFFSET $${offsetIndex}
         `;
 
@@ -96,9 +116,13 @@ export const getPropertyById = async (req, res) => {
         p.*,
         lpp.display_name AS landlord_display_name,
         lpp.about_section AS landlord_about,
-        lpp.profile_photo_url AS landlord_profile_photo
+        lpp.profile_photo_url AS landlord_profile_photo,
+        lpp.public_phone AS landlord_phone,
+        lpp.public_email AS landlord_email,
+        lpp.experience_years AS landlord_experience,
+        lpp.show_contact_info
       FROM properties p
-      LEFT JOIN landlord_public_profiles lpp
+      LEFT JOIN landlord_public_profiles lpp 
         ON lpp.user_id = p.landlord_user_id
       WHERE p.property_id = $1
       `,
@@ -164,6 +188,10 @@ export const createProperty = async (req, res) => {
         yearly_rate,
         minimum_stay_days,
         maximum_stay_days,
+        property_type,
+        furnishing_status,
+        available_from,
+        payment_terms
     } = req.body;
 
     if (!title || !location || !emirate) {
@@ -187,13 +215,17 @@ export const createProperty = async (req, res) => {
         monthly_rate,
         yearly_rate,
         minimum_stay_days,
-        maximum_stay_days
+        maximum_stay_days,
+        property_type, 
+        furnishing_status,
+        available_from, 
+         payment_terms
       )
       VALUES (
         $1, $2, $3, $4, $5,
         $6, $7, $8,
         $9, $10, $11, $12,
-        $13, $14
+        $13, $14, $15,$16,$17,$18 
       )
       RETURNING *
       `,
@@ -212,6 +244,10 @@ export const createProperty = async (req, res) => {
                 yearly_rate ?? null,
                 minimum_stay_days ?? 1,
                 maximum_stay_days ?? null,
+                property_type || 'apartment',
+                furnishing_status || 'unfurnished',
+                available_from || null,
+                payment_terms || null
             ]
         );
 
@@ -246,6 +282,9 @@ export const updateProperty = async (req, res) => {
         minimum_stay_days,
         maximum_stay_days,
         property_status,
+        property_type,
+        furnishing_status,
+        available_from
     } = req.body;
 
     try {
@@ -266,7 +305,10 @@ export const updateProperty = async (req, res) => {
         yearly_rate = COALESCE($11, yearly_rate),
         minimum_stay_days = COALESCE($12, minimum_stay_days),
         maximum_stay_days = COALESCE($13, maximum_stay_days),
-        property_status = COALESCE($14, property_status)
+        property_status = COALESCE($14, property_status),
+        property_type = COALESCE($15, property_type),
+        furnishing_status = COALESCE($16, furnishing_status),
+        available_from = COALESCE($17, available_from)
       WHERE property_id = $15 AND landlord_user_id = $16
       RETURNING *
       `,
@@ -285,6 +327,9 @@ export const updateProperty = async (req, res) => {
                 minimum_stay_days ?? null,
                 maximum_stay_days ?? null,
                 property_status || null,
+                property_type || null,
+                furnishing_status || null,
+                available_from || null,
                 id,
                 user_id,
             ]
@@ -326,8 +371,19 @@ export const getMyProperties = async (req, res) => {
         p.monthly_rate,
         p.yearly_rate,
         p.property_status,
-        p.created_at
+        p.property_type,
+        p.furnishing_status,
+        p.featured, 
+        p.is_verified, 
+        p.view_count,
+        p.created_at,
+          img.image_url AS primary_image_url,
+              COALESCE(
+                      (SELECT json_agg(amenity_name) FROM property_amenities WHERE property_id = p.property_id),
+                      '[]'::json
+              ) AS amenities
       FROM properties p
+          LEFT JOIN property_images img ON img.property_id = p.property_id AND img.is_primary = true
       WHERE p.landlord_user_id = $1
       ORDER BY p.created_at DESC
       `,
@@ -343,3 +399,38 @@ export const getMyProperties = async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 };
+
+export const submitViewingRequest = async (req, res) => {
+    const { user_id } = req.user;
+    const { property_id, landlord_user_id, preferred_date, preferred_time, message } = req.body;
+
+    if (!property_id || !landlord_user_id || !preferred_date || !preferred_time) {
+        return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    try {
+        const existing = await pool.query(
+            `SELECT viewing_id FROM viewings 
+             WHERE tenant_user_id = $1 AND property_id = $2 AND status IN ('scheduled', 'confirmed')`,
+            [user_id, property_id]
+        );
+        if (existing.rowCount > 0) {
+            return res.status(400).json({ message: "You already have a viewing scheduled for this property" });
+        }
+
+        const scheduledDate = new Date(`${preferred_date}T${preferred_time === 'Morning (9AM-12PM)' ? '10:00' : '14:00'}:00`);
+
+        const result = await pool.query(
+            `INSERT INTO viewings (tenant_user_id, landlord_user_id, property_id, scheduled_date, status)
+             VALUES ($1, $2, $3, $4, 'scheduled')
+             RETURNING *`,
+            [user_id, landlord_user_id, property_id, scheduledDate]
+        );
+
+        return res.status(201).json({ success: true, viewing: result.rows[0] });
+    } catch (err) {
+        console.error("submitViewingRequest error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+

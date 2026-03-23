@@ -90,9 +90,7 @@ const SavedProperties = () => {
     const spRemoveProperty = async (propertyId) => {
         try {
             await api.delete(`/tenants/saved/${propertyId}`);
-            setSpSavedList(prev =>
-                prev.filter(p => p.property_id !== propertyId && p.id !== propertyId)
-            );
+            setSpSavedList(prev => prev.filter(p => p.id !== propertyId));
             setSpShowRemoveModal(false);
             setSpPropertyToRemove(null);
         } catch (err) {
@@ -143,7 +141,7 @@ const SavedProperties = () => {
             <main className="sp-main">
                 <header className="sp-header">
                     <div className="sp-header__left">
-                        <button className="sp-header__menu-btn" onClick={() => setSpSidebarOpen(!spSidebarOpen)}>
+                        <button className="sp-header__menu-btn" onClick={() => setSpSidebarOpen(true)}>
                             <Menu size={24} />
                         </button>
                         <div className="sp-header__title-wrap">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Home, Users, MessageSquare, CreditCard, Star, BarChart3,
@@ -7,6 +7,8 @@ import {
     Filter, ChevronDown, X, MessageCircle, Phone, Mail, Building2
 } from 'lucide-react';
 import '../css/LandlordViewingsRequest.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 const LandlordViewingRequests = () => {
     const navigate = useNavigate();
@@ -16,6 +18,8 @@ const LandlordViewingRequests = () => {
     const [vrSelectedRequest, setVrSelectedRequest] = useState(null);
     const [vrShowDetailModal, setVrShowDetailModal] = useState(false);
     const [vrLandlordResponse, setVrLandlordResponse] = useState('');
+    const { user } = useAuth();
+    const [isLoading, setIsLoading] = useState(true);
 
 
     const vrStats = {
@@ -26,152 +30,50 @@ const LandlordViewingRequests = () => {
     };
 
 
-    const [vrViewingRequests, setVrViewingRequests] = useState([
-        {
-            id: 1,
-            tenant: {
-                id: 201,
-                name: 'Fatima Al Zahra',
-                email: 'fatima.alzahra@email.com',
-                phone: '+971 50 123 4567',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-                verified: true
-            },
-            property: {
-                id: 1,
-                title: 'Luxury Marina Apartment with Stunning Sea View',
-                location: 'Dubai Marina, Tower 5, Floor 32',
-                image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                price: 95000,
-                bedrooms: 2,
-                bathrooms: 2,
-                area: 1450
-            },
-            preferredDate: '2026-02-10',
-            preferredTime: 'Morning (9AM-12PM)',
-            message: 'Hi, I am very interested in this property. I work nearby and this location would be perfect for me. Looking forward to viewing it!',
-            status: 'pending',
-            requestedAt: '2026-02-05T10:30:00',
-            applicationUnlocked: false
-        },
-        {
-            id: 2,
-            tenant: {
-                id: 202,
-                name: 'Ahmed Hassan',
-                email: 'ahmed.hassan@email.com',
-                phone: '+971 55 987 6543',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-                verified: true
-            },
-            property: {
-                id: 3,
-                title: 'Spacious Villa with Private Pool in Arabian Ranches',
-                location: 'Arabian Ranches 2, Palma Residence',
-                image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
-                price: 220000,
-                bedrooms: 4,
-                bathrooms: 5,
-                area: 3800
-            },
-            preferredDate: '2026-02-12',
-            preferredTime: 'Afternoon (12PM-5PM)',
-            message: 'We are a family of 4 looking for a spacious villa. This property looks perfect for us. Can we schedule a viewing?',
-            status: 'pending',
-            requestedAt: '2026-02-04T14:20:00',
-            applicationUnlocked: false
-        },
-        {
-            id: 3,
-            tenant: {
-                id: 203,
-                name: 'Sarah Johnson',
-                email: 'sarah.j@email.com',
-                phone: '+971 52 456 7890',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100',
-                verified: false
-            },
-            property: {
-                id: 2,
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K, Floor 18',
-                image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                price: 45000,
-                bedrooms: 0,
-                bathrooms: 1,
-                area: 520
-            },
-            preferredDate: '2026-02-08',
-            preferredTime: 'Evening (5PM-8PM)',
-            message: 'I am relocating to Dubai for work and need a studio apartment. This looks ideal.',
-            status: 'confirmed',
-            landlordResponse: 'Welcome! I will meet you at the building lobby at 5:30 PM. Please bring your Emirates ID.',
-            requestedAt: '2026-02-03T09:15:00',
-            confirmedAt: '2026-02-03T11:00:00',
-            applicationUnlocked: false
-        },
-        {
-            id: 4,
-            tenant: {
-                id: 204,
-                name: 'Mohammed Al Rashid',
-                email: 'mo.rashid@email.com',
-                phone: '+971 56 111 2222',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                verified: true
-            },
-            property: {
-                id: 5,
-                title: 'Premium 3BR Penthouse in JBR',
-                location: 'JBR, Sadaf Tower, Penthouse Level',
-                image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-                price: 350000,
-                bedrooms: 3,
-                bathrooms: 4,
-                area: 4200
-            },
-            preferredDate: '2026-02-01',
-            preferredTime: 'Morning (9AM-12PM)',
-            message: 'Interested in the penthouse for long-term rental.',
-            status: 'completed',
-            landlordResponse: 'Thank you for visiting! Please let me know if you would like to proceed with the application.',
-            requestedAt: '2026-01-28T16:45:00',
-            confirmedAt: '2026-01-29T10:00:00',
-            completedAt: '2026-02-01T10:30:00',
-            applicationUnlocked: true,
-            unlockedAt: '2026-02-01T11:00:00'
-        },
-        {
-            id: 5,
-            tenant: {
-                id: 205,
-                name: 'Lisa Chen',
-                email: 'lisa.chen@email.com',
-                phone: '+971 50 333 4444',
-                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
-                verified: true
-            },
-            property: {
-                id: 1,
-                title: 'Luxury Marina Apartment with Stunning Sea View',
-                location: 'Dubai Marina, Tower 5, Floor 32',
-                image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                price: 95000,
-                bedrooms: 2,
-                bathrooms: 2,
-                area: 1450
-            },
-            preferredDate: '2026-02-05',
-            preferredTime: 'Afternoon (12PM-5PM)',
-            message: 'Would love to see this apartment.',
-            status: 'cancelled',
-            landlordResponse: 'Sorry, this time slot is not available. Please select another date.',
-            requestedAt: '2026-02-02T08:00:00',
-            cancelledAt: '2026-02-02T12:00:00',
-            applicationUnlocked: false
-        }
-    ]);
+    const [vrViewingRequests, setVrViewingRequests] = useState([]);
 
+    useEffect(() => {
+        const fetchViewings = async () => {
+            setIsLoading(true);
+            try {
+                const response = await api.get('/landlords/viewings');
+                if (response.data.success) {
+                    setVrViewingRequests(response.data.viewings.map(v => ({
+                        id: v.viewing_id,
+                        tenant: {
+                            id: v.tenant_user_id,
+                            name: v.tenant_name || 'Tenant',
+                            email: v.tenant_email || '',
+                            phone: v.tenant_phone || '',
+                            avatar: '',
+                            verified: true
+                        },
+                        property: {
+                            id: v.property_id,
+                            title: v.property_title,
+                            location: v.property_location,
+                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: v.yearly_rate || 0,
+                            bedrooms: v.bedrooms,
+                            bathrooms: v.bathrooms,
+                            area: v.area_sqft
+                        },
+                        preferredDate: v.scheduled_date?.split('T')[0],
+                        preferredTime: 'Morning (9AM-12PM)',
+                        message: '',
+                        status: v.status === 'scheduled' ? 'pending' : v.status,
+                        requestedAt: v.created_at,
+                        applicationUnlocked: false
+                    })));
+                }
+            } catch (err) {
+                console.error('fetchViewings error:', err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchViewings();
+    }, []);
 
     const vrNavItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -250,37 +152,49 @@ const LandlordViewingRequests = () => {
     };
 
 
-    const vrHandleApprove = (requestId) => {
-        setVrViewingRequests(prev => prev.map(req => {
-            if (req.id === requestId) {
-                return {
-                    ...req,
-                    status: 'confirmed',
-                    landlordResponse: vrLandlordResponse || 'Your viewing request has been approved. See you soon!',
-                    confirmedAt: new Date().toISOString()
-                };
-            }
-            return req;
-        }));
-        vrCloseDetail();
+    const vrHandleApprove = async (requestId) => {
+        try {
+            await api.put(`/landlords/viewings/${requestId}`, { status: 'confirmed' });
+            setVrViewingRequests(prev => prev.map(req =>
+                req.id === requestId
+                    ? { ...req, status: 'confirmed', confirmedAt: new Date().toISOString() }
+                    : req
+            ));
+            vrCloseDetail();
+        } catch (err) {
+            console.error('approveViewing error:', err);
+        }
     };
 
 
-    const vrHandleReject = (requestId) => {
-        setVrViewingRequests(prev => prev.map(req => {
-            if (req.id === requestId) {
-                return {
-                    ...req,
-                    status: 'cancelled',
-                    landlordResponse: vrLandlordResponse || 'Sorry, this viewing slot is not available.',
-                    cancelledAt: new Date().toISOString()
-                };
-            }
-            return req;
-        }));
-        vrCloseDetail();
+    const vrHandleReject = async (requestId) => {
+        try {
+            await api.put(`/landlords/viewings/${requestId}`, { status: 'cancelled' });
+            setVrViewingRequests(prev => prev.map(req =>
+                req.id === requestId
+                    ? { ...req, status: 'cancelled', cancelledAt: new Date().toISOString() }
+                    : req
+            ));
+            vrCloseDetail();
+        } catch (err) {
+            console.error('rejectViewing error:', err);
+        }
     };
 
+
+    const vrHandleComplete = async (requestId) => {
+        try {
+            await api.put(`/landlords/viewings/${requestId}`, { status: 'completed' });
+            setVrViewingRequests(prev => prev.map(req =>
+                req.id === requestId
+                    ? { ...req, status: 'completed', completedAt: new Date().toISOString() }
+                    : req
+            ));
+            vrCloseDetail();
+        } catch (err) {
+            console.error('completeViewing error:', err);
+        }
+    };
 
     const vrHandleUnlockApplication= (requestId) => {
         setVrViewingRequests(prev => prev.map(req => {
@@ -339,7 +253,7 @@ const LandlordViewingRequests = () => {
                     <div className="vr-sidebar__user">
                         <div className="vr-sidebar__user-avatar"><User size={20} /></div>
                         <div className="vr-sidebar__user-info">
-                            <span className="vr-sidebar__user-name">Ahmed Al Maktoum</span>
+                            <span className="vr-sidebar__user-name">{user?.full_name || 'Landlord'}</span>
                             <span className="vr-sidebar__user-role">Landlord</span>
                         </div>
                         <div className="vr-sidebar__user-actions">

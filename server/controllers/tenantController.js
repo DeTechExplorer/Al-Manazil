@@ -375,7 +375,7 @@ export const getSavedProperties = async (req, res) => {
     const { user_id } = req.user;
     try {
         const result = await pool.query(
-            `SELECT 
+            `SELECT DISTINCT ON (sp.saved_id)
                 sp.saved_id, sp.property_id, sp.personal_notes, sp.saved_at,
                 p.title, p.location, p.emirate, p.bedrooms, p.bathrooms,
                 p.area_sqft, p.monthly_rate, p.yearly_rate, p.rental_types, p.property_status,
@@ -384,9 +384,9 @@ export const getSavedProperties = async (req, res) => {
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
              FROM saved_properties sp
              JOIN properties p ON sp.property_id = p.property_id
-             JOIN landlord_profiles lp ON p.landlord_user_id = lp.user_id
+             LEFT JOIN landlord_profiles lp ON p.landlord_user_id = lp.user_id
              WHERE sp.user_id = $1
-             ORDER BY sp.saved_at DESC`,
+             ORDER BY sp.saved_id, sp.saved_at DESC `,
             [user_id]
         );
         return res.json({ success: true, saved: result.rows });
