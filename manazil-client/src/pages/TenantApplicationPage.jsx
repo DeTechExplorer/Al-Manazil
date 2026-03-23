@@ -10,11 +10,11 @@ import {
 import '../css/TenantApplicationPage.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 
 const TenantApplications = () => {
     const navigate = useNavigate();
-    const [taActiveTab, setTaActiveTab] = useState('applications');
     const [taFilterStatus, setTaFilterStatus] = useState('all');
     const [taSearchQuery, setTaSearchQuery] = useState('');
     const [taSelectedApplication, setTaSelectedApplication] = useState(null);
@@ -38,20 +38,6 @@ const TenantApplications = () => {
         message: '',
         documents: []
     });
-
-    const taNavItems = [
-        { id: 'search', icon: Search, label: 'Search', path: '/tenant/search' },
-        { id: 'properties', icon: Home, label: 'Property Listings', path: '/tenant/properties' },
-        { id: 'saved', icon: Heart, label: 'Saved Properties', path: '/tenant/saved' },
-        { id: 'applications', icon: FileText, label: 'Applications', path: '/tenant/applications' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments' },
-        { id: 'messages', icon: MessageSquare, label: 'Messages', path: '/tenant/messages' },
-        { id: 'settings', icon: Settings, label: 'Settings', path: '/tenant/settings' },
-        { id: 'help', icon: HelpCircle, label: 'Help Center', path: '/tenant/help' }
-    ];
-
-
-
 
     useEffect(() => {
         if (authLoading) return;
@@ -251,97 +237,10 @@ if (isPageLoading) {
 }
 return (
         <div className="ta-page">
-            {taSidebarOpen && (
-                <div className="ta-sidebar-overlay" onClick={() => setTaSidebarOpen(false)} />
-            )}
-
-            <aside className={`ta-sidebar ${taSidebarOpen ? 'ta-sidebar--open' : ''}`}>
-                <div className="ta-sidebar__inner">
-                    <Link to="/" className="ta-sidebar__logo">
-                        <div className="ta-sidebar__logo-icon"><span>م</span></div>
-                        <div className="ta-sidebar__logo-text">
-                            <span className="ta-sidebar__logo-title">Manazil</span>
-                            <span className="ta-sidebar__logo-subtitle">Find Your Home</span>
-                        </div>
-                    </Link>
-
-                    <nav className="ta-sidebar__nav">
-                        <div className="ta-sidebar__nav-group">
-                            <span className="ta-sidebar__nav-label">Main Menu</span>
-                            {taNavItems.slice(0, 3).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTaActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`ta-sidebar__link ${taActiveTab === item.id ? 'ta-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="ta-sidebar__nav-group">
-                            <span className="ta-sidebar__nav-label">My Rentals</span>
-                            <button
-                                onClick={() => {
-                                    setTaActiveTab('applications');
-                                    navigate('/tenant/applications');
-                                }}
-                                className={`ta-sidebar__link ${taActiveTab === 'applications' ? 'ta-sidebar__link--active' : ''}`}
-                            >
-                                <FileText size={20} />
-                                <span>Applications</span>
-                                {taStats.readyToApply > 0 && (
-                                    <span className="ta-sidebar__badge ta-sidebar__badge--green">{taStats.readyToApply}</span>
-                                )}
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setTaActiveTab('payments');
-                                    navigate('/tenant/payments');
-                                }}
-                                className={`ta-sidebar__link ${taActiveTab === 'payments' ? 'ta-sidebar__link--active' : ''}`}
-                            >
-                                <CreditCard size={20} />
-                                <span>Payments</span>
-                            </button>
-                        </div>
-
-                        <div className="ta-sidebar__nav-group">
-                            <span className="ta-sidebar__nav-label">Account</span>
-                            {taNavItems.slice(5).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTaActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`ta-sidebar__link ${taActiveTab === item.id ? 'ta-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </nav>
-
-                    <div className="ta-sidebar__user">
-                        <div className="ta-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="ta-sidebar__user-info">
-                            <span className="ta-sidebar__user-name">Aysha Al Awbathani</span>
-                            <span className="ta-sidebar__user-role">Tenant</span>
-                        </div>
-                        <div className="ta-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
+            <TenantSidebar
+                isOpen={taSidebarOpen}
+                onClose={() => setTaSidebarOpen(false)}
+            />
             <main className="ta-main">
                 <header className="ta-header">
                     <div className="ta-header__left">

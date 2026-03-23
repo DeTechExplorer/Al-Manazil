@@ -1,0 +1,233 @@
+.tsb-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 99;
+}
+
+.tsb-sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: #ffffff;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s ease;
+}
+
+.tsb-inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.5rem 1rem;
+    overflow-y: auto;
+}
+
+
+.tsb-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    margin-bottom: 2rem;
+    padding: 0 0.5rem;
+}
+
+.tsb-logo-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    background: linear-gradient(135deg, #dc2626 0%, #d97706 50%, #16a34a 100%);
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tsb-logo-icon span {
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.tsb-logo-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #111827;
+    display: block;
+}
+
+.tsb-logo-sub {
+    font-size: 0.7rem;
+    color: #d97706;
+    display: block;
+}
+
+
+.tsb-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.tsb-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.tsb-group-label {
+    font-size: 0.688rem;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.tsb-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    background: transparent;
+    border: none;
+    border-radius: 0.5rem;
+    color: #4b5563;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+}
+
+.tsb-item:hover {
+    background: #f3f4f6;
+    color: #111827;
+}
+
+.tsb-item--active {
+    background: linear-gradient(135deg, #dc2626 0%, #d97706 50%, #16a34a 100%);
+    color: white;
+    font-weight: 600;
+}
+
+.tsb-item--active:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #d97706 50%, #16a34a 100%);
+    color: white;
+    opacity: 0.92;
+}
+
+.tsb-item svg {
+    flex-shrink: 0;
+}
+
+
+.tsb-footer {
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 1rem;
+}
+
+.tsb-user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.tsb-user-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    background: #f3f4f6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    flex-shrink: 0;
+}
+
+.tsb-user-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.tsb-user-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tsb-user-role {
+    font-size: 0.75rem;
+    color: #6b7280;
+    display: block;
+}
+
+.tsb-logout {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 0.375rem;
+    border-radius: 0.375rem;
+    display: flex;
+    align-items: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+
+.tsb-logout:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.tsb-auth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.tsb-signin {
+    padding: 0.625rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: white;
+    color: #374151;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.tsb-signin:hover {
+    border-color: #d97706;
+    color: #d97706;
+}
+
+.tsb-register {
+    padding: 0.625rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: linear-gradient(135deg, #dc2626 0%, #d97706 50%, #16a34a 100%);
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.tsb-register:hover { opacity: 0.9; }

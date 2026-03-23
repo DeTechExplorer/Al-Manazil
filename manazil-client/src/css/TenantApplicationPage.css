@@ -45,12 +45,6 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.ta-page * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
 
 .ta-sidebar-overlay {
     display: none;

@@ -30,7 +30,7 @@ export default function TenantLogin() {
 
     useEffect(() => {
         if (isAuthenticated) {
-            navigate('/tenant/search');
+            navigate('tenant/browse');
         }
     }, [isAuthenticated, navigate]);
 
@@ -82,7 +82,7 @@ export default function TenantLogin() {
                     ...response.data.profile
                 });
 
-                navigate('/tenant/browse');
+                navigate('tenant/browse');
             }
         } catch (error) {
             const errorMessage = error.response?.data?.message || 'Invalid email or password. Please try again.';
@@ -233,7 +233,7 @@ export default function TenantLogin() {
                         <div className="login-form-footer">
                             <p>
                                 Don't have an account?{' '}
-                                <Link to="/tenant/signup" className="login-signup-link">
+                                <Link to="/tenant/register" className="login-signup-link">
                                     Create Account
                                 </Link>
                             </p>

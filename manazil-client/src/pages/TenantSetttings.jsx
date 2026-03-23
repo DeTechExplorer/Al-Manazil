@@ -10,11 +10,13 @@ import {
 import '../css/TenantSettings.css';
 import api from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 export default function TenantSettings() {
     const navigate = useNavigate();
     const { user, logout, isAuthenticated, isLoading } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
+    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isPageLoading, setIsPageLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -51,25 +53,11 @@ export default function TenantSettings() {
     const [deletePassword, setDeletePassword] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-
     const nationalities = [
         'UAE', 'Saudi Arabia', 'Egypt', 'India', 'Pakistan', 'Philippines',
         'Bangladesh', 'United Kingdom', 'United States', 'Jordan', 'Lebanon',
         'Syria', 'Iraq', 'Yemen', 'Oman', 'Kuwait', 'Bahrain', 'Qatar', 'Other'
     ];
-
-    const navItems = [
-        { id: 'search', icon: Search, label: 'Search', path: '/tenant/search' },
-        { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved', requiresAuth: true },
-        { id: 'applications', icon: FileText, label: 'My Applications', path: '/tenant/applications', requiresAuth: true },
-        { id: 'properties', icon: Building2, label: 'Property Listings', path: '/tenant/properties' },
-        { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease', requiresAuth: true, requiresLease: true },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments', requiresAuth: true, requiresLease: true },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/tenant/complaints', requiresAuth: true, requiresLease: true }
-    ];
-
-    const hasActiveLease = user?.hasActiveLease || false;
 
     useEffect(() => {
         if (!isAuthenticated) {
@@ -269,96 +257,10 @@ export default function TenantSettings() {
 
     return (
         <div className="ts-layout">
-            {sidebarOpen && (
-                <div className="ts-sidebar-overlay" onClick={() => setSidebarOpen(false)} />
-            )}
-
-            <aside className={`ts-sidebar ${sidebarOpen ? 'ts-sidebar--open' : ''}`}>
-                <div className="ts-sidebar-inner">
-                    <Link to="/" className="ts-sidebar-logo">
-                        <div className="ts-logo-icon">
-                            <span>م</span>
-                        </div>
-                        <div className="ts-logo-text">
-                            <span className="ts-logo-title">Manazil</span>
-                            <span className="ts-logo-subtitle">Find Your Home</span>
-                        </div>
-                    </Link>
-
-                    <nav className="ts-sidebar-nav">
-                        <div className="ts-nav-group">
-                            <span className="ts-nav-group-label">Main Menu</span>
-                            {navItems.filter(item => !item.requiresAuth).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        navigate(item.path);
-                                        setSidebarOpen(false);
-                                    }}
-                                    className="ts-nav-item"
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        {isAuthenticated && (
-                            <div className="ts-nav-group">
-                                <span className="ts-nav-group-label">My Rentals</span>
-                                {navItems.filter(item => item.requiresAuth && !item.requiresLease).map((item) => (
-                                    <button
-                                        key={item.id}
-                                        onClick={() => {
-                                            navigate(item.path);
-                                            setSidebarOpen(false);
-                                        }}
-                                        className="ts-nav-item"
-                                    >
-                                        <item.icon size={20} />
-                                        <span>{item.label}</span>
-                                    </button>
-                                ))}
-
-                                {hasActiveLease && navItems.filter(item => item.requiresLease).map((item) => (
-                                    <button
-                                        key={item.id}
-                                        onClick={() => {
-                                            navigate(item.path);
-                                            setSidebarOpen(false);
-                                        }}
-                                        className="ts-nav-item"
-                                    >
-                                        <item.icon size={20} />
-                                        <span>{item.label}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </nav>
-
-                    <div className="ts-sidebar-user">
-                        <div className="ts-user-info">
-                            <div className="ts-user-avatar">
-                                <User size={18} />
-                            </div>
-                            <div className="ts-user-details">
-                                <span className="ts-user-name">{profile.full_name || 'User'}</span>
-                                <span className="ts-user-role">Tenant</span>
-                            </div>
-                        </div>
-                        <div className="ts-user-actions">
-                            <button className="ts-action-btn active" title="Settings">
-                                <Settings size={18} />
-                            </button>
-                            <button className="ts-action-btn" title="Logout" onClick={logout}>
-                                <LogOut size={18} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
+            <TenantSidebar
+                isOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
             <main className="ts-main">
                 <header className="ts-header">
                     <div className="ts-header-left">

@@ -9,6 +9,7 @@ import {
     Menu, Bell, LogOut, Settings, FileText, CreditCard, HelpCircle
 } from 'lucide-react';
 import '../css/PropertyListing.css';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const PropertyListings = () => {
     const location = useLocation();
@@ -20,8 +21,8 @@ const PropertyListings = () => {
     const [plSortBy, setPlSortBy] = useState('newest');
     const [plSavedProperties, setPlSavedProperties] = useState([]);
     const [plSelectedProperty, setPlSelectedProperty] = useState(null);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [plCurrentImageIndex, setPlCurrentImageIndex] = useState(0);
-    const [plSidebarOpen, setPlSidebarOpen] = useState(true);
     const [plShowViewingModal, setPlShowViewingModal] = useState(false);
     const [plViewingForm, setPlViewingForm] = useState({
         preferredDate: '',
@@ -405,53 +406,10 @@ const PropertyListings = () => {
 
     return (
         <div className="pl-page">
-
-            <aside className={`pl-sidebar ${plSidebarOpen ? '' : 'pl-sidebar--closed'}`}>
-                <div className="pl-sidebar__inner">
-                    <Link to="/" className="pl-sidebar__logo">
-                        <div className="pl-sidebar__logo-icon"><span>م</span></div>
-                        <div className="pl-sidebar__logo-text">
-                            <span className="pl-sidebar__logo-title">Manazil</span>
-                            <span className="pl-sidebar__logo-subtitle">منازل</span>
-                        </div>
-                    </Link>
-
-                    <nav className="pl-sidebar__nav">
-                        <div className="pl-sidebar__section">
-                            <span className="pl-sidebar__label">Main Menu</span>
-                            <Link to="/tenant/browse" className="pl-sidebar__link"><Search size={20} /><span>Search</span></Link>
-                            <Link to="/tenant/properties" className="pl-sidebar__link pl-sidebar__link--active"><Building2 size={20} /><span>Property Listings</span></Link>
-                            <Link to="/tenant/saved" className="pl-sidebar__link">
-                                <Heart size={20} /><span>Saved Properties</span>
-                                {plSavedProperties.length > 0 && <span className="pl-sidebar__badge">{plSavedProperties.length}</span>}
-                            </Link>
-                        </div>
-                        <div className="pl-sidebar__section">
-                            <span className="pl-sidebar__label">My Rentals</span>
-                            <Link to="/tenant/applications" className="pl-sidebar__link"><FileText size={20} /><span>Applications</span></Link>
-                            <Link to="/tenant/viewings" className="pl-sidebar__link"><Eye size={20} /><span>Scheduled Viewings</span></Link>
-                            <Link to="/tenant/payments" className="pl-sidebar__link"><CreditCard size={20} /><span>Payments</span></Link>
-                        </div>
-                        <div className="pl-sidebar__section">
-                            <span className="pl-sidebar__label">Account</span>
-                            <Link to="/tenant/messages" className="pl-sidebar__link"><MessageCircle size={20} /><span>Messages</span></Link>
-                            <Link to="/tenant/settings" className="pl-sidebar__link"><Settings size={20} /><span>Settings</span></Link>
-                            <Link to="/tenant/help" className="pl-sidebar__link"><HelpCircle size={20} /><span>Help Center</span></Link>
-                        </div>
-                    </nav>
-
-                    <div className="pl-sidebar__user">
-                        <div className="pl-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="pl-sidebar__user-info">
-                            <span className="pl-sidebar__user-name">Welcome, Tenant</span>
-                            <span className="pl-sidebar__user-email">tenant@email.com</span>
-                        </div>
-                        <button className="pl-sidebar__logout"><LogOut size={18} /></button>
-                    </div>
-                </div>
-            </aside>
-
-
+            <TenantSidebar
+                isOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
             <main className="pl-main">
                 <header className="pl-header">
                     <div className="pl-header__left">

@@ -1,114 +1,72 @@
-import React, { useState } from 'react';
+import React, {useEffect, useState} from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Search, Heart, Building2, MapPin, Bed, Bath, Square, Star,
     X, User, Trash2, Eye, Grid3X3, List, Menu, Bell, LogOut,
     Settings, FileText, CreditCard, HelpCircle, MessageCircle,
-    Sparkles, BadgeCheck, HeartOff, ArrowRight, Filter
+    Sparkles, BadgeCheck, HeartOff, ArrowRight, Filter, Loader2
 } from 'lucide-react';
 import '../css/SavedProperties.css';
+import api from '../api/axiosClient';
+import { useAuth } from '../context/AuthContext';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const SavedProperties = () => {
     const navigate = useNavigate();
-    const [spSidebarOpen, setSpSidebarOpen] = useState(true);
+    const { user, logout, isAuthenticated, isLoading: authLoading } = useAuth();
+    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [spViewMode, setSpViewMode] = useState('grid');
     const [spSearchQuery, setSpSearchQuery] = useState('');
     const [spSortBy, setSpSortBy] = useState('recent');
     const [spShowRemoveModal, setSpShowRemoveModal] = useState(false);
     const [spPropertyToRemove, setSpPropertyToRemove] = useState(null);
+    const [spSavedList, setSpSavedList] = useState([]);
+    const [isPageLoading, setIsPageLoading] = useState(true);
+    const [error, setError] = useState('');
 
-
-    const [spSavedList, setSpSavedList] = useState([
-        {
-            id: 1,
-            title: 'Luxury Marina Apartment with Stunning Sea View',
-            location: 'Dubai Marina, Tower 5, Floor 32',
-            emirate: 'Dubai',
-            price: 95000,
-            type: 'Apartment',
-            bedrooms: 2,
-            bathrooms: 2,
-            area: 1450,
-            furnished: 'Furnished',
-            image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-            landlord: {
-                name: 'Ahmed Al Maktoum',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-                rating: 4.9,
-                verified: true
-            },
-            savedAt: '2026-01-20T10:30:00',
-            featured: true,
-            verified: true
-        },
-        {
-            id: 2,
-            title: 'Modern Studio in Business Bay',
-            location: 'Business Bay, Executive Tower K, Floor 18',
-            emirate: 'Dubai',
-            price: 45000,
-            type: 'Studio',
-            bedrooms: 0,
-            bathrooms: 1,
-            area: 520,
-            furnished: 'Furnished',
-            image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-            landlord: {
-                name: 'Sara Properties LLC',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-                rating: 4.7,
-                verified: true
-            },
-            savedAt: '2026-01-19T14:20:00',
-            featured: false,
-            verified: true
-        },
-        {
-            id: 3,
-            title: 'Spacious Villa with Private Pool in Arabian Ranches',
-            location: 'Arabian Ranches 2, Palma Residence',
-            emirate: 'Dubai',
-            price: 220000,
-            type: 'Villa',
-            bedrooms: 4,
-            bathrooms: 5,
-            area: 3800,
-            furnished: 'Unfurnished',
-            image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
-            landlord: {
-                name: 'Mohammed Real Estate',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                rating: 4.8,
-                verified: true
-            },
-            savedAt: '2026-01-18T09:15:00',
-            featured: true,
-            verified: true
-        },
-        {
-            id: 5,
-            title: 'Premium 3BR Penthouse in JBR',
-            location: 'JBR, Sadaf Tower, Penthouse Level',
-            emirate: 'Dubai',
-            price: 350000,
-            type: 'Penthouse',
-            bedrooms: 3,
-            bathrooms: 4,
-            area: 4200,
-            furnished: 'Furnished',
-            image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-            landlord: {
-                name: 'Luxury Homes UAE',
-                avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100',
-                rating: 5.0,
-                verified: true
-            },
-            savedAt: '2026-01-15T16:45:00',
-            featured: true,
-            verified: true
+    useEffect(() => {
+        if (authLoading) return;
+        if (!isAuthenticated) {
+            navigate('/tenant/login');
+            return;
         }
-    ]);
+        fetchSavedProperties();
+    }, [isAuthenticated, authLoading, navigate]);
 
+
+    const fetchSavedProperties = async () => {
+        setIsPageLoading(true);
+        setError('');
+        try {
+            const response = await api.get('/tenants/saved');
+            if (response.data.success) {
+                setSpSavedList(response.data.saved.map(item => ({
+                    id: item.property_id,
+                    savedId: item.saved_id,
+                    title: item.title,
+                    location: `${item.location}, ${item.emirate}`,
+                    emirate: item.emirate,
+                    price: item.yearly_rate || item.monthly_rate * 12 || 0,
+                    type: 'Property',
+                    bedrooms: item.bedrooms,
+                    bathrooms: item.bathrooms,
+                    area: item.area_sqft,
+                    image: item.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                    landlord: {
+                        name: item.landlord_name,
+                        phone: item.landlord_phone,
+                    },
+                    savedAt: item.saved_at,
+                    notes: item.personal_notes
+                })));
+            }
+        } catch (err) {
+            console.error('fetchSavedProperties error:', err);
+            setError('Failed to load saved properties. Please try again.');
+        } finally {
+            setIsPageLoading(false);
+        }
+    };
 
     const spFilteredList = spSavedList
         .filter(property => {
@@ -129,19 +87,25 @@ const SavedProperties = () => {
             }
         });
 
-    const spRemoveProperty = (propertyId) => {
-        setSpSavedList(prev => prev.filter(p => p.id !== propertyId));
-        setSpShowRemoveModal(false);
-        setSpPropertyToRemove(null);
+    const spRemoveProperty = async (propertyId) => {
+        try {
+            await api.delete(`/tenants/saved/${propertyId}`);
+            setSpSavedList(prev =>
+                prev.filter(p => p.property_id !== propertyId && p.id !== propertyId)
+            );
+            setSpShowRemoveModal(false);
+            setSpPropertyToRemove(null);
+        } catch (err) {
+            console.error('unsave error:', err);
+            setError('Failed to remove property. Please try again.');
+        }
     };
-
 
     const spOpenRemoveModal = (property, e) => {
         e.stopPropagation();
         setSpPropertyToRemove(property);
         setSpShowRemoveModal(true);
     };
-
 
     const spFormatPrice = (price) => new Intl.NumberFormat('en-AE').format(price);
 
@@ -162,75 +126,20 @@ const SavedProperties = () => {
         navigate(`/tenant/properties#property-${propertyId}`);
     };
 
+    if (isPageLoading) {
+        return (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '1rem', flexDirection: 'column' }}>
+                <Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />
+                <p style={{ color: '#6b7280' }}>Loading saved properties...</p>
+            </div>
+        );
+    }
     return (
         <div className="sp-layout">
-
-            <aside className={`sp-sidebar ${spSidebarOpen ? 'sp-sidebar--open' : 'sp-sidebar--closed'}`}>
-                <div className="sp-sidebar__inner">
-                    <a href="/" className="sp-sidebar__logo">
-                        <div className="sp-sidebar__logo-icon"><span>م</span></div>
-                        <div className="sp-sidebar__logo-text">
-                            <span className="sp-sidebar__logo-title">Manazil</span>
-                            <span className="sp-sidebar__logo-subtitle">منازل</span>
-                        </div>
-                    </a>
-
-                    <nav className="sp-sidebar__nav">
-                        <div className="sp-sidebar__section">
-                            <span className="sp-sidebar__label">Main Menu</span>
-                            <a href="/tenant/search" className="sp-sidebar__link">
-                                <Search size={20} /><span>Search</span>
-                            </a>
-                            <a href="/tenant/properties" className="sp-sidebar__link">
-                                <Building2 size={20} /><span>Property Listings</span>
-                            </a>
-                            <a href="/tenant/saved" className="sp-sidebar__link sp-sidebar__link--active">
-                                <Heart size={20} /><span>Saved Properties</span>
-                                {spSavedList.length > 0 && (
-                                    <span className="sp-sidebar__badge">{spSavedList.length}</span>
-                                )}
-                            </a>
-                        </div>
-
-                        <div className="sp-sidebar__section">
-                            <span className="sp-sidebar__label">My Rentals</span>
-                            <a href="/tenant/applications" className="sp-sidebar__link">
-                                <FileText size={20} /><span>Applications</span>
-                            </a>
-                            <a href="/tenant/viewings" className="sp-sidebar__link">
-                                <Eye size={20} /><span>Scheduled Viewings</span>
-                            </a>
-                            <a href="/tenant/payments" className="sp-sidebar__link">
-                                <CreditCard size={20} /><span>Payments</span>
-                            </a>
-                        </div>
-
-                        <div className="sp-sidebar__section">
-                            <span className="sp-sidebar__label">Account</span>
-                            <a href="/tenant/messages" className="sp-sidebar__link">
-                                <MessageCircle size={20} /><span>Messages</span>
-                            </a>
-                            <a href="/tenant/settings" className="sp-sidebar__link">
-                                <Settings size={20} /><span>Settings</span>
-                            </a>
-                            <a href="/tenant/help" className="sp-sidebar__link">
-                                <HelpCircle size={20} /><span>Help Center</span>
-                            </a>
-                        </div>
-                    </nav>
-
-                    <div className="sp-sidebar__user">
-                        <div className="sp-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="sp-sidebar__user-info">
-                            <span className="sp-sidebar__user-name">Welcome, Tenant</span>
-                            <span className="sp-sidebar__user-email">tenant@email.com</span>
-                        </div>
-                        <button className="sp-sidebar__logout" title="Logout"><LogOut size={18} /></button>
-                    </div>
-                </div>
-            </aside>
-
-
+            <TenantSidebar
+                isOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
             <main className="sp-main">
                 <header className="sp-header">
                     <div className="sp-header__left">
