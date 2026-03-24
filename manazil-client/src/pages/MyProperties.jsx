@@ -8,6 +8,10 @@ import {
 } from 'lucide-react';
 import AddPropertyModal from '../components/AddPropertyModal';
 import '../css/MyProperties.css';
+import api from '../api/axiosClient';
+import { useAuth } from '../context/AuthContext';
+
+
 
 export default function MyProperties() {
     const navigate = useNavigate();
@@ -22,6 +26,7 @@ export default function MyProperties() {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterEmirate, setFilterEmirate] = useState('all');
     const [filterStatus, setFilterStatus] = useState('all');
+    const { user } = useAuth();
 
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -60,8 +65,26 @@ export default function MyProperties() {
     const fetchProperties = async () => {
         setIsLoading(true);
         try {
-            setProperties([]);
-            setFilteredProperties([]);
+            const response = await api.get('/properties/landlord/my-properties');
+            const mapped = response.data.properties.map(p => ({
+                id: p.property_id,
+                title: p.title,
+                type: p.property_type || 'Apartment',
+                emirate: p.emirate,
+                address: p.location,
+                bedrooms: p.bedrooms,
+                bathrooms: p.bathrooms,
+                area: p.area_sqft,
+                rent: p.yearly_rate || (p.monthly_rate * 12) || 0,
+                status: p.property_status === 'occupied' ? 'occupied' : 'vacant',
+                views: p.view_count || 0,
+                images: p.primary_image_url ? [{ preview: p.primary_image_url }] : [],
+                amenities: Array.isArray(p.amenities) ? p.amenities : [],
+                featured: p.featured || false,
+                property_id: p.property_id
+            }));
+            setProperties(mapped);
+            setFilteredProperties(mapped);
         } catch (error) {
             console.error('Error fetching properties:', error);
         } finally {
@@ -92,18 +115,33 @@ export default function MyProperties() {
         setFilteredProperties(filtered);
     };
 
-    const handleAddProperty = (propertyData) => {
-        const newProperty = {
-            id: Date.now(),
-            ...propertyData,
-            status: 'vacant',
-            tenant: null,
-            views: 0,
-            dateAdded: new Date().toISOString().split('T')[0],
-            imageCount: propertyData.images?.length || 0
-        };
-        setProperties(prev => [newProperty, ...prev]);
-        setIsAddModalOpen(false);
+    const handleAddProperty = async (propertyData) => {
+        try {
+            const response = await api.post('/properties', {
+                title: propertyData.title,
+                description: propertyData.description || '',
+                location: propertyData.address,
+                emirate: propertyData.emirate,
+                bedrooms: parseInt(propertyData.bedrooms) || 0,
+                bathrooms: parseInt(propertyData.bathrooms) || 0,
+                area_sqft: parseInt(propertyData.area) || null,
+                yearly_rate: parseFloat(propertyData.rent) || null,
+                monthly_rate: propertyData.rent ? parseFloat(propertyData.rent) / 12 : null,
+                rental_types: ['yearly', 'monthly'],
+                property_type: propertyData.type?.toLowerCase() || 'apartment',
+                furnishing_status: propertyData.furnished?.toLowerCase() || 'unfurnished',
+                available_from: propertyData.availableFrom || null,
+                payment_terms: [1, 2, 4],
+                amenities: propertyData.amenities || [],
+                parking: propertyData.parking || null,
+            });
+            if (response.data.property_id) {
+                await fetchProperties();
+                setIsAddModalOpen(false);
+            }
+        } catch (error) {
+            console.error('Error adding property:', error);
+        }
     };
 
     const handleEditProperty = (propertyData) => {
@@ -114,10 +152,15 @@ export default function MyProperties() {
         setSelectedProperty(null);
     };
 
-    const handleDeleteProperty = () => {
-        setProperties(prev => prev.filter(p => p.id !== selectedProperty.id));
-        setIsDeleteModalOpen(false);
-        setSelectedProperty(null);
+    const handleDeleteProperty = async () => {
+        try {
+            await api.delete(`/properties/${selectedProperty.property_id || selectedProperty.id}`);
+            setProperties(prev => prev.filter(p => p.id !== selectedProperty.id));
+            setIsDeleteModalOpen(false);
+            setSelectedProperty(null);
+        } catch (error) {
+            console.error('Error deleting property:', error);
+        }
     };
 
     const openEditModal = (property) => {
@@ -175,7 +218,7 @@ export default function MyProperties() {
                                 <User size={18} />
                             </div>
                             <div className="user-details">
-                                <span className="user-name"></span>
+                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
                                 <span className="user-role">Landlord</span>
                             </div>
                         </div>

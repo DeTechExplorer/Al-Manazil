@@ -32,9 +32,9 @@ export default function TenantSearch() {
           bedrooms: p.bedrooms,
           bathrooms: p.bathrooms,
           area: p.area_sqft,
-          image: p.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+          image: p.primary_image_url || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
           amenities: p.amenities || [],
-          landlord: p.landlord_name || 'Landlord',
+          landlord: p.landlord_display_name || 'Landlord',
           rating: 4.5,
           featured: false,
           available: true

@@ -132,27 +132,17 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
 
     const handleSubmit = async () => {
         if (!validateForm()) return;
-
         setIsSubmitting(true);
-
         try {
-
             const propertyData = {
                 ...formData,
                 images: images.map(img => img.file)
             };
-
             console.log('Saving property:', propertyData);
-
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-
             if (onSave) {
-                onSave(propertyData);
+              await onSave(propertyData);
+                resetForm();
             }
-
-            resetForm();
-            onClose();
 
         } catch (error) {
             console.error('Error saving property:', error);

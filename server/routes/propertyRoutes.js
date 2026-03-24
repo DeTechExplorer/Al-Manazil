@@ -30,4 +30,19 @@ router.post("/", protect, requireLandlord, createProperty);
 router.put("/:id", protect, requireLandlord, updateProperty);
 router.post("/viewings", protect, submitViewingRequest);
 
+router.delete("/:id", protect, requireLandlord, async (req, res) => {
+    const { user_id } = req.user;
+    const { id } = req.params;
+    try {
+        const result = await pool.query(
+            'DELETE FROM properties WHERE property_id = $1 AND landlord_user_id = $2 RETURNING property_id',
+            [id, user_id]
+        );
+        if (result.rowCount === 0) return res.status(404).json({ message: 'Property not found' });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ message: 'Server error' });
+    }
+});
+
 export default router;
