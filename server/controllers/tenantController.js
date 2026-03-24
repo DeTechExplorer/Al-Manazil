@@ -271,14 +271,15 @@ export const loginTenant = async (req, res) => {
 
 
         const leaseResult = await pool.query(
-            `SELECT lease_id, property_id, start_date, end_date 
+            `SELECT lease_id, property_id, start_date, end_date, lease_status 
              FROM leases 
-             WHERE tenant_user_id = $1 AND lease_status = 'active'
-             LIMIT 1`,
+             WHERE tenant_user_id = $1 AND lease_status IN ('active', 'pending')
+             ORDER BY created_at DESC LIMIT 1`,
             [user.user_id]
         );
 
-        const hasActiveLease = leaseResult.rowCount > 0;
+        const hasActiveLease = leaseResult.rows[0]?.lease_status === 'active';
+        const hasPendingLease = leaseResult.rows[0]?.lease_status === 'pending';
         const activeLease = hasActiveLease ? leaseResult.rows[0] : null;
 
         const token = generateToken(user.user_id, user.role);
@@ -293,6 +294,7 @@ export const loginTenant = async (req, res) => {
                 phone: profileResult.rows[0]?.phone || null,
                 email_verified: user.email_verified,
                 hasActiveLease,
+                hasPendingLease,
                 activeLease,
                 profile_complete: profileResult.rows[0]?.profile_complete || false
             },
@@ -455,8 +457,36 @@ export const unsaveProperty = async (req, res) => {
 };
 
 
-
-
+export const getUnlockedViewings = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                v.viewing_id, v.scheduled_date, v.landlord_user_id,
+                p.property_id, p.title as property_title, p.location as property_location,
+                p.bedrooms, p.bathrooms, p.area_sqft, p.yearly_rate, p.rental_types,
+                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM viewings v
+             JOIN properties p ON v.property_id = p.property_id
+             JOIN landlord_profiles lp ON v.landlord_user_id = lp.user_id
+             WHERE v.tenant_user_id = $1
+               AND v.application_unlocked = true
+               AND NOT EXISTS (
+                   SELECT 1 FROM applications a
+                   WHERE a.tenant_user_id = $1
+                   AND a.property_id = v.property_id
+                   AND a.status NOT IN ('rejected')
+               )`,
+            [user_id]
+        );
+        return res.json({ success: true, viewings: result.rows });
+    } catch (err) {
+        console.error('getUnlockedViewings error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
 
 export const getApplications = async (req, res) => {
     const { user_id } = req.user;
@@ -492,7 +522,8 @@ export const submitApplication = async (req, res) => {
     const {
         property_id, landlord_user_id, requested_rental_type,
         requested_start_date, requested_end_date, requested_rate,
-        additional_comments
+        additional_comments, employment_status, employer,
+        position, monthly_income, number_of_residents
     } = req.body;
 
     if (!property_id || !landlord_user_id || !requested_rental_type || !requested_start_date) {
@@ -512,12 +543,14 @@ export const submitApplication = async (req, res) => {
         const result = await pool.query(
             `INSERT INTO applications 
              (tenant_user_id, landlord_user_id, property_id, requested_rental_type,
-              requested_start_date, requested_end_date, requested_rate, additional_comments, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
+              requested_start_date, requested_end_date, requested_rate, additional_comments,employment_status, 
+              employer, position, monthly_income, number_of_residents, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10,$11,$12,$13, 'submitted')
              RETURNING *`,
             [user_id, landlord_user_id, property_id, requested_rental_type,
                 requested_start_date, requested_end_date || null, requested_rate || null,
-                additional_comments || null]
+                additional_comments || null, employment_status || null, employer || null,
+                position || null, monthly_income || null, number_of_residents || 1]
         );
         return res.status(201).json({ success: true, application: result.rows[0] });
     } catch (err) {

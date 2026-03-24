@@ -9,6 +9,8 @@ import {
     ChevronRight, Download, MessageCircle
 } from 'lucide-react';
 import '../css/Applicants.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 export default function Applicants() {
     const navigate = useNavigate();
@@ -18,6 +20,7 @@ export default function Applicants() {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedApplication, setSelectedApplication] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
+    const { user } = useAuth();
 
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -246,8 +249,57 @@ export default function Applicants() {
     ]);
 
     useEffect(() => {
-        setTimeout(() => setIsLoading(false), 500);
-    }, []);
+            const fetchApplications = async () => {
+                setIsLoading(true);
+                try {
+                    const token = localStorage.getItem('manazil_token');
+                    const res = await api.get('/landlords/applications', {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    if (res.data.success) {
+                        setApplications(res.data.applications.map(app => ({
+                            id: app.application_id,
+                            tenant: {
+                                name: app.tenant_name || 'Tenant',
+                                email: app.tenant_email || '',
+                                phone: app.tenant_phone || '',
+                                emiratesId: app.emirates_id || 'N/A',
+                                avatar: (app.tenant_name || 'T')[0].toUpperCase(),
+                                nationality: app.nationality || 'UAE'
+                            },
+                            employment: {
+                                status: app.employment_status || 'N/A',
+                                employer: app.employer || 'N/A',
+                                position: app.position || 'N/A'
+                            },
+                            bankDetails: { bankName: 'N/A', accountNumber: 'N/A', iban: 'N/A' },
+                            residents: app.number_of_residents || 1,
+                            property: {
+                                id: app.property_id,
+                                title: app.property_title,
+                                location: app.property_location,
+                                rent: app.yearly_rate || app.monthly_rate * 12 || 0
+                            },
+                            moveInDate: app.requested_start_date,
+                            leaseDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly',
+                            message: app.additional_comments || '',
+                            documents: [],
+                            viewingCompleted: true,
+                            viewingDate: app.viewing_date,
+                            status: app.status === 'submitted' ? 'pending' : app.status,
+                            appliedOn: app.submitted_at,
+                            lastUpdated: app.submitted_at
+                        })));
+                    }
+                } catch (err) {
+                    console.error('fetchApplications error:', err);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+            fetchApplications();
+        }, []);
+
 
     const properties = [...new Set(applications.map(app => app.property.title))];
 
@@ -255,7 +307,7 @@ export default function Applicants() {
         const matchesStatus = filterStatus === 'all' || app.status === filterStatus;
         const matchesProperty = filterProperty === 'all' || app.property.title === filterProperty;
         const matchesSearch = !searchQuery ||
-            app.tenant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            app.tenant.name.toLowerCase().includes(searchQuery.toLowerCaase()) ||
             app.property.title.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesStatus && matchesProperty && matchesSearch;
     });
@@ -267,27 +319,35 @@ export default function Applicants() {
         rejected: applications.filter(a => a.status === 'rejected').length
     };
 
-    const handleApprove = (applicationId) => {
+    const handleApprove = async (applicationId) => {
+        try {
+            await api.put(`/landlords/applications/${applicationId}`, { status: 'approved' });
         setApplications(prev => prev.map(app =>
             app.id === applicationId
                 ? { ...app, status: 'approved', approvedOn: new Date().toISOString().split('T')[0], lastUpdated: new Date().toISOString().split('T')[0] }
                 : app
         ));
-        if (selectedApplication?.id === applicationId) {
-            setSelectedApplication(prev => ({ ...prev, status: 'approved' }));
+            if (selectedApplication?.id === applicationId)
+                setSelectedApplication(prev => ({ ...prev, status: 'approved' }));
+        } catch (err) {
+            console.error('handleApprove error:', err);
         }
     };
-
-    const handleReject = (applicationId, reason = '') => {
+    const handleReject = async (applicationId, reason = '') => {
+        try {
+            await api.put(`/landlords/applications/${applicationId}`, { status: 'rejected' });
         setApplications(prev => prev.map(app =>
             app.id === applicationId
                 ? { ...app, status: 'rejected', rejectedOn: new Date().toISOString().split('T')[0], rejectionReason: reason, lastUpdated: new Date().toISOString().split('T')[0] }
                 : app
         ));
-        if (selectedApplication?.id === applicationId) {
-            setSelectedApplication(prev => ({ ...prev, status: 'rejected' }));
+            if (selectedApplication?.id === applicationId)
+                setSelectedApplication(prev => ({ ...prev, status: 'rejected' }));
+        } catch (err) {
+            console.error('handleReject error:', err);
         }
     };
+
 
     const handleRequestInfo = (applicationId, request = '') => {
         setApplications(prev => prev.map(app =>
@@ -360,7 +420,7 @@ export default function Applicants() {
                                 <User size={18} />
                             </div>
                             <div className="user-details">
-                                <span className="user-name">Ahmed Al-Mansouri</span>
+                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
                                 <span className="user-role">Landlord</span>
                             </div>
                         </div>
@@ -651,12 +711,6 @@ export default function Applicants() {
                                                 <span className="info-label">Lease Duration</span>
                                                 <span className="info-value">{selectedApplication.leaseDuration}</span>
                                             </div>
-                                            <div className="info-item">
-                                                <span className="info-label">Viewing</span>
-                                                <span className="info-value viewing-done">
-                          <CheckCircle size={12} /> {formatDate(selectedApplication.viewingDate)}
-                        </span>
-                                            </div>
                                         </div>
                                     </div>
 
@@ -728,7 +782,9 @@ export default function Applicants() {
                                             <CheckCircle size={20} />
                                             <span>Application approved on {formatDate(selectedApplication.approvedOn)}</span>
                                         </div>
-                                        <button className="btn-start-lease">
+                                        <button className="btn-start-lease"onClick={() => navigate('/landlord/leases', {
+                                            state: { applicationId: selectedApplication.id }
+                                        })}>
                                             Start Lease Process
                                         </button>
                                     </div>

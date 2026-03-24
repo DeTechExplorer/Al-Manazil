@@ -13,6 +13,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
     const { user, logout, isAuthenticated } = useAuth();
 
     const hasActiveLease = user?.hasActiveLease || false;
+    const hasPendingLease = user?.hasPendingLease || false;
 
     const isActive = (path) => location.pathname === path;
 
@@ -84,16 +85,18 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                     <span>My Applications</span>
                                 </button>
 
-                                {hasActiveLease && (
-                                    <>
-                                        <button
+                                {(hasActiveLease || hasPendingLease) && (
+                                    <button
                                             className={`tsb-item ${isActive('/tenant/lease') ? 'tsb-item--active' : ''}`}
                                             onClick={() => handleNav('/tenant/lease')}
                                         >
                                             <FileSignature size={20} />
                                             <span>My Lease</span>
                                         </button>
+                        )}
 
+                        {hasActiveLease && (
+                            <>
                                         <button
                                             className={`tsb-item ${isActive('/tenant/payments') ? 'tsb-item--active' : ''}`}
                                             onClick={() => handleNav('/tenant/payments')}

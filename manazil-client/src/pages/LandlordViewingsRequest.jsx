@@ -196,18 +196,18 @@ const LandlordViewingRequests = () => {
         }
     };
 
-    const vrHandleUnlockApplication= (requestId) => {
-        setVrViewingRequests(prev => prev.map(req => {
-            if (req.id === requestId) {
-                return {
-                    ...req,
-                    applicationUnlocked: true,
-                    unlockedAt: new Date().toISOString()
-                };
-            }
-            return req;
-        }));
+    const vrHandleUnlockApplication= async (requestId) => {
+        try {
+            await api.put(`/landlords/viewings/${requestId}/unlock`);
+        setVrViewingRequests(prev => prev.map(req =>
+            req.id === requestId
+                ? { ...req, applicationUnlocked: true, unlockedAt: new Date().toISOString() }
+                : req
+            ));
         vrCloseDetail(); //closrs modal after unlocking
+        } catch (err) {
+            console.error('unlockApplication error:', err);
+        }
     };
 
 

@@ -5,7 +5,7 @@ import {
     loginLandlord,
     getLandlordMe,
     getViewingRequests,
-    updateViewingStatus
+    updateViewingStatus,unlockApplication, getApplications, getLeases, createLease, updateApplicationStatus
 } from "../controllers/landlordController.js";
 import { protect, requireLandlord } from "../middleware/authMiddleware.js";
 
@@ -22,5 +22,12 @@ router.get("/me", protect, requireLandlord, getLandlordMe);
 
 router.get('/viewings', protect, requireLandlord, getViewingRequests);
 router.put('/viewings/:viewingId', protect, requireLandlord, updateViewingStatus);
+router.put('/viewings/:viewingId/unlock', protect, requireLandlord, unlockApplication);
+
+router.get('/applications', protect, requireLandlord, getApplications);
+router.put('/applications/:applicationId', protect, requireLandlord, updateApplicationStatus);
+router.get('/leases', protect, requireLandlord, getLeases);
+router.post('/leases', protect, requireLandlord, createLease);
+
 
 export default router;

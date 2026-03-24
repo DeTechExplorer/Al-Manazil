@@ -46,32 +46,29 @@ const TenantApplications = () => {
             return;
         }
         const fetchApplications = async () => {
-            setIsPageLoading(true);
             try {
-                const response = await api.get('/tenants/applications');
-                if (response.data.success) {
-                    setTaApplications(response.data.applications.map(app => ({
-                        id: app.application_id,
+                const res = await api.get('/tenants/unlocked-viewings');
+                if (res.data.success) {
+                    setTaUnlockedProperties(res.data.viewings.map(v => ({
+                        id: v.viewing_id,
                         property: {
-                            id: app.property_id,
-                            title: app.property_title,
-                            location: app.property_location,
-                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                            price: app.yearly_rate || app.monthly_rate * 12 || 0,
-                            bedrooms: app.bedrooms,
-                            bathrooms: app.bathrooms,
-                            area: app.area_sqft
+                            id: v.property_id,
+                            title: v.property_title,
+                            location: v.property_location,
+                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: v.yearly_rate || 0,
+                            bedrooms: v.bedrooms,
+                            bathrooms: v.bathrooms,
+                            area: v.area_sqft,
+                            rentalTypes: v.rental_types || ['yearly']
                         },
                         landlord: {
-                            name: app.landlord_name,
-                            phone: app.landlord_phone,
+                            id: v.landlord_user_id,
+                            name: v.landlord_name,
+                            phone: v.landlord_phone,
                             verified: true
                         },
-                        rentalType: app.requested_rental_type,
-                        moveInDate: app.requested_start_date,
-                        status: app.status,
-                        appliedAt: app.submitted_at,
-                        lastUpdated: app.submitted_at
+                        viewingDate: v.scheduled_date
                     })));
                 }
             } catch (err) {
@@ -205,11 +202,57 @@ const TenantApplications = () => {
                 landlord_user_id: taSelectedProperty.landlord?.id,
                 requested_rental_type: taApplicationForm.rentalType,
                 requested_start_date: taApplicationForm.moveInDate,
-                additional_comments: taApplicationForm.message
+                additional_comments: taApplicationForm.message,
+                employment_status: taApplicationForm.employmentStatus,
+                employer: taApplicationForm.employer,
+                position: taApplicationForm.position,
+                monthly_income: taApplicationForm.monthlyIncome,
+                number_of_residents: taApplicationForm.residents
             });
             if (response.data.success) {
                 setTaShowApplicationModal(false);
                 setTaSelectedProperty(null);
+                const [appsRes, unlockedRes] = await Promise.all([
+                    api.get('/tenants/applications'),
+                    api.get('/tenants/unlocked-viewings')
+                ]);
+                if (appsRes.data.success)
+                    setTaApplications((appsRes.data.applications || []).map(app => ({
+                        id: app.application_id,
+                        property: {
+                            id: app.property_id,
+                            title: app.property_title,
+                            location: app.property_location,
+                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: app.yearly_rate || app.monthly_rate * 12 || 0,
+                            bedrooms: app.bedrooms,
+                            bathrooms: app.bathrooms,
+                            area: app.area_sqft
+                        },
+                        landlord: { name: app.landlord_name, phone: app.landlord_phone, verified: true },
+                        rentalType: app.requested_rental_type,
+                        moveInDate: app.requested_start_date,
+                        status: app.status,
+                        appliedAt: app.submitted_at,
+                        lastUpdated: app.submitted_at
+                    })));
+                if (unlockedRes.data.success)
+                    setTaUnlockedProperties((unlockedRes.data.viewings || []).map(v => ({
+                        id: v.viewing_id,
+                        property: {
+                            id: v.property_id,
+                            title: v.property_title,
+                            location: v.property_location,
+                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: v.yearly_rate || 0,
+                            bedrooms: v.bedrooms,
+                            bathrooms: v.bathrooms,
+                            area: v.area_sqft,
+                            rentalTypes: v.rental_types || ['yearly']
+                        },
+                        landlord: { id: v.landlord_user_id, name: v.landlord_name, phone: v.landlord_phone, verified: true },
+                        viewingDate: v.scheduled_date
+                    })));
             }
         } catch (err) {
             console.error('submitApplication error:', err);

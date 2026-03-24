@@ -197,3 +197,182 @@ export const updateViewingStatus = async (req, res) => {
         return res.status(500).json({ message: 'Server error' });
     }
 };
+
+export const unlockApplication = async (req, res) => {
+    const { user_id } = req.user;
+    const { viewingId } = req.params;
+    try {
+        const result = await pool.query(
+            `UPDATE viewings SET status = 'completed', application_unlocked = true
+             WHERE viewing_id = $1 AND landlord_user_id = $2
+             RETURNING *`,
+            [viewingId, user_id]
+        );
+        if (result.rowCount === 0)
+            return res.status(404).json({ message: 'Viewing not found' });
+        return res.json({ success: true, viewing: result.rows[0] });
+    } catch (err) {
+        console.error('unlockApplication error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const getApplications = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                a.application_id, a.status, a.requested_rental_type,
+                a.requested_start_date, a.additional_comments, a.submitted_at,
+                p.property_id, p.title as property_title, 
+                p.location as property_location,
+                p.yearly_rate, p.monthly_rate,
+                tp.full_name as tenant_name, tp.phone as tenant_phone,
+                tp.emirates_id, tp.nationality, tp.employment_status,
+                tp.company_name, tp.job_title, tp.number_of_occupants,
+                a.employment_status, a.employer, a.position,
+                a.monthly_income, a.number_of_residents,
+                a.tenant_user_id,
+                u.email as tenant_email,
+                v.scheduled_date as viewing_date
+             FROM applications a
+             JOIN properties p ON a.property_id = p.property_id
+             JOIN users u ON a.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             LEFT JOIN viewings v ON a.viewing_id = v.viewing_id
+             WHERE a.landlord_user_id = $1
+             ORDER BY a.submitted_at DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, applications: result.rows });
+    } catch (err) {
+        console.error('getApplications error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const getLeases = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                l.lease_id, l.lease_status, l.rent_amount, l.rent_period,
+                l.start_date, l.end_date, l.security_deposit,
+                l.tenant_signature_date, l.landlord_signature_date,
+                l.created_at,
+                p.property_id, p.title as property_title,
+                p.location as property_location,
+                p.bedrooms, p.bathrooms, p.area_sqft,
+                tp.full_name as tenant_name, tp.phone as tenant_phone,
+                tp.emirates_id,
+                u.email as tenant_email,
+                (SELECT image_url FROM property_images 
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+             FROM leases l
+             JOIN properties p ON l.property_id = p.property_id
+             JOIN users u ON l.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             WHERE l.landlord_user_id = $1
+             ORDER BY l.created_at DESC`,
+            [user_id]
+        );
+
+        const leasesWithPayments = await Promise.all(result.rows.map(async (lease) => {
+            const payments = await pool.query(
+                `SELECT payment_id, amount, due_date, paid_date, payment_status
+                 FROM payments WHERE lease_id = $1 ORDER BY due_date ASC`,
+                [lease.lease_id]
+            );
+            return { ...lease, payments: payments.rows };
+        }));
+
+        return res.json({ success: true, leases: leasesWithPayments });
+    } catch (err) {
+        console.error('getLandlordLeases error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+export const createLease = async (req, res) => {
+    const { user_id } = req.user;
+    const {
+        tenant_user_id, property_id, application_id,
+        rent_amount, rent_period, start_date, end_date,
+        security_deposit, payment_schedule, notice_period
+    } = req.body;
+
+    if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
+        return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    try {
+        const result = await pool.query(
+            `INSERT INTO leases 
+             (tenant_user_id, landlord_user_id, property_id, application_id,
+              rent_amount, rent_period, start_date, end_date,
+              security_deposit, lease_status, landlord_signature, landlord_signature_date)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,NOW())
+             RETURNING *`,
+            [tenant_user_id, user_id, property_id, application_id || null,
+                rent_amount, rent_period || 'year', start_date, end_date,
+                security_deposit || 0,
+                'Landlord']
+        );
+
+        const lease = result.rows[0];
+
+        const paymentAmount = rent_amount / payment_schedule;
+        for (let i = 0; i < payment_schedule; i++) {
+            const dueDate = new Date(start_date);
+            dueDate.setMonth(dueDate.getMonth() + (i * Math.floor(12 / payment_schedule)));
+            await pool.query(
+                `INSERT INTO payments (tenant_user_id, landlord_user_id, lease_id, amount, due_date, payment_status, payment_frequency)
+                 VALUES ($1,$2,$3,$4,$5,'pending','monthly')`,
+                [tenant_user_id, user_id, lease.lease_id, paymentAmount, dueDate.toISOString().split('T')[0]]
+            );
+        }
+
+        if (application_id) {
+            await pool.query(
+                `UPDATE applications SET status = 'approved' WHERE application_id = $1`,
+                [application_id]
+            );
+        }
+
+        return res.status(201).json({ success: true, lease });
+    } catch (err) {
+        console.error('createLease error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const updateApplicationStatus = async (req, res) => {
+    const { user_id } = req.user;
+    const { applicationId } = req.params;
+    const { status } = req.body;
+
+    if (!['approved', 'rejected', 'under_review'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    try {
+        const result = await pool.query(
+            `UPDATE applications SET status = $1
+             WHERE application_id = $2 AND landlord_user_id = $3
+             RETURNING *`,
+            [status, applicationId, user_id]
+        );
+        if (result.rowCount === 0)
+            return res.status(404).json({ message: 'Application not found' });
+        return res.json({ success: true, application: result.rows[0] });
+    } catch (err) {
+        console.error('updateApplicationStatus error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+
+

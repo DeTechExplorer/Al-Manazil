@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Home, Users, MessageSquare, CreditCard, Star, BarChart3,
@@ -9,6 +9,8 @@ import {
     CalendarDays, FileSignature, Printer, RefreshCw, AlertTriangle
 } from 'lucide-react';
 import "../css/LandlordLease.css";
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 const LandlordLeases = () => {
     const navigate = useNavigate();
@@ -19,7 +21,21 @@ const LandlordLeases = () => {
     const [llShowLeaseModal, setLlShowLeaseModal] = useState(false);
     const [llShowCreateModal, setLlShowCreateModal] = useState(false);
     const [llSelectedApplication, setLlSelectedApplication] = useState(null);
+    const [llApprovedApplications, setLlApprovedApplications] = useState([]);
+    const [llLeases, setLlLeases] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const { user } = useAuth();
 
+    const llNavItems = [
+        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
+        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
+        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
+        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
+        { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
+        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
+        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
+        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
+    ];
 
     const [llLeaseForm, setLlLeaseForm] = useState({
         startDate: '',
@@ -34,217 +50,96 @@ const LandlordLeases = () => {
         noticePeriod: '90'
     });
 
-
-    const llNavItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
-        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-        { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-    ];
-
-
-    const [llApprovedApplications, setLlApprovedApplications] = useState([
-        {
-            id: 1,
-            tenant: {
-                id: 201,
-                name: 'Fatima Al Zahra',
-                email: 'fatima.alzahra@email.com',
-                phone: '+971 50 123 4567',
-                emiratesId: '784-1990-1234567-1',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'
-            },
-            property: {
-                id: 1,
-                title: 'Luxury Marina Apartment',
-                location: 'Dubai Marina, Tower 5, Unit 3201',
-                image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                price: 95000,
-                bedrooms: 2,
-                bathrooms: 2,
-                area: 1450,
-                type: 'Apartment',
-                furnished: 'Furnished',
-                parking: 1
-            },
-            approvedAt: '2026-03-01T10:00:00',
-            requestedMoveIn: '2026-04-01',
-            requestedDuration: '12 months'
-        },
-        {
-            id: 2,
-            tenant: {
-                id: 202,
-                name: 'Ahmed Hassan',
-                email: 'ahmed.hassan@email.com',
-                phone: '+971 55 987 6543',
-                emiratesId: '784-1988-7654321-2',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100'
-            },
-            property: {
-                id: 3,
-                title: 'Spacious Villa with Pool',
-                location: 'Arabian Ranches 2, Palma Residence, Villa 45',
-                image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
-                price: 220000,
-                bedrooms: 4,
-                bathrooms: 5,
-                area: 3800,
-                type: 'Villa',
-                furnished: 'Unfurnished',
-                parking: 2
-            },
-            approvedAt: '2026-03-05T14:00:00',
-            requestedMoveIn: '2026-04-15',
-            requestedDuration: '24 months'
-        }
-    ]);
-
-
-    const [llLeases, setLlLeases] = useState([
-        {
-            id: 1,
-            status: 'active',
-            tenant: {
-                id: 203,
-                name: 'Sarah Johnson',
-                email: 'sarah.j@email.com',
-                phone: '+971 52 456 7890',
-                emiratesId: '784-1992-9876543-3',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100'
-            },
-            property: {
-                id: 2,
-                title: 'Modern Studio in Business Bay',
-                location: 'Business Bay, Executive Tower K, Unit 1805',
-                image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-                price: 45000,
-                bedrooms: 0,
-                bathrooms: 1,
-                area: 520,
-                type: 'Studio',
-                furnished: 'Furnished',
-                parking: 1
-            },
-            startDate: '2025-06-01',
-            endDate: '2026-05-31',
-            duration: 12,
-            annualRent: 45000,
-            securityDeposit: 2250,
-            paymentSchedule: 4,
-            payments: [
-                { amount: 11250, dueDate: '2025-06-01', status: 'paid', paidAt: '2025-05-28' },
-                { amount: 11250, dueDate: '2025-09-01', status: 'paid', paidAt: '2025-08-30' },
-                { amount: 11250, dueDate: '2025-12-01', status: 'paid', paidAt: '2025-11-29' },
-                { amount: 11250, dueDate: '2026-03-01', status: 'upcoming' }
-            ],
-            ejariNumber: 'EJARI-2025-123456',
-            tenantSignedAt: '2025-05-20T10:00:00',
-            landlordSignedAt: '2025-05-20T14:00:00',
-            createdAt: '2025-05-15T09:00:00',
-            auditLog: [
-                { action: 'created', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2025-05-15T09:00:00' },
-                { action: 'landlord_signed', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2025-05-20T14:00:00' },
-                { action: 'tenant_signed', by: 'tenant', byName: 'Sarah Johnson', at: '2025-05-20T10:00:00' },
-                { action: 'activated', by: 'system', at: '2025-05-20T14:00:00' }
-            ]
-        },
-        {
-            id: 2,
-            status: 'pending',
-            tenant: {
-                id: 204,
-                name: 'Mohammed Al Rashid',
-                email: 'mo.rashid@email.com',
-                phone: '+971 56 111 2222',
-                emiratesId: '784-1985-5432109-4',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100'
-            },
-            property: {
-                id: 5,
-                title: 'Premium 3BR Penthouse in JBR',
-                location: 'JBR, Sadaf Tower, Penthouse Level',
-                image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-                price: 350000,
-                bedrooms: 3,
-                bathrooms: 4,
-                area: 4200,
-                type: 'Penthouse',
-                furnished: 'Furnished',
-                parking: 3
-            },
-            startDate: '2026-04-01',
-            endDate: '2027-03-31',
-            duration: 12,
-            annualRent: 350000,
-            securityDeposit: 17500,
-            paymentSchedule: 2,
-            payments: [
-                { amount: 175000, dueDate: '2026-04-01', status: 'pending' },
-                { amount: 175000, dueDate: '2026-10-01', status: 'pending' }
-            ],
-            ejariNumber: null,
-            tenantSignedAt: null,
-            landlordSignedAt: '2026-03-08T11:00:00',
-            createdAt: '2026-03-08T10:00:00',
-            auditLog: [
-                { action: 'created', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2026-03-08T10:00:00' },
-                { action: 'landlord_signed', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2026-03-08T11:00:00' },
-                { action: 'sent_to_tenant', by: 'system', at: '2026-03-08T11:00:00' }
-            ]
-        },
-        {
-            id: 3,
-            status: 'expiring',
-            tenant: {
-                id: 205,
-                name: 'Lisa Chen',
-                email: 'lisa.chen@email.com',
-                phone: '+971 50 333 4444',
-                emiratesId: '784-1995-1122334-5',
-                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'
-            },
-            property: {
-                id: 4,
-                title: 'JBR Beachfront Apartment',
-                location: 'JBR, Murjan Tower 1, Unit 2505',
-                image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
-                price: 120000,
-                bedrooms: 2,
-                bathrooms: 2,
-                area: 1200,
-                type: 'Apartment',
-                furnished: 'Semi-Furnished',
-                parking: 1
-            },
-            startDate: '2025-04-01',
-            endDate: '2026-03-31',
-            duration: 12,
-            annualRent: 120000,
-            securityDeposit: 6000,
-            paymentSchedule: 4,
-            payments: [
-                { amount: 30000, dueDate: '2025-04-01', status: 'paid', paidAt: '2025-03-28' },
-                { amount: 30000, dueDate: '2025-07-01', status: 'paid', paidAt: '2025-06-29' },
-                { amount: 30000, dueDate: '2025-10-01', status: 'paid', paidAt: '2025-09-30' },
-                { amount: 30000, dueDate: '2026-01-01', status: 'paid', paidAt: '2025-12-30' }
-            ],
-            ejariNumber: 'EJARI-2025-789012',
-            tenantSignedAt: '2025-03-20T09:00:00',
-            landlordSignedAt: '2025-03-20T15:00:00',
-            createdAt: '2025-03-15T10:00:00',
-            auditLog: [
-                { action: 'created', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2025-03-15T10:00:00' },
-                { action: 'landlord_signed', by: 'landlord', byName: 'Ahmed Al Maktoum', at: '2025-03-20T15:00:00' },
-                { action: 'tenant_signed', by: 'tenant', byName: 'Lisa Chen', at: '2025-03-20T09:00:00' },
-                { action: 'activated', by: 'system', at: '2025-03-20T15:00:00' }
-            ]
-        }
-    ]);
+    useEffect(() => {
+        const fetchData = async () => {
+            setIsLoading(true);
+            try {
+                const [appsRes, leasesRes] = await Promise.all([
+                    api.get('/landlords/applications'),
+                    api.get('/landlords/leases')
+                ]);
+                if (appsRes.data.success) {
+                    setLlApprovedApplications(
+                        appsRes.data.applications
+                            .filter(app => app.status === 'approved')
+                            .map(app => ({
+                                id: app.application_id,
+                                tenant: {
+                                    id: app.tenant_user_id,
+                                    name: app.tenant_name || 'Tenant',
+                                    email: app.tenant_email || '',
+                                    phone: app.tenant_phone || '',
+                                    emiratesId: app.emirates_id || 'N/A',
+                                    avatar: ''
+                                },
+                                property: {
+                                    id: app.property_id,
+                                    title: app.property_title,
+                                    location: app.property_location,
+                                    image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                                    price: app.yearly_rate || app.monthly_rate * 12 || 0,
+                                    bedrooms: app.bedrooms || 0,
+                                    bathrooms: app.bathrooms || 0,
+                                    area: app.area_sqft || 0,
+                                    type: 'Apartment',
+                                    furnished: 'Unfurnished',
+                                    parking: 1
+                                },
+                                approvedAt: app.submitted_at,
+                                requestedMoveIn: app.requested_start_date,
+                                requestedDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly'
+                            }))
+                    );
+                }
+                if (leasesRes.data.success) {
+                    setLlLeases(leasesRes.data.leases.map(l => ({
+                        id: l.lease_id,
+                        status: l.lease_status,
+                        tenant: {
+                            name: l.tenant_name,
+                            email: l.tenant_email,
+                            phone: l.tenant_phone,
+                            emiratesId: l.emirates_id || 'N/A',
+                            avatar: ''
+                        },
+                        property: {
+                            title: l.property_title,
+                            location: l.property_location,
+                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: l.rent_amount,
+                            bedrooms: l.bedrooms,
+                            bathrooms: l.bathrooms,
+                            area: l.area_sqft,
+                            type: 'Apartment',
+                            furnished: 'Unfurnished'
+                        },
+                        startDate: l.start_date,
+                        endDate: l.end_date,
+                        duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
+                        annualRent: l.rent_amount,
+                        securityDeposit: l.security_deposit || 0,
+                        paymentSchedule: l.payments?.length || 1,
+                        payments: (l.payments || []).map(p => ({
+                            amount: p.amount,
+                            dueDate: p.due_date,
+                            status: p.payment_status,
+                            paidAt: p.paid_date
+                        })),
+                        ejariNumber: null,
+                        tenantSignedAt: l.tenant_signature_date,
+                        landlordSignedAt: l.landlord_signature_date,
+                        createdAt: l.created_at,
+                        auditLog: []
+                    })));
+                }
+            } catch (err) {
+                console.error('fetchData error:', err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
 
 
     const llFormatPrice = (price) => {
@@ -358,73 +253,88 @@ const LandlordLeases = () => {
         setLlShowCreateModal(true);
     };
 
-
-    const llHandleCreateLease = () => {
+    const llHandleCreateLease = async () => {
+        console.log('form values:', llLeaseForm);
         if (!llSelectedApplication) return;
+        if (!llLeaseForm.startDate || llLeaseForm.startDate.trim() === '') {
+            alert('Please select a start date first.');
+            return;
+        }
+
+        const startDateObj = new Date(llLeaseForm.startDate);
+        if (isNaN(startDateObj.getTime())) {
+            alert('Invalid start date. Please select a valid date.');
+            return;
+        }
 
         const endDate = new Date(llLeaseForm.startDate);
         endDate.setMonth(endDate.getMonth() + parseInt(llLeaseForm.duration));
 
-        const numPayments = parseInt(llLeaseForm.paymentSchedule);
-        const paymentAmount = llSelectedApplication.property.price / numPayments;
-        const payments = [];
-
-        for (let i = 0; i < numPayments; i++) {
-            const dueDate = new Date(llLeaseForm.startDate);
-            dueDate.setMonth(dueDate.getMonth() + (i * (12 / numPayments)));
-            payments.push({
-                amount: paymentAmount,
-                dueDate: dueDate.toISOString().split('T')[0],
-                status: 'pending'
+        try {
+            const res = await api.post('/landlords/leases', {
+                tenant_user_id: llSelectedApplication.tenant.id,
+                property_id: llSelectedApplication.property.id,
+                application_id: llSelectedApplication.id,
+                rent_amount: llSelectedApplication.property.price,
+                rent_period: 'year',
+                start_date: llLeaseForm.startDate,
+                end_date: endDate.toISOString().split('T')[0],
+                security_deposit: parseInt(llLeaseForm.securityDeposit) || 0,
+                payment_schedule: parseInt(llLeaseForm.paymentSchedule),
+                notice_period: parseInt(llLeaseForm.noticePeriod)
             });
-        }
 
-        const leaseId = Date.now();
-        const timestamp = new Date().toISOString();
-
-        const newLease = {
-            id: leaseId,
-            status: 'draft',
-            tenant: llSelectedApplication.tenant,
-            property: llSelectedApplication.property,
-            startDate: llLeaseForm.startDate,
-            endDate: endDate.toISOString().split('T')[0],
-            duration: parseInt(llLeaseForm.duration),
-            annualRent: llSelectedApplication.property.price,
-            securityDeposit: parseInt(llLeaseForm.securityDeposit),
-            paymentSchedule: numPayments,
-            payments: payments,
-            ejariNumber: null,
-            tenantSignedAt: null,
-            landlordSignedAt: null,
-            createdAt: timestamp,
-            specialTerms: llLeaseForm.specialTerms,
-            responsibilities: {
-                ejari: llLeaseForm.ejariResponsibility,
-                dewa: llLeaseForm.dewaResponsibility,
-                chiller: llLeaseForm.chillerResponsibility
-            },
-            latePenalty: parseInt(llLeaseForm.latePenalty),
-            noticePeriod: parseInt(llLeaseForm.noticePeriod),
-
-            auditLog: [
-                {
-                    action: 'created',
-                    by: 'landlord',
-                    byName: 'Ahmed Al Maktoum',
-                    at: timestamp
+            if (res.data.success) {
+                setLlApprovedApplications(prev => prev.filter(app => app.id !== llSelectedApplication.id));
+                setLlShowCreateModal(false);
+                setLlSelectedApplication(null);
+                const leasesRes = await api.get('/landlords/leases');
+                if (leasesRes.data.success) {
+                    setLlLeases(leasesRes.data.leases.map(l => ({
+                        id: l.lease_id,
+                        status: l.lease_status,
+                        tenant: {
+                            name: l.tenant_name,
+                            email: l.tenant_email,
+                            phone: l.tenant_phone,
+                            emiratesId: l.emirates_id || 'N/A',
+                            avatar: ''
+                        },
+                        property: {
+                            title: l.property_title,
+                            location: l.property_location,
+                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: l.rent_amount,
+                            bedrooms: l.bedrooms,
+                            bathrooms: l.bathrooms,
+                            area: l.area_sqft,
+                            type: 'Apartment',
+                            furnished: 'Unfurnished'
+                        },
+                        startDate: l.start_date,
+                        endDate: l.end_date,
+                        duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
+                        annualRent: l.rent_amount,
+                        securityDeposit: l.security_deposit || 0,
+                        paymentSchedule: l.payments?.length || 1,
+                        payments: (l.payments || []).map(p => ({
+                            amount: p.amount,
+                            dueDate: p.due_date,
+                            status: p.payment_status,
+                            paidAt: p.paid_date
+                        })),
+                        ejariNumber: null,
+                        tenantSignedAt: l.tenant_signature_date,
+                        landlordSignedAt: l.landlord_signature_date,
+                        createdAt: l.created_at,
+                        auditLog: []
+                    })));
                 }
-            ]
-        };
-
-        setLlLeases(prev => [newLease, ...prev]);
-
-        setLlApprovedApplications(prev => prev.filter(app => app.id !== llSelectedApplication.id));
-
-        setLlShowCreateModal(false);
-        setLlSelectedApplication(null);
+            }
+        } catch (err) {
+            console.error('createLease error:', err);
+        }
     };
-
 
     const llHandleLandlordSign = (leaseId) => {
         const timestamp = new Date().toISOString();
@@ -436,7 +346,7 @@ const LandlordLeases = () => {
                     {
                         action: 'landlord_signed',
                         by: 'landlord',
-                        byName: 'Ahmed Al Maktoum',
+                        byName:  user?.full_name || 'Landlord',
                         at: timestamp
                     },
                     {
@@ -506,7 +416,7 @@ const LandlordLeases = () => {
                     <div className="ll-sidebar__user">
                         <div className="ll-sidebar__user-avatar"><User size={20} /></div>
                         <div className="ll-sidebar__user-info">
-                            <span className="ll-sidebar__user-name">Ahmed Al Maktoum</span>
+                            <span className="ll-sidebar__user-name"> user?.full_name || 'Landlord'</span>
                             <span className="ll-sidebar__user-role">Landlord</span>
                         </div>
                         <div className="ll-sidebar__user-actions">
@@ -771,7 +681,7 @@ const LandlordLeases = () => {
                         </div>
 
                         <div className="ll-modal__body">
-                            {/* Status Banner */}
+
                             <div className={`ll-modal__status-banner ${llGetStatusClass(llSelectedLease.status)}`}>
                                 {llGetStatusIcon(llSelectedLease.status)}
                                 <span>{llGetStatusLabel(llSelectedLease.status)}</span>
@@ -1044,7 +954,9 @@ const LandlordLeases = () => {
                         </div>
 
                         <div className="ll-modal__body">
-                            {/* Property & Tenant Summary */}
+
+
+
                             <div className="ll-modal__summary">
                                 <div className="ll-modal__summary-property">
                                     <img src={llSelectedApplication.property.image} alt={llSelectedApplication.property.title} />
