@@ -153,12 +153,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
                             </div>
                         ) : (
                             <div className="tsb-auth">
-                                <button className="tsb-signin" onClick={() => handleNav('/tenant/login')}>
-                                    Sign In
-                                </button>
-                                <button className="tsb-register" onClick={() => handleNav('/tenant/register')}>
-                                    Create Account
-                                </button>
+
                             </div>
                         )}
                     </div>

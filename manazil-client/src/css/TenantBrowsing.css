@@ -636,7 +636,10 @@
     overflow: hidden;
     transition: all 0.2s;
     box-shadow: var(--shadow);
+    border-color: var(--pl-gray-300);
 }
+
+
 
 .property-card:hover {
     box-shadow: var(--shadow-lg);

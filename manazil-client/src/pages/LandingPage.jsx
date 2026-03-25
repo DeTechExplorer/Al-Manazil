@@ -67,7 +67,6 @@ export default function LandingPage() {
 
                     <div className="desktop-cta">
 
-                        <button className="btn-primary">Sign In</button>
                     </div>
 
 
@@ -104,8 +103,8 @@ export default function LandingPage() {
                         </p>
 
 
-                        <div className="hero-cta">
-                            <button className="btn-hero btn-primary"
+                        <div className="lp-hero-cta">
+                            <button className="ll-btn-hero btn-primary"
                                     onClick={() => navigate("/tenant/browse")}>
 
                                 <Home size={24} />
@@ -113,7 +112,7 @@ export default function LandingPage() {
                                 <ArrowRight className="btn-icon" size={20} />
                             </button>
 
-                            <button className="btn-hero btn-secondary"
+                            <button className="ll-btn-hero btn-primary"
                                 onClick={() => navigate("/landlord/register")}
                                 >
                                 <Building size={24} />
@@ -227,7 +226,7 @@ export default function LandingPage() {
                     </p>
                     <div className="cta-buttons">
                         <button className="btn-cta btn-primary">Start Searching Now</button>
-                        <button className="btn-cta btn-secondary">List Your Property</button>
+                        <button className="btn-cta btn-primary">List Your Property</button>
                     </div>
                 </div>
             </section>

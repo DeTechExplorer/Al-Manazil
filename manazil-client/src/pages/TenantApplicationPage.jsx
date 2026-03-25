@@ -307,12 +307,7 @@ return (
                                 onChange={(e) => setTaSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="ta-header__bell">
-                            <Bell size={20} />
-                            {taStats.readyToApply > 0 && (
-                                <span className="ta-header__notif">{taStats.readyToApply}</span>
-                            )}
-                        </button>
+
                     </div>
                 </header>
 

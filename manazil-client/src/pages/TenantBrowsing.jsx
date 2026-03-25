@@ -109,6 +109,14 @@ export default function TenantSearch() {
   };
 
   const filteredProperties = properties.filter(property => {
+    if (filters.location) {
+      const query = filters.location.toLowerCase();
+      const matchesSearch =
+          property.title.toLowerCase().includes(query) ||
+          property.location.toLowerCase().includes(query) ||
+          property.emirate.toLowerCase().includes(query);
+      if (!matchesSearch) return false;
+    }
     if (filters.emirate && property.emirate !== filters.emirate) return false;
     if (filters.propertyType !== 'all' && property.type.toLowerCase() !== filters.propertyType) return false;
     if (filters.bedrooms !== 'all') {
@@ -120,6 +128,7 @@ export default function TenantSearch() {
     if (filters.maxPrice && property.price > parseInt(filters.maxPrice)) return false;
     return true;
   });
+
 
   const featuredProperties = filteredProperties.filter(p => p.featured);
   const regularProperties = filteredProperties.filter(p => !p.featured);
@@ -150,15 +159,14 @@ export default function TenantSearch() {
               {isAuthenticated ? (
                   <button className="notification-btn">
                     <Bell size={20} />
-                    <span className="notif-badge">3</span>
                   </button>
               ) : (
                 <div className="header-auth">
-                <button className="btn-header-signin" onClick={() => navigate('/tenant/login')}>
-              Sign In
+                <button className="btn-header-register" onClick={() => navigate('/tenant/login')}>
+              Login
             </button>
               <button className="btn-header-register" onClick={() => navigate('/tenant/register')}>
-                Sign Up
+                Create an Account
               </button>
             </div>
             )}
@@ -169,7 +177,7 @@ export default function TenantSearch() {
             <div className="search-card">
               <div className="search-grid">
                 <div className="search-field">
-                  <label>Location</label>
+                  <label>Search</label>
                   <div className="input-with-icon">
                     <MapPin size={18} />
                     <input
@@ -375,7 +383,7 @@ export default function TenantSearch() {
                   <div className="properties-grid">
                     {featuredProperties.map(property => (
                         <div key={property.id} className="property-card featured">
-                          <div className="property-image">
+                          <div className="pl-card__image">
                             <img src={property.image} alt={property.title} />
                             <button
                                 className={`save-btn ${savedProperties.includes(property.id) ? 'saved' : ''}`}
@@ -457,7 +465,7 @@ export default function TenantSearch() {
               <div className="properties-grid">
                 {regularProperties.map(property => (
                     <div key={property.id} className="property-card">
-                      <div className="property-image">
+                      <div className="pl-card__image">
                         <img src={property.image} alt={property.title} />
                         <button
                             className={`save-btn ${savedProperties.includes(property.id) ? 'saved' : ''}`}

@@ -189,7 +189,6 @@ const TenantPayments = () => {
                         </div>
                     </div>
                     <div className="tp-header__right">
-                        <button className="tp-header__bell"><Bell size={20} /></button>
                     </div>
                 </header>
 

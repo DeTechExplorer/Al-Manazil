@@ -349,12 +349,6 @@ const TenantComplaints = () => {
                             <span>New Request</span>
                         </button>
                         )}
-                        <button className="tc-header__bell">
-                            <Bell size={20} />
-                            {tcStats.inProgress > 0 && (
-                                <span className="tc-header__notif">{tcStats.inProgress}</span>
-                            )}
-                        </button>
                     </div>
                 </header>
 

@@ -141,7 +141,7 @@ const SavedProperties = () => {
             <main className="sp-main">
                 <header className="sp-header">
                     <div className="sp-header__left">
-                        <button className="sp-header__menu-btn" onClick={() => setSpSidebarOpen(true)}>
+                        <button className="sp-header__menu-btn" onClick={() => setSidebarOpen(true)}>
                             <Menu size={24} />
                         </button>
                         <div className="sp-header__title-wrap">
@@ -152,7 +152,7 @@ const SavedProperties = () => {
                         </div>
                     </div>
                     <div className="sp-header__right">
-                        <button className="sp-header__icon-btn"><Bell size={20} /></button>
+                       
                     </div>
                 </header>
 

@@ -6,7 +6,7 @@ import {
     Car, Wifi, Dumbbell, Shield, Wind, Tv, Utensils, Trees,
     MessageCircle, Check, Clock, BadgeCheck, Eye,
     Grid3X3, List, ArrowUpDown, Sparkles, Waves, Building,
-    Menu, Bell, LogOut, Settings, FileText, CreditCard, HelpCircle
+    Menu,
 } from 'lucide-react';
 import '../css/PropertyListing.css';
 import TenantSidebar from '../pages/TenantSidebar.jsx';
@@ -303,7 +303,7 @@ const PropertyListings = () => {
                             <p className="pl-header__subtitle">{plSortedProperties.length} properties available</p>
                         </div>
                     </div>
-                    <button className="pl-header__bell"><Bell size={20} /></button>
+
                 </header>
 
                 <div className="pl-toolbar">
@@ -529,12 +529,9 @@ const PropertyListings = () => {
                                     <button className="pl-modal__apply-btn" onClick={plHandleApplyViewing}>
                                         <Eye size={18} /> Apply for Viewing
                                     </button>
-                                    <button className="pl-modal__message-btn"><MessageCircle size={18} /> Message Landlord</button>
+
                                 </div>
-                                <div className="pl-modal__stats">
-                                    <div className="pl-modal__stat-row"><Eye size={16} /><span>{plSelectedProperty.views} people viewed this property</span></div>
-                                    <div className="pl-modal__stat-row"><Clock size={16} /><span>Available from {plFormatDate(plSelectedProperty.availableFrom)}</span></div>
-                                </div>
+
                             </div>
                         </div>
                     </div>

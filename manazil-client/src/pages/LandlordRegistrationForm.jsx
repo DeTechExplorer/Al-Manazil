@@ -166,10 +166,10 @@ export default function LandlordSignUp() {
     };
 
     return (
-        <div className="signup-page">
+        <div className="lr-page">
 
-            <header className="signup-header">
-                <div className="header-content">
+            <header className="lr-header">
+                <div className="lr-header-content">
                     <Link to="/" className="logo">
                         <div className="logo-icon">
                             <span>م</span>
@@ -179,7 +179,7 @@ export default function LandlordSignUp() {
                             <span className="logo-subtitle">منازل</span>
                         </div>
                     </Link>
-                    <Link to="/" className="back-btn">
+                    <Link to="/" className="lr-back-btn">
                         <Home size={18} />
                         <span>Home</span>
                     </Link>
@@ -196,13 +196,13 @@ export default function LandlordSignUp() {
                     </div>
 
 
-                    <form className="signup-form" onSubmit={handleSubmit}>
+                    <form className="lr-form" onSubmit={handleSubmit}>
 
-                        <div className={`form-field ${getFieldStatus('fullName')}`}>
+                        <div className={`lr-field ${getFieldStatus('fullName')}`}>
                             <label htmlFor="fullName">
                                 Full Name <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <User size={18} className="field-icon" />
                                 <input
                                     id="fullName"
@@ -220,11 +220,11 @@ export default function LandlordSignUp() {
                         </div>
 
 
-                        <div className={`form-field ${getFieldStatus('email')}`}>
+                        <div className={`lr-field ${getFieldStatus('email')}`}>
                             <label htmlFor="email">
                                 Email Address <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <Mail size={18} className="field-icon" />
                                 <input
                                     id="email"
@@ -242,11 +242,11 @@ export default function LandlordSignUp() {
                         </div>
 
 
-                        <div className={`form-field ${getFieldStatus('phone')}`}>
+                        <div className={`lr-field ${getFieldStatus('phone')}`}>
                             <label htmlFor="phone">
                                 Phone Number <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <Phone size={18} className="field-icon" />
                                 <input
                                     id="phone"
@@ -265,11 +265,11 @@ export default function LandlordSignUp() {
                         </div>
 
 
-                        <div className={`form-field ${getFieldStatus('emiratesId')}`}>
+                        <div className={`lr-field ${getFieldStatus('emiratesId')}`}>
                             <label htmlFor="emiratesId">
                                 Emirates ID <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <CreditCard size={18} className="field-icon" />
                                 <input
                                     id="emiratesId"
@@ -288,11 +288,11 @@ export default function LandlordSignUp() {
                         </div>
 
 
-                        <div className={`form-field ${getFieldStatus('password')}`}>
+                        <div className={`lr-field ${getFieldStatus('password')}`}>
                             <label htmlFor="password">
                                 Password <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <Lock size={18} className="field-icon" />
                                 <input
                                     id="password"
@@ -333,11 +333,11 @@ export default function LandlordSignUp() {
                         </div>
 
 
-                        <div className={`form-field ${getFieldStatus('confirmPassword')}`}>
+                        <div className={`lr-field ${getFieldStatus('confirmPassword')}`}>
                             <label htmlFor="confirmPassword">
                                 Confirm Password <span className="req">*</span>
                             </label>
-                            <div className="input-wrapper">
+                            <div className="lr-input-wrapper">
                                 <Lock size={18} className="field-icon" />
                                 <input
                                     id="confirmPassword"

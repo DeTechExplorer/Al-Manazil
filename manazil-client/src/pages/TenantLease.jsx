@@ -213,12 +213,7 @@ const TenantLease = () => {
                         </div>
                     </div>
                     <div className="tl-header__right">
-                        <button className="tl-header__bell">
-                            <Bell size={20} />
-                            {tlStats.pending > 0 && (
-                                <span className="tl-header__notif">{tlStats.pending}</span>
-                            )}
-                        </button>
+
                     </div>
                 </header>
 
