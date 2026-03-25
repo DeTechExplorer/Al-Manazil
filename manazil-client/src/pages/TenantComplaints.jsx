@@ -1,4 +1,4 @@
-import React, { useState, } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Search, Heart, Home, FileText, CreditCard, MessageSquare,
@@ -23,6 +23,7 @@ const TenantComplaints = () => {
     const { user, isAuthenticated, isLoading: authLoading } = useAuth();
     const [isPageLoading, setIsPageLoading] = useState(false);
     const [tcComplaints, setTcComplaints] = useState([]);
+    const [tcActiveLease, setTcActiveLease] = useState(null);
     const [tcComplaintForm, setTcComplaintForm] = useState({
         propertyId: '',
         category: '',
@@ -44,30 +45,88 @@ const TenantComplaints = () => {
 
 
     const tcCategories = [
-        { id: 'hvac', label: 'HVAC / Air Conditioning' },
-        { id: 'plumbing', label: 'Plumbing' },
-        { id: 'electrical', label: 'Electrical' },
-        { id: 'appliance', label: 'Appliances' },
-        { id: 'structural', label: 'Structural' },
-        { id: 'pest', label: 'Pest Control' },
-        { id: 'security', label: 'Security / Access' },
-        { id: 'cleaning', label: 'Cleaning / Common Areas' },
-        { id: 'noise', label: 'Noise Complaint' },
+        { id: 'HVAC', label: 'HVAC / Air Conditioning' },
+        { id: 'Plumbing', label: 'Plumbing' },
+        { id: 'Electrical', label: 'Electrical' },
+        { id: 'Appliance', label: 'Appliances' },
+        { id: 'Doors/Windows', label: 'Doors/Windows' },
+        { id: 'Flooring', label: 'Flooring' },
+        { id: 'Painting', label: 'Painting' },
+        { id: 'Security', label: 'Security' },
         { id: 'other', label: 'Other' }
     ];
 
-    const [tcActiveProperty] = useState({
-        id: 1,
-        title: 'Modern Studio in Business Bay',
-        location: 'Business Bay, Executive Tower K, Unit 1805',
-        image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-        landlord: {
-            id: 102,
-            name: 'Fatima Al Zahra',
-            phone: '+971 55 333 4444',
-            email: 'fatima.zahra@email.com'
+    useEffect(() => {
+        if (authLoading) return;
+        if (!isAuthenticated) {
+            navigate('/tenant/login');
+            return;
         }
-    });
+        const fetchData = async () => {
+            setIsPageLoading(true);
+            try {
+                const [complaintsRes, leaseRes] = await Promise.all([
+                    api.get('/tenants/complaints'),
+                    api.get('/tenants/lease')
+                ]);
+
+                if (complaintsRes.data.success) {
+                    setTcComplaints(complaintsRes.data.complaints.map(c => ({
+                        id: c.request_id,
+                        category: c.category,
+                        issue: c.title,
+                        description: c.description,
+                        status: c.status === 'in_progress' ? 'in-progress' : c.status,
+                        priority: c.priority?.toLowerCase() || 'medium',
+                        submittedOn: c.created_at,
+                        submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+                        resolvedOn: c.status === 'resolved' ? c.updated_at : null,
+                        images: [],
+                        landlord: {
+                            name: c.landlord_name || 'Landlord',
+                            phone: c.landlord_phone || '',
+                            email: c.landlord_email || ''
+                        },
+                        property: {
+                            title: c.property_title,
+                            location: c.property_location
+                        },
+                        notes: (c.messages || []).map(m => ({
+                            id: m.message_id,
+                            text: m.message_text,
+                            date: new Date(m.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
+                            time: new Date(m.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+                            by: m.sender_role,
+                            byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
+                        }))
+                    })));
+                }
+
+                if (leaseRes.data.success && leaseRes.data.active?.length > 0) {
+                    const lease = leaseRes.data.active[0];
+                    setTcActiveLease({
+                        id: lease.lease_id,
+                        property_id: lease.property_id,
+                        title: lease.property_title,
+                        location: lease.property_location,
+                        image: lease.property_image || 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+                        landlord_user_id: lease.landlord_user_id,
+                        landlord: {
+                            name: lease.landlord_name,
+                            phone: lease.landlord_phone || '',
+                            email: lease.landlord_email || ''
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error('fetchData error:', err);
+            } finally {
+                setIsPageLoading(false);
+            }
+        };
+        fetchData();
+    }, [isAuthenticated, authLoading, navigate]);
+
 
     const tcFormatDate = (dateStr) => {
         if (!dateStr) return 'N/A';
@@ -88,9 +147,7 @@ const TenantComplaints = () => {
 
     const tcGetStatusLabel = (status) => {
         const labels = {
-            'in-progress': 'In Progress',
-            'resolved': 'Resolved'
-        };
+            'in-progress':  'In Progress', 'resolved': 'Resolved' };
         return labels[status] || status;
     };
 
@@ -149,15 +206,29 @@ const TenantComplaints = () => {
     };
 
     const tcHandleSubmitComplaint = async () => {
+        console.log('submitting:', {
+            property_id: tcActiveLease.property_id,
+            landlord_user_id: tcActiveLease.landlord_user_id,
+            lease_id: tcActiveLease.id,
+            category: tcComplaintForm.category,
+            title: tcComplaintForm.issue,
+            description: tcComplaintForm.description
+        });
+
         if (!tcComplaintForm.category || !tcComplaintForm.issue || !tcComplaintForm.description) {
             alert('Please fill in all required fields');
             return;
         }
+        if (!tcActiveLease) {
+            alert('You need an active lease to report an issue.');
+            return;
+        }
         try {
             const response = await api.post('/tenants/complaints', {
-                property_id: tcActiveProperty.id,
-                landlord_user_id: tcActiveProperty.landlord?.id,
-                category: tcComplaintForm.category.toUpperCase(),
+                property_id: tcActiveLease.property_id,
+                landlord_user_id: tcActiveLease.landlord_user_id,
+                lease_id: tcActiveLease.id,
+                category: tcComplaintForm.category,
                 title: tcComplaintForm.issue,
                 description: tcComplaintForm.description,
                 priority: 'MEDIUM'
@@ -166,7 +237,44 @@ const TenantComplaints = () => {
                 setTcShowCreateModal(false);
                 setTcComplaintForm({ propertyId: '', category: '', issue: '', description: '', images: [] });
                 const refresh = await api.get('/tenants/complaints');
-                if (refresh.data.success) setTcComplaints(refresh.data.complaints);
+                if (refresh.data.success) {
+                    setTcComplaints(refresh.data.complaints.map(c => ({
+                        id: c.request_id,
+                        category: c.category,
+                        issue: c.title,
+                        description: c.description,
+                        status: c.status === 'in_progress' ? 'in-progress' : c.status,
+                        priority: c.priority?.toLowerCase() || 'medium',
+                        submittedOn: c.created_at,
+                        submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }),
+                        resolvedOn: c.status === 'resolved' ? c.updated_at : null,
+                        images: [],
+                        landlord: {
+                            name: c.landlord_name || 'Landlord',
+                            phone: c.landlord_phone || '',
+                            email: c.landlord_email || ''
+                        },
+                        property: {title: c.property_title, location: c.property_location},
+                        notes: (c.messages || []).map(m => ({
+                            id: m.message_id,
+                            text: m.message_text,
+                            date: new Date(m.created_at).toLocaleDateString('en-AE', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric'
+                            }),
+                            time: new Date(m.created_at).toLocaleTimeString('en-AE', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            }),
+                            by: m.sender_role,
+                            byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
+                        }))
+                    })));
+                }
             }
         } catch (err) {
             console.error('createComplaint error:', err);
@@ -183,7 +291,7 @@ const TenantComplaints = () => {
         const newNote = {
             id: response.data.message.message_id,
             text: tcNewMessage,
-            date: new Date().toISOString().split('T')[0],
+            date: new Date().toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
             time: new Date().toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
             by: 'tenant',
             byName: user?.full_name || 'You'
@@ -202,9 +310,13 @@ const TenantComplaints = () => {
     };
 
 
-    const tcOpenComplaintDetail = (complaint) => {
-        setTcSelectedComplaint(complaint);
-    };
+    if (isPageLoading) {
+        return (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+                Loading...
+            </div>
+        );
+    }
 
     return (
         <div className="tc-page">
@@ -212,7 +324,6 @@ const TenantComplaints = () => {
             {tcSidebarOpen && (
                 <div className="tc-sidebar-overlay" onClick={() => setTcSidebarOpen(false)} />
             )}
-
 
             <aside className={`tc-sidebar ${tcSidebarOpen ? 'tc-sidebar--open' : ''}`}>
                 <div className="tc-sidebar__inner">
@@ -293,6 +404,7 @@ const TenantComplaints = () => {
                         </div>
                     </div>
                     <div className="tc-header__right">
+                        {tcActiveLease && (
                         <button
                             className="tc-header__btn-new"
                             onClick={() => setTcShowCreateModal(true)}
@@ -300,6 +412,7 @@ const TenantComplaints = () => {
                             <Plus size={18} />
                             <span>New Request</span>
                         </button>
+                        )}
                         <button className="tc-header__bell">
                             <Bell size={20} />
                             {tcStats.inProgress > 0 && (
@@ -378,6 +491,7 @@ const TenantComplaints = () => {
                                     ? 'Try adjusting your filters.'
                                     : 'You haven\'t reported any issues yet.'}
                             </p>
+                            {tcActiveLease && (
                             <button
                                 className="tc-empty__btn"
                                 onClick={() => setTcShowCreateModal(true)}
@@ -385,6 +499,7 @@ const TenantComplaints = () => {
                                 <Plus size={18} />
                                 Report an Issue
                             </button>
+                            )}
                         </div>
                         ) : (
                         <div className="tc-cards">
@@ -392,7 +507,27 @@ const TenantComplaints = () => {
                                 <div
                                     key={complaint.id}
                                     className={`tc-card ${tcSelectedComplaint?.id === complaint.id ? 'tc-card--selected' : ''}`}
-                                    onClick={() => tcOpenComplaintDetail(complaint)}
+                                    onClick={() => {
+                                        setTcSelectedComplaint(complaint);
+                                        api.get('/tenants/complaints').then(res => {
+                                            if (res.data.success) {
+                                                const fresh = res.data.complaints.find(c => c.request_id === complaint.id);
+                                                if (fresh) {
+                                                    setTcSelectedComplaint(prev => ({
+                                                        ...prev,
+                                                        notes: (fresh.messages || []).map(m => ({
+                                                            id: m.message_id,
+                                                            text: m.message_text,
+                                                            date: new Date(m.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
+                                                            time: new Date(m.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+                                                            by: m.sender_role,
+                                                            byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
+                                                        }))
+                                                    }));
+                                                }
+                                            }
+                                        }).catch(console.error);
+                                    }}
                                 >
                                     <div className="tc-card__header">
                                         <span className="tc-card__category">{complaint.category}</span>
@@ -534,7 +669,7 @@ const TenantComplaints = () => {
                                     </div>
                                     )}
 
-                                    {tcSelectedComplaint.status === 'in-progress' && (
+                                    {tcSelectedComplaint.status  !== 'resolved' && (
                                         <div className="tc-detail__reply">
                                             <textarea
                                                 placeholder="Write a message..."
@@ -577,14 +712,15 @@ const TenantComplaints = () => {
                         </div>
 
                         <div className="tc-modal__body">
-
+                            {tcActiveLease && (
                             <div className="tc-modal__property">
-                                <img src={tcActiveProperty.image} alt={tcActiveProperty.title} />
+                                <img src={tcActiveLease.image} alt={tcActiveLease.title} />
                                 <div className="tc-modal__property-info">
-                                    <h4>{tcActiveProperty.title}</h4>
-                                    <p><MapPin size={14} /> {tcActiveProperty.location}</p>
+                                    <h4>{tcActiveLease.title}</h4>
+                                    <p><MapPin size={14} /> {tcActiveLease.location}</p>
                                 </div>
                             </div>
+                            )}
 
 
                             <div className="tc-form">

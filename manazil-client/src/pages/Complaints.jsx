@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Home, Users, MessageSquare, CreditCard, Star,
@@ -8,6 +8,9 @@ import {
     Camera, Send, CheckCheck
 } from 'lucide-react';
 import '../css/Complaints.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
+
 
 export default function Complaints() {
     const navigate = useNavigate();
@@ -20,6 +23,9 @@ export default function Complaints() {
     const [showImageModal, setShowImageModal] = useState(false);
     const [modalImages, setModalImages] = useState([]);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+    const { user } = useAuth();
+    const [isLoading, setIsLoading] = useState(true);
+    const [complaints, setComplaints] = useState([]);
 
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -30,139 +36,58 @@ export default function Complaints() {
         { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
     ];
 
-    const [complaints, setComplaints] = useState([
-        {
-            id: 1,
-            tenant: {
-                name: 'Ali Mahmoud',
-                phone: '+971 50 123 4567',
-                email: 'ali.mahmoud@email.com',
-                avatar: 'A'
-            },
-            property: {
-                title: 'Marina Tower Apt 1203',
-                location: 'Dubai Marina'
-            },
-            category: 'HVAC',
-            issue: 'Air conditioning not working in master bedroom',
-            description: 'The AC unit in the master bedroom stopped working 2 days ago. The room is getting extremely hot and uncomfortable, especially during the day. We have tried resetting the unit but it does not turn on.',
-            images: [
-                '/api/placeholder/400/300',
-                '/api/placeholder/400/300'
-            ],
-            status: 'in-progress',
-            priority: 'high',
-            submittedOn: '2025-01-28',
-            submittedTime: '14:30',
-            notes: []
+
+    const mapComplaint = (c) => ({
+        id: c.request_id,
+        tenant: {
+            id: c.tenant_user_id,
+            name: c.tenant_name || 'Tenant',
+            phone: c.tenant_phone || '',
+            email: c.tenant_email || '',
+            avatar: (c.tenant_name || 'T')[0].toUpperCase()
         },
-        {
-            id: 2,
-            tenant: {
-                name: 'Fatima Al-Zahra',
-                phone: '+971 55 987 6543',
-                email: 'fatima.zahra@email.com',
-                avatar: 'F'
-            },
-            property: {
-                title: 'Downtown Villa',
-                location: 'Downtown Dubai'
-            },
-            category: 'Plumbing',
-            issue: 'Water leakage in guest bathroom ceiling',
-            description: 'There is water dripping from the ceiling in the guest bathroom. It started yesterday after heavy rain. The water is getting worse and we are concerned about potential damage.',
-            images: [
-                '/api/placeholder/400/300',
-                '/api/placeholder/400/300',
-                '/api/placeholder/400/300'
-            ],
-            status: 'in-progress',
-            priority: 'high',
-            submittedOn: '2025-01-27',
-            submittedTime: '09:15',
-            notes: [
-                { id: 1, text: 'Plumber has been contacted and will visit tomorrow morning.', date: '2025-01-27', time: '11:30', by: 'Landlord' },
-                { id: 2, text: 'Please place a bucket under the leak temporarily.', date: '2025-01-27', time: '11:32', by: 'Landlord' }
-            ]
+        property: {
+            title: c.property_title,
+            location: c.property_location
         },
-        {
-            id: 3,
-            tenant: {
-                name: 'John Smith',
-                phone: '+971 52 456 7890',
-                email: 'john.smith@email.com',
-                avatar: 'J'
-            },
-            property: {
-                title: 'Business Bay Studio',
-                location: 'Business Bay'
-            },
-            category: 'Electrical',
-            issue: 'Power outlets not working in living room',
-            description: 'Three power outlets in the living room stopped working suddenly. We cannot use the TV or charge our devices. The circuit breaker was checked but nothing seems tripped.',
-            images: [
-                '/api/placeholder/400/300'
-            ],
-            status: 'resolved',
-            priority: 'medium',
-            submittedOn: '2025-01-25',
-            submittedTime: '16:45',
-            resolvedOn: '2025-01-26',
-            notes: [
-                { id: 1, text: 'Electrician scheduled for tomorrow.', date: '2025-01-25', time: '17:00', by: 'Landlord' },
-                { id: 2, text: 'Issue was a faulty GFCI outlet. Replaced and all working now.', date: '2025-01-26', time: '14:20', by: 'Landlord' }
-            ]
-        },
-        {
-            id: 4,
-            tenant: {
-                name: 'Sarah Johnson',
-                phone: '+971 56 789 0123',
-                email: 'sarah.johnson@email.com',
-                avatar: 'S'
-            },
-            property: {
-                title: 'Downtown Villa',
-                location: 'Downtown Dubai'
-            },
-            category: 'Appliance',
-            issue: 'Dishwasher not draining properly',
-            description: 'The dishwasher is not draining water after the cycle completes. There is standing water at the bottom and dishes are not getting clean.',
-            images: [
-                '/api/placeholder/400/300',
-                '/api/placeholder/400/300'
-            ],
-            status: 'in-progress',
-            priority: 'medium',
-            submittedOn: '2025-01-26',
-            submittedTime: '11:20',
-            notes: [
-                { id: 1, text: 'Looking into this issue. Will arrange for appliance repair.', date: '2025-01-26', time: '15:00', by: 'Landlord' }
-            ]
-        },
-        {
-            id: 5,
-            tenant: {
-                name: 'Omar Al-Mahmoud',
-                phone: '+971 50 567 8901',
-                email: 'omar.mahmoud@email.com',
-                avatar: 'O'
-            },
-            property: {
-                title: 'Marina Tower Apt 1203',
-                location: 'Dubai Marina'
-            },
-            category: 'Structural',
-            issue: 'Crack appearing on bedroom wall',
-            description: 'A small crack has appeared on the wall near the window in the second bedroom. It seems to be getting slightly bigger over the past week.',
-            images: [],
-            status: 'in-progress',
-            priority: 'low',
-            submittedOn: '2025-01-24',
-            submittedTime: '08:30',
-            notes: []
+        category: c.category,
+        issue: c.title,
+        description: c.description,
+        images: [],
+        status: c.status === 'in_progress' ? 'in-progress' : c.status,
+        priority: c.priority?.toLowerCase() || 'medium',
+        submittedOn: c.created_at,
+        submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+        resolvedOn: c.status === 'resolved' ? c.updated_at : null,
+        notes: (c.messages || []).map(m => ({
+            id: m.message_id,
+            text: m.message_text,
+            date: new Date(m.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
+            time: new Date(m.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+            by: m.sender_role === 'landlord' ? 'Landlord' : 'Tenant',
+            byName: m.sender_name || (m.sender_role === 'landlord' ? 'You' : 'Tenant')
+        }))
+    });
+
+
+    const fetchComplaints = async () => {
+        setIsLoading(true);
+        try {
+            const res = await api.get('/landlords/complaints');
+            if (res.data.success) {
+                setComplaints(res.data.complaints.map(mapComplaint));
+            }
+        } catch (err) {
+            console.error('fetchComplaints error:', err);
+        } finally {
+            setIsLoading(false);
         }
-    ]);
+    };
+
+    useEffect(() => {
+        fetchComplaints();
+    }, []);
+
 
     const filteredComplaints = complaints.filter(complaint => {
         const matchesStatus = filterStatus === 'all' || complaint.status === filterStatus;
@@ -180,34 +105,43 @@ export default function Complaints() {
         resolved: complaints.filter(c => c.status === 'resolved').length
     };
 
-    const updateStatus = (complaintId, newStatus) => {
-        setComplaints(prev => prev.map(c =>
-            c.id === complaintId
-                ? {
+    const updateStatus = async (complaintId, newStatus) => {
+        try {
+            const dbStatus = newStatus === 'in-progress' ? 'in_progress' : newStatus;
+            await api.put(`/landlords/complaints/${complaintId}/status`, { status: dbStatus });
+            setComplaints(prev => prev.map(c =>
+                c.id === complaintId ? {
                     ...c,
                     status: newStatus,
-                    ...(newStatus === 'resolved' ? { resolvedOn: new Date().toISOString().split('T')[0] } : { resolvedOn: null })
-                }
-                : c
-        ));
+                    resolvedOn: newStatus === 'resolved' ? new Date().toISOString() : null
+                } : c
+            ));
         if (selectedComplaint?.id === complaintId) {
             setSelectedComplaint(prev => ({
                 ...prev,
                 status: newStatus,
-                ...(newStatus === 'resolved' ? { resolvedOn: new Date().toISOString().split('T')[0] } : { resolvedOn: null })
+                resolvedOn: newStatus === 'resolved' ? new Date().toISOString() : null
             }));
+        }
+        } catch (err) {
+            console.error('updateStatus error:', err);
         }
     };
 
-    const addNote = (complaintId) => {
+    const addNote = async (complaintId) => {
         if (!newNote.trim()) return;
-
+        try {
+            const res = await api.post(`/landlords/complaints/${complaintId}/messages`, {
+                message_text: newNote
+            });
+            if (res.data.success) {
         const note = {
-            id: Date.now(),
+            id: res.data.message.message_id,
             text: newNote,
-            date: new Date().toISOString().split('T')[0],
+            date:new Date().toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year:'numeric' }),
             time: new Date().toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
-            by: 'Landlord'
+            by: 'Landlord',
+            byName: user?.full_name || 'Landlord'
         };
 
         setComplaints(prev => prev.map(c =>
@@ -224,6 +158,10 @@ export default function Complaints() {
         }
 
         setNewNote('');
+            }
+        } catch (err) {
+            console.error('addNote error:', err);
+        }
     };
 
     const openImageModal = (images, startIndex = 0) => {
@@ -292,7 +230,7 @@ export default function Complaints() {
                                 <User size={18} />
                             </div>
                             <div className="user-details">
-                                <span className="user-name">Ahmed Al-Mansouri</span>
+                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
                                 <span className="user-role">Landlord</span>
                             </div>
                         </div>
@@ -396,7 +334,13 @@ export default function Complaints() {
                                 </div>
                             </div>
 
-                            {filteredComplaints.length === 0 ? (
+                            {isLoading ? (
+                                    <div className="loading-state">
+                                        <div className="spinner-large"></div>
+                                        <p>Loading complaints...</p>
+                                    </div>
+
+                            ) :     filteredComplaints.length === 0 ? (
                                 <div className="empty-state">
                                     <div className="empty-icon-wrapper">
                                         <MessageSquare size={48} />

@@ -632,7 +632,7 @@ export const getComplaints = async (req, res) => {
 
 export const createComplaint = async (req, res) => {
     const { user_id } = req.user;
-    const { property_id, landlord_user_id, category, title, description, priority } = req.body;
+    const { property_id, landlord_user_id, category, title, description, priority, lease_id } = req.body;
 
     if (!property_id || !landlord_user_id || !category || !title || !description) {
         return res.status(400).json({ message: 'Missing required fields' });
@@ -641,10 +641,10 @@ export const createComplaint = async (req, res) => {
     try {
         const result = await pool.query(
             `INSERT INTO maintenance_requests 
-             (tenant_user_id, landlord_user_id, property_id, category, title, description, priority, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'submitted')
+             (tenant_user_id, landlord_user_id, property_id, lease_id, category, title, description, priority, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
              RETURNING *`,
-            [user_id, landlord_user_id, property_id, category, title, description, priority || 'MEDIUM']
+            [user_id, landlord_user_id, property_id, lease_id || null, category, title, description, priority || 'MEDIUM']
         );
         return res.status(201).json({ success: true, complaint: result.rows[0] });
     } catch (err) {
@@ -709,6 +709,7 @@ export const getPayments = async (req, res) => {
              JOIN properties p ON l.property_id = p.property_id
              JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
              WHERE pay.tenant_user_id = $1
+             AND l.lease_status = 'active' 
              ORDER BY pay.due_date DESC`,
             [user_id]
         );
@@ -726,7 +727,8 @@ export const getLeases = async (req, res) => {
     const { user_id } = req.user;
     try {
         const result = await pool.query(
-            `SELECT 
+            `SELECT
+                l.landlord_user_id,
                 l.lease_id, l.rental_type, l.rent_amount, l.rent_period,
                 l.start_date, l.end_date, l.security_deposit, l.lease_status,
                 l.tenant_signature, l.tenant_signature_date,

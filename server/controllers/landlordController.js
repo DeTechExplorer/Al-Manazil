@@ -469,3 +469,107 @@ export const sendPaymentReminder = async (req, res) => {
 };
 
 
+export const getLandlordComplaints = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                mr.request_id, mr.category, mr.title, mr.description,
+                mr.status, mr.priority, mr.created_at, mr.updated_at,
+                p.property_id, p.title as property_title, p.location as property_location,
+                tp.full_name as tenant_name, tp.phone as tenant_phone,
+                u.email as tenant_email, u.user_id as tenant_user_id
+             FROM maintenance_requests mr
+             JOIN properties p ON mr.property_id = p.property_id
+             JOIN users u ON mr.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             WHERE mr.landlord_user_id = $1
+             ORDER BY mr.created_at DESC`,
+            [user_id]
+        );
+
+        const complaints = await Promise.all(result.rows.map(async (complaint) => {
+            const messages = await pool.query(
+                `SELECT mm.message_id, mm.message_text, mm.sender_role, mm.created_at,
+                    CASE WHEN mm.sender_role = 'tenant' THEN tp.full_name
+                         ELSE lp.full_name END as sender_name
+                 FROM maintenance_messages mm
+                 LEFT JOIN tenant_profiles tp ON mm.sender_user_id = tp.user_id AND mm.sender_role = 'tenant'
+                 LEFT JOIN landlord_profiles lp ON mm.sender_user_id = lp.user_id AND mm.sender_role = 'landlord'
+                 WHERE mm.request_id = $1
+                 ORDER BY mm.created_at ASC`,
+                [complaint.request_id]
+            );
+            return { ...complaint, messages: messages.rows };
+        }));
+
+        return res.json({ success: true, complaints });
+    } catch (err) {
+        console.error('getLandlordComplaints error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const addLandlordComplaintMessage = async (req, res) => {
+    const { user_id } = req.user;
+    const { complaintId } = req.params;
+    const { message_text } = req.body;
+
+    if (!message_text?.trim()) {
+        return res.status(400).json({ message: 'Message text is required' });
+    }
+
+    try {
+        const complaintCheck = await pool.query(
+            'SELECT request_id FROM maintenance_requests WHERE request_id = $1 AND landlord_user_id = $2',
+            [complaintId, user_id]
+        );
+        if (complaintCheck.rowCount === 0)
+            return res.status(404).json({ message: 'Complaint not found' });
+
+        const result = await pool.query(
+            `INSERT INTO maintenance_messages 
+             (request_id, sender_user_id, sender_role, message_text, message_type)
+             VALUES ($1, $2, 'landlord', $3, 'text')
+             RETURNING *`,
+            [complaintId, user_id, message_text]
+        );
+
+        await pool.query(
+            `UPDATE maintenance_requests SET updated_at = NOW() WHERE request_id = $1`,
+            [complaintId]
+        );
+
+        return res.status(201).json({ success: true, message: result.rows[0] });
+    } catch (err) {
+        console.error('addLandlordComplaintMessage error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const updateComplaintStatus = async (req, res) => {
+    const { user_id } = req.user;
+    const { complaintId } = req.params;
+    const { status } = req.body;
+
+    if (!['in_progress', 'resolved'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    try {
+        const result = await pool.query(
+            `UPDATE maintenance_requests 
+             SET status = $1, updated_at = NOW()
+             WHERE request_id = $2 AND landlord_user_id = $3
+             RETURNING *`,
+            [status, complaintId, user_id]
+        );
+        if (result.rowCount === 0)
+            return res.status(404).json({ message: 'Complaint not found' });
+        return res.json({ success: true, complaint: result.rows[0] });
+    } catch (err) {
+        console.error('updateComplaintStatus error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+

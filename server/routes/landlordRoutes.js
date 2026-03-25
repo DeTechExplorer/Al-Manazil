@@ -6,7 +6,8 @@ import {
     getLandlordMe,
     getViewingRequests,
     updateViewingStatus,unlockApplication, getApplications, getLeases, createLease, updateApplicationStatus,
-    getPayments, markPaymentPaid, sendPaymentReminder
+    getPayments, markPaymentPaid, sendPaymentReminder,
+    getLandlordComplaints, addLandlordComplaintMessage, updateComplaintStatus
 } from "../controllers/landlordController.js";
 import { protect, requireLandlord } from "../middleware/authMiddleware.js";
 
@@ -33,5 +34,9 @@ router.post('/leases', protect, requireLandlord, createLease);
 router.get('/payments', protect, requireLandlord, getPayments);
 router.put('/payments/:paymentId/paid', protect, requireLandlord, markPaymentPaid);
 router.post('/payments/:paymentId/remind', protect, requireLandlord, sendPaymentReminder);
+
+router.get('/complaints', protect, requireLandlord, getLandlordComplaints);
+router.post('/complaints/:complaintId/messages', protect, requireLandlord, addLandlordComplaintMessage);
+router.put('/complaints/:complaintId/status', protect, requireLandlord, updateComplaintStatus);
 
 export default router;
