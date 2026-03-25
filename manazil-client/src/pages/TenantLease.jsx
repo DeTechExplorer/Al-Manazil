@@ -10,6 +10,7 @@ import {
 import '../css/TenantLease.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const TenantLease = () => {
     const navigate = useNavigate();
@@ -22,6 +23,7 @@ const TenantLease = () => {
     const [isPageLoading, setIsPageLoading] = useState(true);
     const [tlPendingLeases, setTlPendingLeases] = useState([]);
     const [tlActiveLeases, setTlActiveLeases] = useState([]);
+
 
 
     const tlNavItems = [
@@ -192,110 +194,10 @@ const TenantLease = () => {
     }
     return (
         <div className="tl-page">
-
-            {tlSidebarOpen && (
-                <div className="tl-sidebar-overlay" onClick={() => setTlSidebarOpen(false)} />
-            )}
-
-
-            <aside className={`tl-sidebar ${tlSidebarOpen ? 'tl-sidebar--open' : ''}`}>
-                <div className="tl-sidebar__inner">
-                    <Link to="/" className="tl-sidebar__logo">
-                        <div className="tl-sidebar__logo-icon"><span>م</span></div>
-                        <div className="tl-sidebar__logo-text">
-                            <span className="tl-sidebar__logo-title">Manazil</span>
-                            <span className="tl-sidebar__logo-subtitle">Find Your Home</span>
-                        </div>
-                    </Link>
-
-                    <nav className="tl-sidebar__nav">
-                        <div className="tl-sidebar__nav-group">
-                            <span className="tl-sidebar__nav-label">Main Menu</span>
-                            {tlNavItems.slice(0, 3).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTlActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`tl-sidebar__link ${tlActiveTab === item.id ? 'tl-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="tl-sidebar__nav-group">
-                            <span className="tl-sidebar__nav-label">My Rentals</span>
-                            <button
-                                onClick={() => {
-                                    setTlActiveTab('applications');
-                                    navigate('/tenant/applications');
-                                }}
-                                className={`tl-sidebar__link ${tlActiveTab === 'applications' ? 'tl-sidebar__link--active' : ''}`}
-                            >
-                                <FileText size={20} />
-                                <span>Applications</span>
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setTlActiveTab('lease');
-                                    navigate('/tenant/lease');
-                                }}
-                                className={`tl-sidebar__link ${tlActiveTab === 'lease' ? 'tl-sidebar__link--active' : ''}`}
-                            >
-                                <FileSignature size={20} />
-                                <span>My Lease</span>
-                                {tlStats.pending > 0 && (
-                                    <span className="tl-sidebar__badge tl-sidebar__badge--amber">{tlStats.pending}</span>
-                                )}
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setTlActiveTab('payments');
-                                    navigate('/tenant/payments');
-                                }}
-                                className={`tl-sidebar__link ${tlActiveTab === 'payments' ? 'tl-sidebar__link--active' : ''}`}
-                            >
-                                <CreditCard size={20} />
-                                <span>Payments</span>
-                            </button>
-                        </div>
-
-                        <div className="tl-sidebar__nav-group">
-                            <span className="tl-sidebar__nav-label">Account</span>
-                            {tlNavItems.slice(6).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTlActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`tl-sidebar__link ${tlActiveTab === item.id ? 'tl-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </nav>
-
-                    <div className="tl-sidebar__user">
-                        <div className="tl-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="tl-sidebar__user-info">
-                            <span className="tl-sidebar__user-name">{user?.full_name || 'Tenant'}</span>
-                            <span className="tl-sidebar__user-role">Tenant</span>
-                        </div>
-                        <div className="tl-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-
+            <TenantSidebar
+                isOpen={tlSidebarOpen}
+                onClose={() => setTlSidebarOpen(false)}
+            />
             <main className="tl-main">
 
                 <header className="tl-header">

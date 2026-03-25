@@ -10,6 +10,7 @@ import {
 import "../css/TenantComplaints.css";
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const TenantComplaints = () => {
     const navigate = useNavigate();
@@ -320,75 +321,10 @@ const TenantComplaints = () => {
 
     return (
         <div className="tc-page">
-
-            {tcSidebarOpen && (
-                <div className="tc-sidebar-overlay" onClick={() => setTcSidebarOpen(false)} />
-            )}
-
-            <aside className={`tc-sidebar ${tcSidebarOpen ? 'tc-sidebar--open' : ''}`}>
-                <div className="tc-sidebar__inner">
-                    <Link to="/" className="tc-sidebar__logo">
-                        <div className="tc-sidebar__logo-icon"><span>م</span></div>
-                        <div className="tc-sidebar__logo-text">
-                            <span className="tc-sidebar__logo-title">Manazil</span>
-                            <span className="tc-sidebar__logo-subtitle">Find Your Home</span>
-                        </div>
-                    </Link>
-
-                    <nav className="tc-sidebar__nav">
-                        <div className="tc-sidebar__nav-group">
-                            <span className="tc-sidebar__nav-label">Main Menu</span>
-                            {tcNavItems.slice(0, 4).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTcActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`tc-sidebar__link ${tcActiveTab === item.id ? 'tc-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="tc-sidebar__nav-group">
-                            <span className="tc-sidebar__nav-label">My Rentals</span>
-                            {tcNavItems.slice(4).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => {
-                                        setTcActiveTab(item.id);
-                                        navigate(item.path);
-                                    }}
-                                    className={`tc-sidebar__link ${tcActiveTab === item.id ? 'tc-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                    {item.id === 'complaints' && tcStats.inProgress > 0 && (
-                                        <span className="tc-sidebar__badge tc-sidebar__badge--amber">{tcStats.inProgress}</span>
-                                    )}
-                                </button>
-                            ))}
-                        </div>
-                    </nav>
-
-                    <div className="tc-sidebar__user">
-                        <div className="tc-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="tc-sidebar__user-info">
-                            <span className="tc-sidebar__user-name">{user?.full_name || 'Tenant'}</span>
-                            <span className="tc-sidebar__user-role">Tenant</span>
-                        </div>
-                        <div className="tc-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-
+            <TenantSidebar
+                isOpen={tcSidebarOpen}
+                onClose={() => setTcSidebarOpen(false)}
+            />
             <main className="tc-main">
 
                 <header className="tc-header">

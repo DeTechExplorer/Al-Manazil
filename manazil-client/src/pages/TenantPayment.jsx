@@ -10,6 +10,7 @@ import {
 import '../css/TenantPayment.css';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axiosClient.js';
+import TenantSidebar from '../components/TenantSidebar.jsx';
 
 const TenantPayments = () => {
     const navigate = useNavigate();
@@ -172,75 +173,10 @@ const TenantPayments = () => {
 
     return (
         <div className="tp-page">
-            {tpSidebarOpen && (
-                <div className="tp-sidebar-overlay" onClick={() => setTpSidebarOpen(false)} />
-            )}
-
-            <aside className={`tp-sidebar ${tpSidebarOpen ? 'tp-sidebar--open' : ''}`}>
-                <div className="tp-sidebar__inner">
-                    <Link to="/" className="tp-sidebar__logo">
-                        <div className="tp-sidebar__logo-icon"><span>م</span></div>
-                        <div className="tp-sidebar__logo-text">
-                            <span className="tp-sidebar__logo-title">Manazil</span>
-                            <span className="tp-sidebar__logo-subtitle">Find Your Home</span>
-                        </div>
-                    </Link>
-
-                    <nav className="tp-sidebar__nav">
-                        <div className="tp-sidebar__nav-group">
-                            <span className="tp-sidebar__nav-label">Main Menu</span>
-                            {tpNavItems.slice(0, 4).map((item) => (
-                                <button
-                                    key={item.id}
-                                    onClick={() => { setTpActiveTab(item.id); navigate(item.path); }}
-                                    className={`tp-sidebar__link ${tpActiveTab === item.id ? 'tp-sidebar__link--active' : ''}`}
-                                >
-                                    <item.icon size={20} />
-                                    <span>{item.label}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="tp-sidebar__nav-group">
-                            <span className="tp-sidebar__nav-label">My Rentals</span>
-                            <button
-                                onClick={() => { setTpActiveTab('lease'); navigate('/tenant/lease'); }}
-                                className={`tp-sidebar__link ${tpActiveTab === 'lease' ? 'tp-sidebar__link--active' : ''}`}
-                            >
-                                <FileSignature size={20} />
-                                <span>My Lease</span>
-                            </button>
-                            <button
-                                onClick={() => { setTpActiveTab('payments'); navigate('/tenant/payments'); }}
-                                className={`tp-sidebar__link ${tpActiveTab === 'payments' ? 'tp-sidebar__link--active' : ''}`}
-                            >
-                                <CreditCard size={20} />
-                                <span>Payments</span>
-                            </button>
-                            <button
-                                onClick={() => { setTpActiveTab('complaints'); navigate('/tenant/complaints'); }}
-                                className={`tp-sidebar__link ${tpActiveTab === 'complaints' ? 'tp-sidebar__link--active' : ''}`}
-                            >
-                                <AlertTriangle size={20} />
-                                <span>Report Issue</span>
-                            </button>
-                        </div>
-                    </nav>
-
-                    <div className="tp-sidebar__user">
-                        <div className="tp-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="tp-sidebar__user-info">
-                            <span className="tp-sidebar__user-name">{user?.full_name || 'Tenant'}</span>
-                            <span className="tp-sidebar__user-role">Tenant</span>
-                        </div>
-                        <div className="tp-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
+            <TenantSidebar
+                isOpen={tpSidebarOpen}
+                onClose={() => setTpActiveTab(false)}
+            />
             <main className="tp-main">
                 <header className="tp-header">
                     <div className="tp-header__left">
