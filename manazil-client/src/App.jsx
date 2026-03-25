@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import HomePage from "./pages/HomePage.jsx";
 import TenantLogin from "./pages/TenantLoginPage.jsx";
 import TenantSignUp from "./pages/TenantRegisterPage.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
@@ -39,7 +38,6 @@ const App = () => {
                 <Route path="/landlord/applicants" element={<Applicants />} />
                 <Route path="/landlord/complaints" element={<Complaints />} />
                 <Route path="/landlord/payments" element={<Payments />} />
-                <Route path="/home" element={<HomePage />} />
                 <Route path="/tenant/login" element={<TenantLogin />} />
                 <Route path="/tenant/register" element={<TenantSignUp />} />
                 <Route path="/tenant/browse" element={<TenantBrowsing/>}  />

@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
 import {
     X, Upload, Image, MapPin, Home, Bed, Bath, Square,
-    DollarSign, FileText, Plus, Trash2, ChevronDown, Check
+    DollarSign, FileText, Plus, Trash2, ChevronDown, Check, Sparkles
 } from 'lucide-react';
 import '../components/AddPropertyModal.css';
+import api from '../api/axiosClient.js';
 
 export default function AddPropertyModal({ isOpen, onClose, onSave }) {
     const fileInputRef = useRef(null);
@@ -19,6 +20,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         area: '',
         rent: '',
         emirate: '',
+        neighbourhood: '',
         address: '',
         description: '',
         amenities: [],
@@ -28,6 +30,43 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
     });
 
     const [errors, setErrors] = useState({});
+    const [prediction, setPrediction] = useState(null);
+    const [isPredicting, setIsPredicting] = useState(false);
+    const [predictionError, setPredictionError] = useState('');
+
+    const canPredict = () =>
+        formData.bedrooms && formData.bathrooms && formData.area &&
+        formData.emirate && formData.neighbourhood && formData.type;
+
+    const handlePredictRent = async () => {
+        if (!canPredict()) return;
+        setIsPredicting(true);
+        setPrediction(null);
+        setPredictionError('');
+        const coords = CITY_COORDS[formData.emirate] || { lat: 25.2, lng: 55.27 };
+        try {
+            const response = await api.post('/properties/predict-rent', {
+                beds: parseInt(formData.type === 'Studio' ? 0 : formData.bedrooms),
+                baths: parseInt(formData.bathrooms),
+                area_sqft: parseFloat(formData.area),
+                city: formData.emirate,
+                location: formData.neighbourhood,
+                property_type: formData.type,
+                furnishing: formData.furnished || 'unfurnished',
+                latitude: coords.lat,
+                longitude: coords.lng,
+            });
+            if (response.data.success) setPrediction(response.data.prediction);
+        } catch (err) {
+            setPredictionError('Could not get prediction. Please try again.');
+        } finally {
+            setIsPredicting(false);
+        }
+    };
+
+    const formatAED = (val) => new Intl.NumberFormat('en-AE').format(val);
+
+
 
     const propertyTypes = [
         'Apartment', 'Villa', 'Studio', 'Townhouse', 'Penthouse', 'Duplex'
@@ -37,6 +76,27 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         'Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'
     ];
 
+    const NEIGHBOURHOODS = {
+        Dubai: ['Jumeirah Village Circle (JVC)', 'Downtown Dubai', 'Dubai Marina', 'Business Bay', 'Dubai Creek Harbour', 'Palm Jumeirah', 'Meydan City', 'Dubai Hills Estate', 'Jumeirah Beach Residence (JBR)', 'Mohammed Bin Rashid City'],
+        'Abu Dhabi': ['Al Reem Island', 'Khalifa City', 'Mohammed Bin Zayed City', 'Al Raha Beach', 'Yas Island', 'Al Khalidiyah', 'Madinat Al Riyadh', 'Saadiyat Island', 'Corniche Area', 'Al Shamkha'],
+        Sharjah: ['Muwailih Commercial', 'Muwaileh', 'Al Nahda (Sharjah)', 'Al Taawun', 'Aljada', 'Al Majaz', 'Al Khan', 'Al Qasimia', 'Abu Shagara', 'Al Tai'],
+        Ajman: ['Al Nuaimiya', 'Al Rawda', 'Al Yasmeen', 'Al Mowaihat', 'Al Jurf', 'Al Rashidiya', 'Al Zahya', 'Al Hamidiyah', 'Al Sawan', 'Corniche Ajman'],
+        'Ras Al Khaimah': ['Al Hamra Village', 'Al Marjan Island', 'Mina Al Arab', 'Al Seer', 'Al Dhait', 'Al Mairid', 'Khuzam', 'Yasmin Village', 'Aljazeera Al Hamra', 'Al Nakheel'],
+        Fujairah: ['Al Faseel Area', 'Hamad Bin Abdullah Road', 'Fujairah Tower', 'Merashid Area', 'Fujairah Freezone', 'Al Dana Island', 'Gurfah Area', 'Mina Al Fajer', 'Dibba'],
+        'Umm Al Quwain': ['Al Maqtaa', 'Al Salamah', 'King Faisal Street', 'Al Ramlah', 'Al Rass', 'Umm Al Quwain Marina', 'Al Qarayen', 'Al Salam City'],
+    };
+
+    const CITY_COORDS = {
+        Dubai:            { lat: 25.1155, lng: 55.2434 },
+        'Abu Dhabi':      { lat: 24.4420, lng: 54.5533 },
+        Sharjah:          { lat: 25.1572, lng: 55.2442 },
+        Ajman:            { lat: 25.3943, lng: 55.4853 },
+        'Ras Al Khaimah': { lat: 25.7284, lng: 55.8453 },
+        Fujairah:         { lat: 25.3127, lng: 56.3149 },
+        'Umm Al Quwain':  { lat: 25.5136, lng: 55.5787 },
+    };
+
+
     const amenitiesList = [
         'Air Conditioning', 'Balcony', 'Built-in Wardrobes', 'Central A/C',
         'Covered Parking', 'Gym', 'Kitchen Appliances', 'Maid Room',
@@ -44,10 +104,13 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
     ];
 
     const updateFormData = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
-        if (errors[field]) {
-            setErrors(prev => ({ ...prev, [field]: '' }));
-        }
+        setFormData( prev => {
+            const updated = { ...prev, [field]: value };
+            if (field === 'emirate') updated.neighbourhood = '';
+            return updated;
+        });
+        if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
+            setPrediction(null);
     };
 
     const toggleAmenity = (amenity) => {
@@ -161,6 +224,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
             area: '',
             rent: '',
             emirate: '',
+            neighbourhood: '',
             address: '',
             description: '',
             amenities: [],
@@ -323,6 +387,28 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                         </div>
 
                         <div className="form-field">
+                            <label>Neighbourhood <span className="req">*</span></label>
+                            <div className="select-wrapper">
+                                <select
+                                    value={formData.neighbourhood}
+                                    onChange={(e) => updateFormData('neighbourhood', e.target.value)}
+                                    className={errors.neighbourhood ? 'error' : ''}
+                                    disabled={!formData.emirate}
+                                >
+                                    <option value="">
+                                        {formData.emirate ? 'Select neighbourhood' : 'Select emirate first'}
+                                    </option>
+                                    {(NEIGHBOURHOODS[formData.emirate] || []).map(n => (
+                                        <option key={n} value={n}>{n}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown size={18} className="select-icon" />
+                            </div>
+                            {errors.neighbourhood && <span className="field-error">{errors.neighbourhood}</span>}
+                        </div>
+
+
+                        <div className="form-field">
                             <label>Full Address <span className="req">*</span></label>
                             <div className="input-with-icon">
                                 <MapPin size={18} />
@@ -463,6 +549,43 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                                 placeholder="Describe your property features, nearby attractions, and any special amenities..."
                                 rows={4}
                             />
+                        </div>
+                        <div className="ai-rent-section">
+                            <button
+                                type="button"
+                                className={`ai-predict-btn ${!canPredict() ? 'disabled' : ''}`}
+                                onClick={handlePredictRent}
+                                disabled={!canPredict() || isPredicting}
+                            >
+                                <Sparkles size={16} />
+                                {isPredicting ? 'Calculating...' : 'Get AI Rent Suggestion'}
+                            </button>
+                            {!canPredict() && (
+                                <p className="ai-predict-hint">Fill in bedrooms, bathrooms, area, emirate, neighbourhood and type first</p>
+                            )}
+                            {predictionError && <p className="ai-predict-error">{predictionError}</p>}
+                            {prediction && (
+                                <div className="ai-suggestion-banner">
+                                    <div className="ai-suggestion-header">
+                                        <Sparkles size={14} />
+                                        <span>AI suggested range</span>
+                                        <button className="ai-dismiss" onClick={() => setPrediction(null)}><X size={14} /></button>
+                                    </div>
+                                    <div className="ai-suggestion-range">
+                                        AED {formatAED(prediction.predicted_min)} – {formatAED(prediction.predicted_max)}
+                                        <span className="ai-suggestion-period">/year</span>
+                                    </div>
+                                    <p className="ai-suggestion-note">
+                                        Based on similar properties in {formData.neighbourhood}. You set the final price.
+                                    </p>
+                                    <button
+                                        className="ai-use-btn"
+                                        onClick={() => { updateFormData('rent', prediction.predicted_mid); setPrediction(null); }}
+                                    >
+                                        Use suggested price (AED {formatAED(prediction.predicted_mid)})
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
 

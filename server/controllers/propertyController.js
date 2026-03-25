@@ -413,3 +413,31 @@ export const submitViewingRequest = async (req, res) => {
     }
 };
 
+
+
+export const predictRent = async (req, res) => {
+    const { beds, baths, area_sqft, city, location, property_type, furnishing, latitude, longitude } = req.body;
+
+    if (!beds || !baths || !area_sqft || !city || !location || !property_type || !furnishing) {
+        return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    try {
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ beds, baths, area_sqft, city, location, property_type, furnishing, latitude, longitude })
+        });
+
+        if (!response.ok) {
+            throw new Error("Prediction service error");
+        }
+
+        const prediction = await response.json();
+        return res.json({ success: true, prediction });
+    } catch (err) {
+        console.error("predictRent error:", err);
+        return res.status(500).json({ message: "Prediction service unavailable" });
+    }
+};
+

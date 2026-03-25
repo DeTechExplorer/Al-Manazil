@@ -5,7 +5,8 @@ import {
     createProperty,
     updateProperty,
     getMyProperties,
-    submitViewingRequest
+    submitViewingRequest,
+    predictRent
 } from "../controllers/propertyController.js";
 import { protect, requireLandlord } from "../middleware/authMiddleware.js";
 
@@ -29,6 +30,7 @@ router.get("/:id", getPropertyById);
 router.post("/", protect, requireLandlord, createProperty);
 router.put("/:id", protect, requireLandlord, updateProperty);
 router.post("/viewings", protect, submitViewingRequest);
+router.post("/predict-rent", protect, requireLandlord, predictRent);
 
 router.delete("/:id", protect, requireLandlord, async (req, res) => {
     const { user_id } = req.user;

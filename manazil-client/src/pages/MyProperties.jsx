@@ -114,7 +114,7 @@ export default function MyProperties() {
             const response = await api.post('/properties', {
                 title: propertyData.title,
                 description: propertyData.description || '',
-                location: propertyData.address,
+                location: propertyData.neighbourhood ||propertyData.address,
                 emirate: propertyData.emirate,
                 bedrooms: parseInt(propertyData.bedrooms) || 0,
                 bathrooms: parseInt(propertyData.bathrooms) || 0,
