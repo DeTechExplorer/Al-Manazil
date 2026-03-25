@@ -220,10 +220,7 @@ export default function Complaints() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="notification-btn">
-                            <Bell size={20} />
-                            {stats.inProgress > 0 && <span className="notif-badge">{stats.inProgress}</span>}
-                        </button>
+
                     </div>
                 </header>
 

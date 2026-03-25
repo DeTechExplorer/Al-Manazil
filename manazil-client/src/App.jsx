@@ -20,6 +20,7 @@ import TenantComplaints from "./pages/TenantComplaints.jsx";
 import TenantSettings from "./pages/TenantSetttings.jsx"
 import LandlordLogin from "./pages/LandlordLogin.jsx";
 import TenantPayments from "./pages/TenantPayment.jsx";
+import LandlordSettings from './pages/LandlordSettings.jsx';
 
 
 
@@ -51,6 +52,7 @@ const App = () => {
                 <Route path="/tenant/settings" element={<TenantSettings />} />
                 <Route path="/landlord/login" element={<LandlordLogin />} />
                 <Route path="/tenant/payments" element={<TenantPayments />} />
+                <Route path="/landlord/settings" element={<LandlordSettings />} />
 
 
             </Routes>

@@ -234,12 +234,7 @@ const LandlordViewingRequests = () => {
                                 onChange={(e) => setVrSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="vr-header__bell">
-                            <Bell size={20} />
-                            {vrStats.pendingViewings > 0 && (
-                                <span className="vr-header__notif">{vrStats.pendingViewings}</span>
-                            )}
-                        </button>
+
                     </div>
                 </header>
 

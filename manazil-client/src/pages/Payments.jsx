@@ -201,7 +201,6 @@ export default function Payments() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <button className="notification-btn"><Bell size={20} /></button>
             </div>
           </header>
 

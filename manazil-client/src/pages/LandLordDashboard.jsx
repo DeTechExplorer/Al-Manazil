@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import '../css/LandLordDashboard.css';
 import AddPropertyModal from '../components/AddPropertyModal';
-import ViewingRequestsModal from '../components/ViewingRequestsModal';
 import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 import api from '../api/axiosClient.js';
 
 import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
     BarChart3, TrendingUp, DollarSign, Building,
-    User, Settings, LogOut, Bell, Search,
+    User, Settings, LogOut, Search,
     Calendar, ChevronRight, Eye, AlertCircle,FileSignature,
     CheckCircle, Clock, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
@@ -19,17 +18,19 @@ import {
 export default function LandlordDashboard() {
     const navigate = useNavigate();
     const { user, profile } = useAuth();
-    const [activeTab, setActiveTab] = useState('dashboard');
     const [dasidebarOpen, dasetSidebarOpen] = useState(false);
-
-    const stats = {
-        totalProperties: 12,
-        occupiedProperties: 10,
-        monthlyRevenue: 85000,
-        pendingApplications: 8,
-        activeComplaints: 3,
-        pendingViewings: 5
-    };
+    const [isLoading, setIsLoading] = useState(true);
+    const [stats, setStats] = useState({
+        totalProperties: 0,
+        occupiedProperties: 0,
+        monthlyRevenue: 0,
+        pendingApplications: 0,
+        activeComplaints: 0,
+        pendingViewings: 0
+    });
+    const [recentApplications, setRecentApplications] = useState([]);
+    const [activeIssues, setActiveIssues] = useState([]);
+    const [upcomingPayments, setUpcomingPayments] = useState([]);
 
     const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
     const handleSaveProperty = async (propertyData) => {
@@ -58,25 +59,80 @@ export default function LandlordDashboard() {
             console.log('New property saved:', propertyData);
         }
     };
-    const [isViewingModalOpen, setIsViewingModalOpen] = useState(false);
 
-   //simulatef data
-    const recentApplications = [
-        { id: 1, name: 'Ahmed Al-Rashid', property: 'Marina Tower Apt 1203', date: '2025-01-28', status: 'pending', avatar: 'A' },
-        { id: 2, name: 'Sarah Johnson', property: 'Downtown Villa', date: '2025-01-27', status: 'approved', avatar: 'S' },
-        { id: 3, name: 'Mohammed Hassan', property: 'Business Bay Studio', date: '2025-01-26', status: 'pending', avatar: 'M' },
-    ];
 
-    const activeIssues = [
-        { id: 1, tenant: 'Ali Mahmoud', property: 'Marina Tower Apt 1203', issue: 'AC not working', priority: 'high', status: 'open' },
-        { id: 2, tenant: 'Fatima Al-Zahra', property: 'Downtown Villa', issue: 'Water leakage in bathroom', priority: 'high', status: 'in-progress' },
-    ];
+    useEffect(() => {
+        fetchDashboardData();
+    }, []);
 
-    const upcomingPayments = [
-        { id: 1, tenant: 'Ali Mahmoud', property: 'Marina Tower Apt 1203', amount: 8500, dueDate: '2025-02-01', status: 'upcoming' },
-        { id: 2, tenant: 'John Smith', property: 'JBR Beachfront Apt', amount: 12000, dueDate: '2025-02-03', status: 'upcoming' },
-        { id: 3, tenant: 'Fatima Al-Zahra', property: 'Downtown Villa', amount: 15000, dueDate: '2025-02-05', status: 'upcoming' },
-    ];
+    const fetchDashboardData = async () => {
+        setIsLoading(true);
+        try {
+            const [propertiesRes, applicationsRes, complaintsRes, paymentsRes] = await Promise.all([
+                api.get('/properties/landlord/my-properties'),
+                api.get('/landlords/applications'),
+                api.get('/landlords/complaints'),
+                api.get('/landlords/payments'),
+            ]);
+
+            const properties = propertiesRes.data.properties || [];
+            const applications = applicationsRes.data.applications || [];
+            const complaints = complaintsRes.data.complaints || [];
+            const payments = paymentsRes.data.payments || [];
+
+            const occupied = properties.filter(p => p.property_status === 'occupied').length;
+            const monthlyRevenue = properties
+                .filter(p => p.property_status === 'occupied')
+                .reduce((sum, p) => sum + (parseFloat(p.monthly_rate) || 0), 0);
+
+            setStats({
+                totalProperties: properties.length,
+                occupiedProperties: occupied,
+                monthlyRevenue: Math.round(monthlyRevenue),
+                pendingApplications: applications.filter(a => a.status === 'submitted' || a.status === 'under_review').length,
+                activeComplaints: complaints.filter(c => c.status !== 'resolved').length,
+                pendingViewings: 0
+            });
+
+            setRecentApplications(
+                applications.slice(0, 3).map(a => ({
+                    id: a.application_id,
+                    name: a.tenant_name || 'Tenant',
+                    property: a.property_title,
+                    date: new Date(a.submitted_at).toLocaleDateString('en-AE'),
+                    status: a.status,
+                    avatar: (a.tenant_name || 'T')[0].toUpperCase()
+                }))
+            );
+
+            setActiveIssues(
+                complaints.filter(c => c.status !== 'resolved').slice(0, 3).map(c => ({
+                    id: c.request_id,
+                    tenant: c.tenant_name || 'Tenant',
+                    property: c.property_title,
+                    issue: c.title,
+                    status: c.status
+                }))
+            );
+
+            setUpcomingPayments(
+                payments.filter(p => p.payment_status === 'pending').slice(0, 3).map(p => ({
+                    id: p.payment_id,
+                    tenant: p.tenant_name || 'Tenant',
+                    property: p.property_title,
+                    amount: parseFloat(p.amount),
+                    dueDate: new Date(p.due_date).toLocaleDateString('en-AE'),
+                    status: p.payment_status
+                }))
+            );
+
+        } catch (err) {
+            console.error('fetchDashboardData error:', err);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
 
     return (
         <div className="dashboard-layout">
@@ -104,12 +160,6 @@ export default function LandlordDashboard() {
                             <Search size={18} />
                             <input type="text" placeholder="Search..." />
                         </div>
-                        <button className="notification-btn">
-                            <Bell size={20} />
-                            {stats.activeComplaints > 0 && (
-                                <span className="notif-badge">{stats.activeComplaints}</span>
-                            )}
-                        </button>
 
                     </div>
                 </header>
@@ -125,10 +175,6 @@ export default function LandlordDashboard() {
                             <div className="stat-info">
                                 <span className="stat-value">{stats.totalProperties}</span>
                                 <span className="stat-label">Total Properties</span>
-                            </div>
-                            <div className="stat-trend trend-up">
-                                <ArrowUpRight size={14} />
-                                <span>+2</span>
                             </div>
                         </div>
 
@@ -153,10 +199,6 @@ export default function LandlordDashboard() {
                                 <span className="stat-value">AED {stats.monthlyRevenue.toLocaleString()}</span>
                                 <span className="stat-label">Monthly Revenue</span>
                             </div>
-                            <div className="stat-trend trend-up">
-                                <ArrowUpRight size={14} />
-                                <span>+8.9%</span>
-                            </div>
                         </div>
 
                         <div className="stat-card">
@@ -166,10 +208,6 @@ export default function LandlordDashboard() {
                             <div className="stat-info">
                                 <span className="stat-value">{stats.pendingApplications}</span>
                                 <span className="stat-label">Pending Applications</span>
-                            </div>
-                            <div className="stat-trend trend-warning">
-                                <Clock size={14} />
-                                <span>Action needed</span>
                             </div>
                         </div>
                     </div>
@@ -235,7 +273,7 @@ export default function LandlordDashboard() {
                         <div className="dashboard-card">
                             <div className="card-header">
                                 <h3>Active Issues</h3>
-                                <button className="view-all-btn" onClick={() => setActiveTab('complaints')}>
+                                <button className="view-all-btn" onClick={() => setActiveTab('/landlord/complaints')}>
                                     View All <ChevronRight size={16} />
                                 </button>
                             </div>
@@ -269,7 +307,7 @@ export default function LandlordDashboard() {
                     <div className="dashboard-card full-width">
                         <div className="card-header">
                             <h3>Upcoming Payments</h3>
-                            <button className="view-all-btn" onClick={() => setActiveTab('payments')}>
+                            <button className="view-all-btn" onClick={() => setActiveTab('/landlord/payments')}>
                                 View All <ChevronRight size={16} />
                             </button>
                         </div>
@@ -304,10 +342,6 @@ export default function LandlordDashboard() {
                 onSave={handleSaveProperty}
             />
 
-            <ViewingRequestsModal
-                isOpen={isViewingModalOpen}
-                onClose={() => setIsViewingModalOpen(false)}
-            />
         </div>
     );
 }

@@ -4,9 +4,9 @@ import generateToken from "../utils/generateToken.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 
 export const registerLandlord = async (req, res) => {
-    const { email, password, full_name, phone } = req.body;
+    const { email, password, full_name, phone, emirates_id } = req.body;
 
-    if (!email || !password || !full_name || !phone) {
+    if (!email || !password || !full_name || !phone || !emirates_id) {
         return res.status(400).json({ message: "Missing required fields" });
     }
 
@@ -32,17 +32,22 @@ export const registerLandlord = async (req, res) => {
         const user = userResult.rows[0];
 
         const privateProfileResult = await pool.query(
-            `INSERT INTO landlord_profiles (user_id, full_name, phone)
-       VALUES ($1, $2, $3)
-       RETURNING profile_id, full_name, phone`,
-            [user.user_id, full_name, phone]
+            `INSERT INTO landlord_profiles (user_id, full_name, phone, emirates_id)
+       VALUES ($1, $2, $3, $4)
+       RETURNING profile_id, full_name, phone, emirates_id`,
+            [user.user_id, full_name, phone, emirates_id]
         );
 
         const token = generateToken(user.user_id, user.role);
 
         return res.status(201).json({
+            success: true,
             token,
-            user,
+            user: {
+                user_id: user.user_id,
+                email: user.email,
+                role: user.role,
+            },
             privateProfile: privateProfileResult.rows[0],
             publicProfile: null,
         });
@@ -573,3 +578,66 @@ export const updateComplaintStatus = async (req, res) => {
     }
 };
 
+export const updateLandlordProfile = async (req, res) => {
+    const { user_id } = req.user;
+    const { full_name, phone, company_name } = req.body;
+    try {
+        const result = await pool.query(
+            `UPDATE landlord_profiles 
+             SET full_name = COALESCE($1, full_name),
+                 phone = COALESCE($2, phone),
+                 company_name = COALESCE($3, company_name),
+                 profile_complete = true
+             WHERE user_id = $4 RETURNING *`,
+            [full_name || null, phone || null, company_name || null, user_id]
+        );
+        return res.json({ success: true, profile: result.rows[0] });
+    } catch (err) {
+        console.error('updateLandlordProfile error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const changeLandlordPassword = async (req, res) => {
+    const { user_id } = req.user;
+    const { current_password, new_password } = req.body;
+    if (!current_password || !new_password)
+        return res.status(400).json({ message: 'Missing required fields' });
+    try {
+        const userResult = await pool.query(
+            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
+        );
+        const match = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
+        if (!match) return res.status(400).json({ message: 'Current password is incorrect' });
+        const newHash = await bcrypt.hash(new_password, 10);
+        await pool.query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [newHash, user_id]);
+        return res.json({ success: true, message: 'Password changed successfully' });
+    } catch (err) {
+        console.error('changeLandlordPassword error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const deleteLandlordAccount = async (req, res) => {
+    const { user_id } = req.user;
+    const { password } = req.body;
+
+    if (!password) {
+        return res.status(400).json({ message: 'Password is required' });
+    }
+
+    try {
+        const userResult = await pool.query(
+            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
+        );
+        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
+        if (!match) return res.status(400).json({ message: 'Incorrect password' });
+
+        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
+
+        return res.json({ success: true, message: 'Account deleted' });
+    } catch (err) {
+        console.error('deleteLandlordAccount error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};

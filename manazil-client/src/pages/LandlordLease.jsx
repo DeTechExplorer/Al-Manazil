@@ -402,12 +402,7 @@ const LandlordLeases = () => {
                                 onChange={(e) => setLlSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="ll-header__bell">
-                            <Bell size={20} />
-                            {llStats.pendingSignature > 0 && (
-                                <span className="ll-header__notif">{llStats.pendingSignature}</span>
-                            )}
-                        </button>
+
                     </div>
                 </header>
 

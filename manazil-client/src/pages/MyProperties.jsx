@@ -178,7 +178,7 @@ export default function MyProperties() {
 
     return (
         <div className="dashboard-layout">
-            <LandlordSidebar isOpen={mpsidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <LandlordSidebar isOpen={mpsidebarOpen} onClose={() => mpsetSidebarOpen(false)} />
             <button
                 onClick={() => mpsetSidebarOpen(true)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
@@ -203,9 +203,6 @@ export default function MyProperties() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="notification-btn">
-                            <Bell size={20} />
-                        </button>
                         <button
                             className="add-property-btn"
                             onClick={() => setIsAddModalOpen(true)}

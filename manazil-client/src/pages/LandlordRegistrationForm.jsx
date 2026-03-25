@@ -5,13 +5,15 @@ import {
     CheckCircle, XCircle, Home, Loader
 } from 'lucide-react';
 import '../css/LandlordRegistrationForm.css';
+import api from '../api/axiosClient.js';
+import { useAuth } from '../context/AuthContext';
 
 export default function LandlordSignUp() {
     const navigate = useNavigate();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+    const { login } = useAuth();
     const [formData, setFormData] = useState({
         fullName: '',
         email: '',
@@ -124,7 +126,6 @@ export default function LandlordSignUp() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-
         const allTouched = {};
         Object.keys(formData).forEach(key => allTouched[key] = true);
         setTouched(allTouched);
@@ -138,13 +139,21 @@ export default function LandlordSignUp() {
         setSubmitError('');
 
         try {
-            console.log('Registering:', formData);
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            navigate('/landlord/dashboard');
+            const response = await api.post('/landlords/register', {
+                full_name: formData.fullName,
+                email: formData.email,
+                phone: formData.phone,
+                password: formData.password,
+                emirates_id: formData.emiratesId,
+            });
+            if (response.data.success) {
+                login(response.data.token, response.data.user);
+                navigate('/landlord/dashboard');
+            }
         } catch (error) {
             console.error('Registration error:', error);
-            setSubmitError('Registration failed. Please try again.');
+            const message = error.response?.data?.message || 'Registration failed. Please try again.';
+            setSubmitError(message);
         } finally {
             setIsSubmitting(false);
         }

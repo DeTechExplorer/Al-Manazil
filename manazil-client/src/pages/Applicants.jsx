@@ -411,10 +411,6 @@ export default function Applicants() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
-                        <button className="notification-btn">
-                            <Bell size={20} />
-                            {stats.pending > 0 && <span className="notif-badge">{stats.pending}</span>}
-                        </button>
                     </div>
                 </header>
 
