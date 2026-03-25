@@ -31,7 +31,6 @@ const TenantLease = () => {
         { id: 'applications', icon: FileText, label: 'Applications', path: '/tenant/applications' },
         { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease' },
         { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments' },
-        { id: 'messages', icon: MessageSquare, label: 'Messages', path: '/tenant/messages' },
         { id: 'settings', icon: Settings, label: 'Settings', path: '/tenant/settings' },
         { id: 'help', icon: HelpCircle, label: 'Help Center', path: '/tenant/help' }
     ];

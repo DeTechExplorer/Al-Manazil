@@ -170,7 +170,72 @@ export const sendWelcomeEmail = async (email, fullName) => {
         return { success: true };
     } catch (error) {
         console.error('Error sending welcome email:', error);
-        // Don't throw - welcome email is not critical
         return { success: false };
     }
+};
+
+export const sendPaymentReminderEmail = async (toEmail, tenantName, propertyTitle, amount, dueDate, isOverdue, landlordName) => {
+    const transporter = createTransporter();
+    const subject = isOverdue
+        ? `⚠️ Overdue Payment Reminder - ${propertyTitle}`
+        : `Payment Reminder - ${propertyTitle}`;
+
+    const formattedAmount = new Intl.NumberFormat('en-AE').format(amount);
+
+    const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+      <div style="background: linear-gradient(135deg, #006400, #cc0000); padding: 30px; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 24px;">Manazil</h1>
+        <p style="color: rgba(255,255,255,0.9); margin: 5px 0 0;">Payment ${isOverdue ? 'Overdue Notice' : 'Reminder'}</p>
+      </div>
+      
+      <div style="padding: 30px;">
+        <p style="color: #374151; font-size: 16px;">Dear ${tenantName},</p>
+        
+        ${isOverdue ? `
+        <div style="background: #fef2f2; border-left: 4px solid #cc0000; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #cc0000; font-weight: bold; margin: 0;">⚠️ Your payment is overdue</p>
+          <p style="color: #374151; margin: 8px 0 0;">Please make the payment as soon as possible to avoid any penalties.</p>
+        </div>
+        ` : `
+        <div style="background: #f0fdf4; border-left: 4px solid #006400; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #006400; font-weight: bold; margin: 0;">📅 Upcoming payment due</p>
+          <p style="color: #374151; margin: 8px 0 0;">This is a friendly reminder about your upcoming rent payment.</p>
+        </div>
+        `}
+        
+        <div style="background: #f9fafb; border-radius: 8px; padding: 20px; margin: 20px 0;">
+          <h3 style="color: #111827; margin: 0 0 15px;">Payment Details</h3>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Property</td>
+              <td style="padding: 8px 0; color: #111827; font-weight: 600; text-align: right;">${propertyTitle}</td>
+            </tr>
+            <tr style="border-top: 1px solid #e5e7eb;">
+              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Amount Due</td>
+              <td style="padding: 8px 0; color: #cc0000; font-weight: 700; font-size: 18px; text-align: right;">AED ${formattedAmount}</td>
+            </tr>
+            <tr style="border-top: 1px solid #e5e7eb;">
+              <td style="padding: 8px 0; color: #6b7280; font-size: 14px;">Due Date</td>
+              <td style="padding: 8px 0; color: #111827; font-weight: 600; text-align: right;">${dueDate}</td>
+            </tr>
+          </table>
+        </div>
+        
+        <p style="color: #374151; font-size: 14px;">Please contact your landlord if you have any questions regarding this payment.</p>
+        
+        <p style="color: #6b7280; font-size: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+          This reminder was sent by ${landlordName} via Manazil.<br/>
+          Manazil — UAE Rental Platform
+        </p>
+      </div>
+    </div>
+    `;
+
+    await transporter.sendMail({
+        from: `"Manazil" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+        to: toEmail,
+        subject,
+        html
+    });
 };

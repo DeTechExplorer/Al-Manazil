@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
+import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 
 export const registerLandlord = async (req, res) => {
     const { email, password, full_name, phone } = req.body;
@@ -374,5 +375,97 @@ export const updateApplicationStatus = async (req, res) => {
 };
 
 
+export const getPayments = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT 
+                pay.payment_id, pay.amount, pay.due_date, pay.paid_date,
+                pay.payment_status, pay.payment_notes, pay.lease_id,
+                p.property_id, p.title as property_title,
+                p.location as property_location,
+                tp.full_name as tenant_name, tp.phone as tenant_phone,
+                u.email as tenant_email, u.user_id as tenant_user_id
+             FROM payments pay
+             JOIN leases l ON pay.lease_id = l.lease_id
+             JOIN properties p ON l.property_id = p.property_id
+             JOIN users u ON pay.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             WHERE pay.landlord_user_id = $1
+             ORDER BY pay.due_date ASC`,
+            [user_id]
+        );
+        return res.json({ success: true, payments: result.rows });
+    } catch (err) {
+        console.error('getLandlordPayments error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const markPaymentPaid = async (req, res) => {
+    const { user_id } = req.user;
+    const { paymentId } = req.params;
+    const { payment_method } = req.body;
+    try {
+        const result = await pool.query(
+            `UPDATE payments 
+             SET payment_status = 'paid', paid_date = CURRENT_DATE,
+                 payment_notes = $1
+             WHERE payment_id = $2 AND landlord_user_id = $3
+             RETURNING *`,
+            [payment_method || 'bank_transfer', paymentId, user_id]
+        );
+        if (result.rowCount === 0)
+            return res.status(404).json({ message: 'Payment not found' });
+        return res.json({ success: true, payment: result.rows[0] });
+    } catch (err) {
+        console.error('markPaymentPaid error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const sendPaymentReminder = async (req, res) => {
+    const { user_id } = req.user;
+    const { paymentId } = req.params;
+    try {
+        const result = await pool.query(
+            `SELECT pay.*, 
+                tp.full_name as tenant_name, u.email as tenant_email,
+                p.title as property_title, pay.amount, pay.due_date,
+                lp.full_name as landlord_name
+             FROM payments pay
+             JOIN leases l ON pay.lease_id = l.lease_id
+             JOIN properties p ON l.property_id = p.property_id
+             JOIN users u ON pay.tenant_user_id = u.user_id
+             LEFT JOIN tenant_profiles tp ON u.user_id = tp.user_id
+             LEFT JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
+             WHERE pay.payment_id = $1 AND pay.landlord_user_id = $2`,
+            [paymentId, user_id]
+        );
+        if (result.rowCount === 0)
+            return res.status(404).json({ message: 'Payment not found' });
+
+        const payment = result.rows[0];
+        const isOverdue = new Date(payment.due_date) < new Date();
+        const dueDate = new Date(payment.due_date).toLocaleDateString('en-AE', {
+            day: 'numeric', month: 'long', year: 'numeric'
+        });
+
+        await sendPaymentReminderEmail(
+            payment.tenant_email,
+            payment.tenant_name,
+            payment.property_title,
+            payment.amount,
+            dueDate,
+            isOverdue,
+            payment.landlord_name
+        );
+
+        return res.json({ success: true, message: 'Reminder sent' });
+    } catch (err) {
+        console.error('sendPaymentReminder error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
 
 
