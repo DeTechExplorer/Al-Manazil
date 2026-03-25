@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import '../css/LandLordDashboard.css';
 import AddPropertyModal from '../components/AddPropertyModal';
 import ViewingRequestsModal from '../components/ViewingRequestsModal';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
 import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
@@ -18,6 +19,7 @@ export default function LandlordDashboard() {
     const navigate = useNavigate();
     const { user, profile } = useAuth();
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [dasidebarOpen, dasetSidebarOpen] = useState(false);
 
     const stats = {
         totalProperties: 12,
@@ -52,86 +54,18 @@ export default function LandlordDashboard() {
         { id: 3, tenant: 'Fatima Al-Zahra', property: 'Downtown Villa', amount: 15000, dueDate: '2025-02-05', status: 'upcoming' },
     ];
 
-    const navItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
-        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-        { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-    ];
-
     return (
         <div className="dashboard-layout">
-            <aside className="dashboard-sidebar">
-                <div className="sidebar-inner">
+            <LandlordSidebar isOpen={dasidebarOpen} onClose={() => dasetSidebarOpen(false)} />
 
-                    <Link to="/" className="sidebar-logo">
-                        <div className="logo-icon">
-                            <span>م</span>
-                        </div>
-                        <div className="logo-text">
-                            <span className="logo-title">Manazil</span>
-                            <span className="logo-subtitle">Landlord Portal</span>
-                        </div>
-                    </Link>
-
-
-                    <nav className="sidebar-nav">
-                        {navItems.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => {
-                                    setActiveTab(item.id);
-                                    navigate(item.path);
-                                }}
-                                className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                            >
-                                <item.icon size={20} />
-                                <span>{item.label}</span>
-                                {item.id === 'viewings' && stats.pendingViewings > 0 && (
-                                    <span className="nav-badge badge-green">{stats.pendingViewings}</span>
-                                )}
-                                {item.id === 'applicants' && stats.pendingApplications > 0 && (
-                                    <span className="nav-badge badge-amber">{stats.pendingApplications}</span>
-                                )}
-                                {item.id === 'complaints' && stats.activeComplaints > 0 && (
-                                    <span className="nav-badge badge-red">{stats.activeComplaints}</span>
-                                )}
-                            </button>
-                        ))}
-                    </nav>
-
-
-                    <div className="sidebar-user">
-                        <div className="user-info">
-                            <div className="user-avatar">
-                                <User size={18} />
-                            </div>
-                            <div className="user-details">
-    <span className="user-name">
-        {profile?.full_name || 'Landlord'}
-    </span>
-                                <span className="user-role">
-        {user?.role === 'landlord' ? 'Landlord' : 'User'}
-    </span>
-                            </div>
-                        </div>
-                        <div className="user-actions">
-                            <button className="action-btn" title="Settings">
-                                <Settings size={18} />
-                            </button>
-                            <button className="action-btn" title="Logout">
-                                <LogOut size={18} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-
+            <button
+                onClick={() => dasetSidebarOpen(true)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+            </button>
             <main className="dashboard-main">
 
                 <header className="dashboard-header">

@@ -819,3 +819,49 @@ export const signLease = async (req, res) => {
         return res.status(500).json({ message: 'Server error' });
     }
 };
+
+
+export const changePassword = async (req, res) => {
+    const { user_id } = req.user;
+    const { current_password, new_password } = req.body;
+    if (!current_password || !new_password)
+        return res.status(400).json({ message: 'Missing required fields' });
+    try {
+        const userResult = await pool.query(
+            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
+        );
+        const match = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
+        if (!match) return res.status(400).json({ message: 'Current password is incorrect' });
+        const newHash = await bcrypt.hash(new_password, 10);
+        await pool.query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [newHash, user_id]);
+        return res.json({ success: true, message: 'Password changed successfully' });
+    } catch (err) {
+        console.error('changePassword error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const updateProfile = async (req, res) => {
+    const { user_id } = req.user;
+    const { full_name, phone, nationality, date_of_birth, marital_status, number_of_occupants, emergency_contact, emergency_phone } = req.body;
+    try {
+        const result = await pool.query(
+            `UPDATE tenant_profiles SET
+                full_name = COALESCE($1, full_name),
+                phone = COALESCE($2, phone),
+                nationality = $3,
+                date_of_birth = $4,
+                marital_status = $5,
+                number_of_occupants = COALESCE($6, number_of_occupants),
+                emergency_contact = $7,
+                emergency_phone = $8,
+                profile_complete = true
+             WHERE user_id = $9 RETURNING *`,
+            [full_name, phone, nationality, date_of_birth, marital_status, number_of_occupants, emergency_contact, emergency_phone, user_id]
+        );
+        return res.json({ success: true, profile: result.rows[0] });
+    } catch (err) {
+        console.error('updateProfile error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};

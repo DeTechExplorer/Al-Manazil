@@ -10,6 +10,8 @@ import {
 import '../css/Payments.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+
 
 export default function Payments() {
   const navigate = useNavigate();
@@ -23,15 +25,9 @@ export default function Payments() {
   const [reminderSending, setReminderSending] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [payments, setPayments] = useState([]);
+  const [llpsidebarOpen,llpsetSidebarOpen] = useState(false);
 
-  const navItems = [
-    { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
-    { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-    { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-    { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-    { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-    { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-  ];
+
 
   const fetchPayments = async () => {
     setIsLoading(true);
@@ -179,42 +175,15 @@ export default function Payments() {
 
   return (
       <div className="dashboard-layout">
-        <aside className="dashboard-sidebar">
-          <div className="sidebar-inner">
-            <Link to="/" className="sidebar-logo">
-              <div className="logo-icon"><span>م</span></div>
-              <div className="logo-text">
-                <span className="logo-title">Manazil</span>
-                <span className="logo-subtitle">Landlord Portal</span>
-              </div>
-            </Link>
-            <nav className="sidebar-nav">
-              {navItems.map((item) => (
-                  <button
-                      key={item.id}
-                      onClick={() => { setActiveTab(item.id); navigate(item.path); }}
-                      className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                  >
-                    <item.icon size={20} />
-                    <span>{item.label}</span>
-                  </button>
-              ))}
-            </nav>
-            <div className="sidebar-user">
-              <div className="user-info">
-                <div className="user-avatar"><User size={18} /></div>
-                <div className="user-details">
-                  <span className="user-name">{user?.full_name || 'Landlord'}</span>
-                  <span className="user-role">Landlord</span>
-                </div>
-              </div>
-              <div className="user-actions">
-                <button className="action-btn" title="Settings"><Settings size={18} /></button>
-                <button className="action-btn" title="Logout"><LogOut size={18} /></button>
-              </div>
-            </div>
-          </div>
-        </aside>
+        <LandlordSidebar isOpen={llpsidebarOpen} onClose={() => llpsetSidebarOpen(false)} />
+        <button
+            onClick={() => llpsetSidebarOpen(true)}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+        >
+          <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+          <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+          <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+        </button>
 
         <main className="dashboard-main">
           <header className="dashboard-header">

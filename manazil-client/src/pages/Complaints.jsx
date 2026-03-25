@@ -10,6 +10,7 @@ import {
 import '../css/Complaints.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
 
 export default function Complaints() {
@@ -26,6 +27,7 @@ export default function Complaints() {
     const { user } = useAuth();
     const [isLoading, setIsLoading] = useState(true);
     const [complaints, setComplaints] = useState([]);
+    const [comsidebarOpen, comsetSidebarOpen] = useState(false);
 
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -193,59 +195,15 @@ export default function Complaints() {
 
     return (
         <div className="dashboard-layout">
-            <aside className="dashboard-sidebar">
-                <div className="sidebar-inner">
-                    <Link to="/" className="sidebar-logo">
-                        <div className="logo-icon">
-                            <span>م</span>
-                        </div>
-                        <div className="logo-text">
-                            <span className="logo-title">Manazil</span>
-                            <span className="logo-subtitle">Landlord Portal</span>
-                        </div>
-                    </Link>
-
-                    <nav className="sidebar-nav">
-                        {navItems.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => {
-                                    setActiveTab(item.id);
-                                    navigate(item.path);
-                                }}
-                                className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                            >
-                                <item.icon size={20} />
-                                <span>{item.label}</span>
-                                {item.id === 'complaints' && stats.inProgress > 0 && (
-                                    <span className="nav-badge badge-amber">{stats.inProgress}</span>
-                                )}
-                            </button>
-                        ))}
-                    </nav>
-
-                    <div className="sidebar-user">
-                        <div className="user-info">
-                            <div className="user-avatar">
-                                <User size={18} />
-                            </div>
-                            <div className="user-details">
-                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
-                                <span className="user-role">Landlord</span>
-                            </div>
-                        </div>
-                        <div className="user-actions">
-                            <button className="action-btn" title="Settings">
-                                <Settings size={18} />
-                            </button>
-                            <button className="action-btn" title="Logout">
-                                <LogOut size={18} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
+            <LandlordSidebar isOpen={comsidebarOpen} onClose={() => comsetSidebarOpen(false)} />
+            <button
+                onClick={() => comsetSidebarOpen(true)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+            </button>
             <main className="dashboard-main">
                 <header className="dashboard-header">
                     <div className="header-left">

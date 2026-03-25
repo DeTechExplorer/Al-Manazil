@@ -11,6 +11,7 @@ import {
 import "../css/LandlordLease.css";
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
 const LandlordLeases = () => {
     const navigate = useNavigate();
@@ -25,17 +26,8 @@ const LandlordLeases = () => {
     const [llLeases, setLlLeases] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const { user } = useAuth();
+    const [lanlsidebarOpen, lanlsetSidebarOpen] = useState(false);
 
-    const llNavItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
-        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-        { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-    ];
 
     const [llLeaseForm, setLlLeaseForm] = useState({
         startDate: '',
@@ -384,50 +376,15 @@ const LandlordLeases = () => {
 
     return (
         <div className="ll-page">
-            <aside className="ll-sidebar">
-                <div className="ll-sidebar__inner">
-                    <Link to="/" className="ll-sidebar__logo">
-                        <div className="ll-sidebar__logo-icon"><span>م</span></div>
-                        <div className="ll-sidebar__logo-text">
-                            <span className="ll-sidebar__logo-title">Manazil</span>
-                            <span className="ll-sidebar__logo-subtitle">Landlord Portal</span>
-                        </div>
-                    </Link>
-
-                    <nav className="ll-sidebar__nav">
-                        {llNavItems.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => {
-                                    setLlActiveTab(item.id);
-                                    navigate(item.path);
-                                }}
-                                className={`ll-sidebar__link ${llActiveTab === item.id ? 'll-sidebar__link--active' : ''}`}
-                            >
-                                <item.icon size={20} />
-                                <span>{item.label}</span>
-                                {item.id === 'leases' && llStats.pendingSignature > 0 && (
-                                    <span className="ll-sidebar__badge ll-sidebar__badge--amber">{llStats.pendingSignature}</span>
-                                )}
-                            </button>
-                        ))}
-                    </nav>
-
-                    <div className="ll-sidebar__user">
-                        <div className="ll-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="ll-sidebar__user-info">
-                            <span className="ll-sidebar__user-name"> user?.full_name || 'Landlord'</span>
-                            <span className="ll-sidebar__user-role">Landlord</span>
-                        </div>
-                        <div className="ll-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-
+            <LandlordSidebar isOpen={lanlsidebarOpen} onClose={() => lanlsetSidebarOpen(false)} />
+            <button
+                onClick={() => lanlsetSidebarOpen(true)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+            </button>
             <main className="ll-main">
 
                 <header className="ll-header">

@@ -9,6 +9,7 @@ import {
 import '../css/LandlordViewingsRequest.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
 const LandlordViewingRequests = () => {
     const navigate = useNavigate();
@@ -20,6 +21,7 @@ const LandlordViewingRequests = () => {
     const [vrLandlordResponse, setVrLandlordResponse] = useState('');
     const { user } = useAuth();
     const [isLoading, setIsLoading] = useState(true);
+    const [vrqsidebarOpen, vrqsetSidebarOpen] = useState(false);
 
 
     const vrStats = {
@@ -75,15 +77,7 @@ const LandlordViewingRequests = () => {
         fetchViewings();
     }, []);
 
-    const vrNavItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-        { id: 'viewings', icon: Calendar, label: 'Viewing Requests', path: '/landlord/viewings' },
-        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-    ];
+
 
 
     const vrFilteredRequests = vrViewingRequests.filter(request => {
@@ -215,56 +209,15 @@ const LandlordViewingRequests = () => {
 
     return (
         <div className="vr-page">
-            <aside className="vr-sidebar">
-                <div className="vr-sidebar__inner">
-                    <Link to="/" className="vr-sidebar__logo">
-                        <div className="vr-sidebar__logo-icon"><span>م</span></div>
-                        <div className="vr-sidebar__logo-text">
-                            <span className="vr-sidebar__logo-title">Manazil</span>
-                            <span className="vr-sidebar__logo-subtitle">Landlord Portal</span>
-                        </div>
-                    </Link>
-
-                    <nav className="vr-sidebar__nav">
-                        {vrNavItems.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => {
-                                    setVrActiveTab(item.id);
-                                    navigate(item.path);
-                                }}
-                                className={`vr-sidebar__link ${vrActiveTab === item.id ? 'vr-sidebar__link--active' : ''}`}
-                            >
-                                <item.icon size={20} />
-                                <span>{item.label}</span>
-                                {item.id === 'viewings' && vrStats.pendingViewings > 0 && (
-                                    <span className="vr-sidebar__badge vr-sidebar__badge--green">{vrStats.pendingViewings}</span>
-                                )}
-                                {item.id === 'applicants' && vrStats.pendingApplications > 0 && (
-                                    <span className="vr-sidebar__badge vr-sidebar__badge--amber">{vrStats.pendingApplications}</span>
-                                )}
-                                {item.id === 'complaints' && vrStats.activeComplaints > 0 && (
-                                    <span className="vr-sidebar__badge vr-sidebar__badge--red">{vrStats.activeComplaints}</span>
-                                )}
-                            </button>
-                        ))}
-                    </nav>
-
-                    <div className="vr-sidebar__user">
-                        <div className="vr-sidebar__user-avatar"><User size={20} /></div>
-                        <div className="vr-sidebar__user-info">
-                            <span className="vr-sidebar__user-name">{user?.full_name || 'Landlord'}</span>
-                            <span className="vr-sidebar__user-role">Landlord</span>
-                        </div>
-                        <div className="vr-sidebar__user-actions">
-                            <button title="Settings"><Settings size={18} /></button>
-                            <button title="Logout"><LogOut size={18} /></button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-
+            <LandlordSidebar isOpen={vrqsidebarOpen} onClose={() => vrqsetSidebarOpen(false)} />
+            <button
+                onClick={() => vrqsetSidebarOpen(true)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+            </button>
             <main className="vr-main">
                 <header className="vr-header">
                     <div className="vr-header__left">

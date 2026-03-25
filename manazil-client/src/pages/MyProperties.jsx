@@ -10,6 +10,7 @@ import AddPropertyModal from '../components/AddPropertyModal';
 import '../css/MyProperties.css';
 import api from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
+import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
 
 
@@ -27,15 +28,8 @@ export default function MyProperties() {
     const [filterEmirate, setFilterEmirate] = useState('all');
     const [filterStatus, setFilterStatus] = useState('all');
     const { user } = useAuth();
+    const [mpsidebarOpen, mpsetSidebarOpen] = useState(false);
 
-    const navItems = [
-        { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
-        { id: 'listings', icon: Home, label: 'My Properties', path: '/landlord/properties' },
-        { id: 'applicants', icon: Users, label: 'Applicants', path: '/landlord/applicants' },
-        { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
-        { id: 'reviews', icon: Star, label: 'Reviews', path: '/landlord/reviews' }
-    ];
 
     const emirates = [
         { value: 'all', label: 'All Emirates' },
@@ -184,56 +178,15 @@ export default function MyProperties() {
 
     return (
         <div className="dashboard-layout">
-            <aside className="dashboard-sidebar">
-                <div className="sidebar-inner">
-                    <Link to="/" className="sidebar-logo">
-                        <div className="logo-icon">
-                            <span>م</span>
-                        </div>
-                        <div className="logo-text">
-                            <span className="logo-title">Manazil</span>
-                            <span className="logo-subtitle">Landlord Portal</span>
-                        </div>
-                    </Link>
-
-                    <nav className="sidebar-nav">
-                        {navItems.map((item) => (
-                            <button
-                                key={item.id}
-                                onClick={() => {
-                                    setActiveTab(item.id);
-                                    navigate(item.path);
-                                }}
-                                className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
-                            >
-                                <item.icon size={20} />
-                                <span>{item.label}</span>
-                            </button>
-                        ))}
-                    </nav>
-
-                    <div className="sidebar-user">
-                        <div className="user-info">
-                            <div className="user-avatar">
-                                <User size={18} />
-                            </div>
-                            <div className="user-details">
-                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
-                                <span className="user-role">Landlord</span>
-                            </div>
-                        </div>
-                        <div className="user-actions">
-                            <button className="action-btn" title="Settings">
-                                <Settings size={18} />
-                            </button>
-                            <button className="action-btn" title="Logout">
-                                <LogOut size={18} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
+            <LandlordSidebar isOpen={mpsidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <button
+                onClick={() => mpsetSidebarOpen(true)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+                <span style={{ display: 'block', width: '20px', height: '2px', background: 'var(--gray-600)' }}></span>
+            </button>
             <main className="dashboard-main">
                 <header className="dashboard-header">
                     <div className="header-left">

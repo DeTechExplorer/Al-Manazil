@@ -10,7 +10,7 @@ import {
 import '../css/TenantPayment.css';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axiosClient.js';
-import TenantSidebar from '../components/TenantSidebar.jsx';
+import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const TenantPayments = () => {
     const navigate = useNavigate();
