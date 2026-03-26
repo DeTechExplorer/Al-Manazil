@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
     Search, Heart, Building2, FileText, CreditCard,
-    MessageSquare, Settings, User, LogOut, FileSignature
+    MessageSquare, Settings, User, LogOut, FileSignature,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import '../css/TenantSidebar.css';
@@ -112,6 +112,14 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                             <MessageSquare size={20} />
                                             <span>Complaints</span>
                                         </button>
+
+                                <button
+                                    className={`tsb-item ${isActive('/tenant/messages') ? 'tsb-item--active' : ''}`}
+                                    onClick={() => handleNav('/tenant/messages')}
+                                >
+                                    <MessageSquare size={20} />
+                                    <span>Messages</span>
+                                </button>
                                     </>
                                 )}
                             </div>

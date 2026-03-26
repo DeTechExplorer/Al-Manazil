@@ -15,6 +15,12 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
     }, []);
 
+    const updateUser = (updatedUser) => {
+        setUser(updatedUser);
+        localStorage.setItem("manazil_user", JSON.stringify(updatedUser));
+    };
+
+
     const login = (tokenValue, userValue) => {
         setToken(tokenValue);
         setUser(userValue);
@@ -27,9 +33,10 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         localStorage.removeItem("manazil_token");
         localStorage.removeItem("manazil_user");
+        window.location.href = '/';
     };
 
-    const value = { token, user, login, logout, isAuthenticated: !!token };
+    const value = { token, user, login, logout, updateUser,  isAuthenticated: !!token, isLoading  };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

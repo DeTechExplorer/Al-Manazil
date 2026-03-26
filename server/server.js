@@ -7,7 +7,7 @@ import tenantRoutes from "./routes/tenantRoutes.js";
 import landlordRoutes from "./routes/landlordRoutes.js";
 import pool from "./config/db.js";
 import propertyRoutes from "./routes/propertyRoutes.js";
-
+import messageRoutes from './routes/messageRoutes.js';
 
 
 dotenv.config();
@@ -48,6 +48,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/tenants", tenantRoutes);
 app.use("/api/landlords", landlordRoutes);
 app.use("/api/properties", propertyRoutes);
+app.use('/api/messages', messageRoutes);
 
 const server = http.createServer(app);
 const io = new Server(server, {

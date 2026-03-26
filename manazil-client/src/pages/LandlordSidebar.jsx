@@ -20,6 +20,7 @@ export default function LandlordSidebar({ isOpen, onClose }) {
         { id: 'leases', icon: FileSignature, label: 'Leases', path: '/landlord/leases' },
         { id: 'complaints', icon: MessageSquare, label: 'Complaints', path: '/landlord/complaints' },
         { id: 'payments', icon: CreditCard, label: 'Payments', path: '/landlord/payments' },
+        { id: 'messages', icon: MessageSquare, label: 'Messages', path: '/landlord/messages' }
     ];
 
     const isActive = (path) => location.pathname === path;
