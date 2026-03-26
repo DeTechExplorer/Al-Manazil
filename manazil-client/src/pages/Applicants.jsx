@@ -13,6 +13,7 @@ import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
 import LandlordSidebar from '../pages/LandlordSidebar.jsx';
 
+
 export default function Applicants() {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('applicants');
@@ -22,6 +23,7 @@ export default function Applicants() {
     const [selectedApplication, setSelectedApplication] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [AppsidebarOpen, AppsetSidebarOpen] = useState(false);
+    const [showTenantModal, setShowTenantModal] = useState(false);
     const { user } = useAuth();
 
     const navItems = [
@@ -251,56 +253,56 @@ export default function Applicants() {
     ]);
 
     useEffect(() => {
-            const fetchApplications = async () => {
-                setIsLoading(true);
-                try {
-                    const token = localStorage.getItem('manazil_token');
-                    const res = await api.get('/landlords/applications', {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    if (res.data.success) {
-                        setApplications(res.data.applications.map(app => ({
-                            id: app.application_id,
-                            tenant: {
-                                name: app.tenant_name || 'Tenant',
-                                email: app.tenant_email || '',
-                                phone: app.tenant_phone || '',
-                                emiratesId: app.emirates_id || 'N/A',
-                                avatar: (app.tenant_name || 'T')[0].toUpperCase(),
-                                nationality: app.nationality || 'UAE'
-                            },
-                            employment: {
-                                status: app.employment_status || 'N/A',
-                                employer: app.employer || 'N/A',
-                                position: app.position || 'N/A'
-                            },
-                            bankDetails: { bankName: 'N/A', accountNumber: 'N/A', iban: 'N/A' },
-                            residents: app.number_of_residents || 1,
-                            property: {
-                                id: app.property_id,
-                                title: app.property_title,
-                                location: app.property_location,
-                                rent: app.yearly_rate || app.monthly_rate * 12 || 0
-                            },
-                            moveInDate: app.requested_start_date,
-                            leaseDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly',
-                            message: app.additional_comments || '',
-                            documents: [],
-                            viewingCompleted: true,
-                            viewingDate: app.viewing_date,
-                            status: app.status === 'submitted' ? 'pending' : app.status,
-                            appliedOn: app.submitted_at,
-                            lastUpdated: app.submitted_at
-                        })));
-                    }
-                } catch (err) {
-                    console.error('fetchApplications error:', err);
-                } finally {
-                    setIsLoading(false);
+        const fetchApplications = async () => {
+            setIsLoading(true);
+            try {
+                const token = localStorage.getItem('manazil_token');
+                const res = await api.get('/landlords/applications', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (res.data.success) {
+                    setApplications(res.data.applications.map(app => ({
+                        id: app.application_id,
+                        tenant: {
+                            name: app.tenant_name || 'Tenant',
+                            email: app.tenant_email || '',
+                            phone: app.tenant_phone || '',
+                            emiratesId: app.emirates_id || 'N/A',
+                            avatar: (app.tenant_name || 'T')[0].toUpperCase(),
+                            nationality: app.nationality || 'UAE'
+                        },
+                        employment: {
+                            status: app.employment_status || 'N/A',
+                            employer: app.employer || 'N/A',
+                            position: app.position || 'N/A'
+                        },
+                        bankDetails: { bankName: 'N/A', accountNumber: 'N/A', iban: 'N/A' },
+                        residents: app.number_of_residents || 1,
+                        property: {
+                            id: app.property_id,
+                            title: app.property_title,
+                            location: app.property_location,
+                            rent: app.yearly_rate || app.monthly_rate * 12 || 0
+                        },
+                        moveInDate: app.requested_start_date,
+                        leaseDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly',
+                        message: app.additional_comments || '',
+                        documents: [],
+                        viewingCompleted: true,
+                        viewingDate: app.viewing_date,
+                        status: app.status === 'submitted' ? 'pending' : app.status,
+                        appliedOn: app.submitted_at,
+                        lastUpdated: app.submitted_at
+                    })));
                 }
-            };
-            fetchApplications();
-        }, []);
+            } catch (err) {
+                console.error('fetchApplications error:', err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchApplications();
+    }, []);
 
 
     const properties = [...new Set(applications.map(app => app.property.title))];
@@ -324,11 +326,11 @@ export default function Applicants() {
     const handleApprove = async (applicationId) => {
         try {
             await api.put(`/landlords/applications/${applicationId}`, { status: 'approved' });
-        setApplications(prev => prev.map(app =>
-            app.id === applicationId
-                ? { ...app, status: 'approved', approvedOn: new Date().toISOString().split('T')[0], lastUpdated: new Date().toISOString().split('T')[0] }
-                : app
-        ));
+            setApplications(prev => prev.map(app =>
+                app.id === applicationId
+                    ? { ...app, status: 'approved', approvedOn: new Date().toISOString().split('T')[0], lastUpdated: new Date().toISOString().split('T')[0] }
+                    : app
+            ));
             if (selectedApplication?.id === applicationId)
                 setSelectedApplication(prev => ({ ...prev, status: 'approved' }));
         } catch (err) {
@@ -338,11 +340,11 @@ export default function Applicants() {
     const handleReject = async (applicationId, reason = '') => {
         try {
             await api.put(`/landlords/applications/${applicationId}`, { status: 'rejected' });
-        setApplications(prev => prev.map(app =>
-            app.id === applicationId
-                ? { ...app, status: 'rejected', rejectedOn: new Date().toISOString().split('T')[0], rejectionReason: reason, lastUpdated: new Date().toISOString().split('T')[0] }
-                : app
-        ));
+            setApplications(prev => prev.map(app =>
+                app.id === applicationId
+                    ? { ...app, status: 'rejected', rejectedOn: new Date().toISOString().split('T')[0], rejectionReason: reason, lastUpdated: new Date().toISOString().split('T')[0] }
+                    : app
+            ));
             if (selectedApplication?.id === applicationId)
                 setSelectedApplication(prev => ({ ...prev, status: 'rejected' }));
         } catch (err) {
@@ -625,21 +627,13 @@ export default function Applicants() {
                                     </div>
 
                                     <div className="detail-section">
-                                        <h5><CreditCard size={16} /> Bank Details</h5>
-                                        <div className="bank-details-card">
-                                            <div className="bank-row">
-                                                <span className="info-label">Bank Name</span>
-                                                <span className="info-value">{selectedApplication.bankDetails.bankName}</span>
-                                            </div>
-                                            <div className="bank-row">
-                                                <span className="info-label">Account Number</span>
-                                                <span className="info-value account-number">{selectedApplication.bankDetails.accountNumber}</span>
-                                            </div>
-                                            <div className="bank-row">
-                                                <span className="info-label">IBAN</span>
-                                                <span className="info-value iban">{selectedApplication.bankDetails.iban}</span>
-                                            </div>
-                                        </div>
+                                        <button
+                                            className="btn-view-tenant-profile"
+                                            onClick={() => setShowTenantModal(true)}
+                                        >
+                                            <User size={16} />
+                                            View Tenant Profile
+                                        </button>
                                     </div>
 
                                     <div className="detail-section">
@@ -747,6 +741,63 @@ export default function Applicants() {
                             </div>
                         )}
                     </div>
+
+                    {showTenantModal && selectedApplication && (
+                        <div className="pl-mini-overlay" onClick={() => setShowTenantModal(false)}>
+                            <div className="pl-mini-modal" onClick={(e) => e.stopPropagation()}>
+                                <div className="pl-mini-modal__header">
+                                    <h3>Tenant Profile</h3>
+                                    <button onClick={() => setShowTenantModal(false)}><X size={20} /></button>
+                                </div>
+                                <div className="pl-mini-modal__body">
+                                    <div className="pl-mini-modal__avatar">
+                                        {selectedApplication.tenant.avatar}
+                                    </div>
+                                    <div className="pl-mini-modal__name">
+                                        {selectedApplication.tenant.name}
+                                    </div>
+                                    <div className="pl-mini-modal__rows">
+                                        <div className="pl-mini-modal__row">
+                                            <span>Nationality</span>
+                                            <span>{selectedApplication.tenant.nationality}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Emirates ID</span>
+                                            <span>{selectedApplication.tenant.emiratesId}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Phone</span>
+                                            <a href={`tel:${selectedApplication.tenant.phone}`} className="pl-mini-modal__link">
+                                                {selectedApplication.tenant.phone}
+                                            </a>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Email</span>
+                                            <a href={`mailto:${selectedApplication.tenant.email}`} className="pl-mini-modal__link">
+                                                {selectedApplication.tenant.email}
+                                            </a>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Employment</span>
+                                            <span>{selectedApplication.employment.status}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Employer</span>
+                                            <span>{selectedApplication.employment.employer}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Position</span>
+                                            <span>{selectedApplication.employment.position}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Residents</span>
+                                            <span>{selectedApplication.residents} {selectedApplication.residents === 1 ? 'person' : 'people'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </main>
         </div>

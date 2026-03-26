@@ -121,7 +121,7 @@ const SavedProperties = () => {
     };
 
     const spViewProperty = (propertyId) => {
-        navigate(`/tenant/properties#property-${propertyId}`);
+        navigate(`/tenant/properties?property=${propertyId}`);
     };
 
     if (isPageLoading) {
@@ -152,7 +152,7 @@ const SavedProperties = () => {
                         </div>
                     </div>
                     <div className="sp-header__right">
-                       
+
                     </div>
                 </header>
 
@@ -297,7 +297,7 @@ const SavedProperties = () => {
                                                     {property.landlord.rating}
                                                 </div>
                                             </div>
-                                            <button className="sp-card__view-btn">
+                                            <button className="sp-card__view-btn"onClick={(e) => { e.stopPropagation(); spViewProperty(property.id); }}>
                                                 View <ArrowRight size={16} />
                                             </button>
                                         </div>

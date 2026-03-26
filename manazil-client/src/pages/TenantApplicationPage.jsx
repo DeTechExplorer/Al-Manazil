@@ -45,11 +45,17 @@ const TenantApplications = () => {
             navigate('/tenant/login');
             return;
         }
+
+
         const fetchApplications = async () => {
             try {
-                const res = await api.get('/tenants/unlocked-viewings');
-                if (res.data.success) {
-                    setTaUnlockedProperties(res.data.viewings.map(v => ({
+                const [unlockedResult, appsResult] = await Promise.allSettled([
+                    api.get('/tenants/unlocked-viewings'),
+                    api.get('/tenants/applications')
+                ]);
+
+                if (unlockedResult.status === 'fulfilled' && unlockedResult.value.data.success) {
+                    setTaUnlockedProperties(unlockedResult.value.data.viewings.map(v => ({
                         id: v.viewing_id,
                         property: {
                             id: v.property_id,
@@ -69,6 +75,32 @@ const TenantApplications = () => {
                             verified: true
                         },
                         viewingDate: v.scheduled_date
+                    })));
+                }
+
+                if (appsResult.status === 'fulfilled' && appsResult.value.data.success) {
+                    setTaApplications((appsResult.value.data.applications || []).map(app => ({
+                        id: app.application_id,
+                        property: {
+                            id: app.property_id,
+                            title: app.property_title,
+                            location: app.property_location,
+                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            price: app.yearly_rate || app.monthly_rate * 12 || 0,
+                            bedrooms: app.bedrooms,
+                            bathrooms: app.bathrooms,
+                            area: app.area_sqft
+                        },
+                        landlord: {
+                            name: app.landlord_name,
+                            phone: app.landlord_phone,
+                            verified: true
+                        },
+                        rentalType: app.requested_rental_type,
+                        moveInDate: app.requested_start_date,
+                        status: app.status,
+                        appliedAt: app.submitted_at,
+                        lastUpdated: app.submitted_at
                     })));
                 }
             } catch (err) {
@@ -615,9 +647,7 @@ return (
                                                 {taSelectedApplication.landlord.verified && <CheckCircle size={12} />}
                                             </span>
                                         </div>
-                                        <button className="ta-modal__btn ta-modal__btn--message">
-                                            <MessageSquare size={16} /> Message
-                                        </button>
+                                   
                                     </div>
                                 </div>
                             )}

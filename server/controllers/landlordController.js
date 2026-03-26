@@ -641,3 +641,40 @@ export const deleteLandlordAccount = async (req, res) => {
         return res.status(500).json({ message: 'Server error' });
     }
 };
+
+export const getLandlordPublicProfile = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const result = await pool.query(`
+            SELECT lp.full_name, lp.phone, lp.verification_status,
+                   lpp.display_name, lpp.experience_years, lpp.public_phone,
+                   u.created_at,
+                   COUNT(DISTINCT p.property_id) as properties_count
+            FROM users u
+            LEFT JOIN landlord_profiles lp ON u.user_id = lp.user_id
+            LEFT JOIN landlord_public_profiles lpp ON u.user_id = lpp.user_id
+            LEFT JOIN properties p ON u.user_id = p.landlord_user_id
+            WHERE u.user_id = $1 AND u.role = 'landlord'
+            GROUP BY lp.full_name, lp.phone, lp.verification_status,
+                     lpp.display_name, lpp.experience_years, lpp.public_phone, u.created_at
+        `, [id]);
+
+        if (result.rowCount === 0) return res.status(404).json({ message: 'Landlord not found' });
+
+        const row = result.rows[0];
+        return res.json({
+            success: true,
+            profile: {
+                name: row.display_name || row.full_name,
+                phone: row.public_phone || row.phone,
+                verification_status: row.verification_status,
+                experience_years: row.experience_years,
+                properties_count: row.properties_count,
+                member_since: new Date(row.created_at).getFullYear()
+            }
+        });
+    } catch (err) {
+        console.error('getLandlordPublicProfile error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};

@@ -386,11 +386,8 @@ const TenantLease = () => {
                                             <button className="tl-active-card__btn tl-active-card__btn--primary">
                                                 <Download size={18} /> Download Lease
                                             </button>
-                                            <button className="tl-active-card__btn tl-active-card__btn--secondary">
-                                                <MessageSquare size={18} /> Contact Landlord
-                                            </button>
                                             <button
-                                                className="tl-active-card__btn tl-active-card__btn--secondary"
+                                                className="tl-active-card__btn tl-active-card__btn--primary"
                                                 onClick={() => navigate('/tenant/complaints')}
                                             >
                                                 <AlertTriangle size={18} /> Report Issue

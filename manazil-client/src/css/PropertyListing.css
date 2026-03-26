@@ -1616,3 +1616,128 @@
     line-height: 1.5;
 }
 
+.pl-mini-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.pl-mini-modal {
+    background: var(--pl-white);
+    border-radius: var(--pl-radius-lg);
+    width: 100%;
+    max-width: 360px;
+    box-shadow: var(--pl-shadow-lg);
+    overflow: hidden;
+}
+
+.pl-mini-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--pl-gray-200);
+}
+
+.pl-mini-modal__header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--pl-dark);
+    margin: 0;
+}
+
+.pl-mini-modal__header button {
+    background: none;
+    border: none;
+    color: var(--pl-gray-500);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+}
+
+.pl-mini-modal__header button:hover {
+    background: var(--pl-gray-100);
+}
+
+.pl-mini-modal__body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pl-mini-modal__avatar {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: var(--pl-gradient);
+    color: white;
+    font-size: 1.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pl-mini-modal__name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--pl-dark);
+    display: flex;
+    align-items: center;
+}
+
+.pl-mini-modal__rows {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid var(--pl-gray-200);
+    border-radius: var(--pl-radius);
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+
+.pl-mini-modal__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    border-bottom: 1px solid var(--pl-gray-100);
+}
+
+.pl-mini-modal__row:last-child {
+    border-bottom: none;
+}
+
+.pl-mini-modal__row span:first-child {
+    color: var(--pl-gray-500);
+}
+
+.pl-mini-modal__row span:last-child {
+    font-weight: 500;
+    color: var(--pl-dark);
+}
+
+.pl-mini-modal__link {
+    font-weight: 500;
+    color: var(--pl-green, var(--green));
+    text-decoration: none;
+    font-size: 0.875rem;
+}
+
+.pl-mini-modal__link:hover {
+    text-decoration: underline;
+}

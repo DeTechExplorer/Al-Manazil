@@ -274,7 +274,7 @@ export default function TenantSettings() {
                             <p>Manage your profile and security settings</p>
                         </div>
                     </div>
-                    <button className="ts-back-btn" onClick={() => navigate('/tenant/search')}>
+                    <button className="ts-back-btn" onClick={() => navigate('/tenant/browse')}>
                         <ArrowLeft size={18} />
                         Back to Search
                     </button>

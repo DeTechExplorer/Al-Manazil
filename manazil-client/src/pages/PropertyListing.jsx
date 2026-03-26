@@ -17,7 +17,8 @@ const PropertyListings = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAuthenticated } = useAuth();
-
+    const [plLandlordProfile, setPlLandlordProfile] = useState(null);
+    const [plLandlordLoading, setPlLandlordLoading] = useState(false);
     const [plSearchQuery, setPlSearchQuery] = useState('');
     const [plShowFilters, setPlShowFilters] = useState(false);
     const [plViewMode, setPlViewMode] = useState('grid');
@@ -29,6 +30,7 @@ const PropertyListings = () => {
     const [plShowViewingModal, setPlShowViewingModal] = useState(false);
     const [plAllProperties, setPlAllProperties] = useState([]);
     const [isPageLoading, setIsPageLoading] = useState(true);
+    const [plShowLandlordModal, setPlShowLandlordModal] = useState(false);
     const [plViewingForm, setPlViewingForm] = useState({
         preferredDate: '',
         preferredTime: '',
@@ -76,7 +78,6 @@ const PropertyListings = () => {
                         avatar: '',
                         rating: 4.8,
                         reviewCount: 0,
-                        responseRate: 95,
                         responseTime: 'Within 24 hours',
                         memberSince: new Date(p.created_at).getFullYear().toString(),
                         verified: p.is_verified || false,
@@ -119,7 +120,7 @@ const PropertyListings = () => {
         const searchParams = new URLSearchParams(location.search);
         const propertyId = searchParams.get('property');
         if (propertyId) {
-            const property = plAllProperties.find(p => p.id === parseInt(propertyId));
+            const property = plAllProperties.find(p => String(p.id) === String(propertyId));
             if (property) {
                 setPlSelectedProperty(property);
                 setPlCurrentImageIndex(0);
@@ -518,12 +519,24 @@ const PropertyListings = () => {
                                         </div>
                                     </div>
                                     <div className="pl-modal__landlord-stats">
-                                        <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Response Rate</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.responseRate}%</span></div>
                                         <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Response Time</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.responseTime}</span></div>
                                         <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Member Since</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.memberSince}</span></div>
-                                        <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Properties</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.propertiesListed} listings</span></div>
+
                                     </div>
-                                    <button className="pl-modal__profile-btn" onClick={() => navigate(`/landlord/profile/${plSelectedProperty.landlord.id}`)}><User size={16} /> View Landlord Profile</button>
+                                    <button className="pl-modal__profile-btn" onClick={async () => {
+                                        setPlShowLandlordModal(true);
+                                        setPlLandlordLoading(true);
+                                        try {
+                                            const res = await api.get(`/landlords/${plSelectedProperty.landlord.id}/public-profile`);
+                                            if (res.data.success) setPlLandlordProfile(res.data.profile);
+                                        } catch (err) {
+                                            console.error('fetchLandlordProfile error:', err);
+                                        } finally {
+                                            setPlLandlordLoading(false);
+                                        }
+                                    }}>
+                                        <User size={16} /> View Landlord Profile
+                                    </button>
                                 </div>
                                 <div className="pl-modal__actions">
                                     <button className="pl-modal__apply-btn" onClick={plHandleApplyViewing}>
@@ -597,15 +610,6 @@ const PropertyListings = () => {
                                         </select>
                                     </div>
 
-                                    <div className="pl-viewing-modal__field">
-                                        <label>Message to Landlord (Optional)</label>
-                                        <textarea
-                                            placeholder="Introduce yourself or ask any questions about the property..."
-                                            value={plViewingForm.message}
-                                            onChange={(e) => setPlViewingForm({...plViewingForm, message: e.target.value})}
-                                            rows={3}
-                                        />
-                                    </div>
                                 </div>
 
                                 <div className="pl-viewing-modal__actions">
@@ -623,6 +627,63 @@ const PropertyListings = () => {
                                 </div>
                             </>
                         )}
+                    </div>
+                </div>
+            )}
+
+
+            {plShowLandlordModal && (
+                <div className="pl-mini-overlay" onClick={() => { setPlShowLandlordModal(false); setPlLandlordProfile(null); }}>
+                    <div className="pl-mini-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="pl-mini-modal__header">
+                            <h3>Landlord Profile</h3>
+                            <button onClick={() => { setPlShowLandlordModal(false); setPlLandlordProfile(null); }}><X size={20} /></button>
+                        </div>
+                        <div className="pl-mini-modal__body">
+                            {plLandlordLoading ? (
+                                <p style={{padding: '2rem', color: 'var(--pl-gray-500)'}}>Loading...</p>
+                            ) : plLandlordProfile ? (
+                                <>
+                                    <div className="pl-mini-modal__avatar">
+                                        {(plLandlordProfile.name || 'L')[0].toUpperCase()}
+                                    </div>
+                                    <div className="pl-mini-modal__name">
+                                        {plLandlordProfile.name}
+                                        {plLandlordProfile.verification_status === 'verified' && (
+                                            <BadgeCheck size={18} style={{color: 'var(--pl-green)', marginLeft: '0.375rem'}} />
+                                        )}
+                                    </div>
+                                    <div className="pl-mini-modal__rows">
+                                        <div className="pl-mini-modal__row">
+                                            <span>Phone</span>
+                                            {plLandlordProfile.phone ? (
+                                                <a href={`tel:${plLandlordProfile.phone}`} className="pl-mini-modal__link">
+                                                    {plLandlordProfile.phone}
+                                                </a>
+                                            ) : <span>N/A</span>}
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Member Since</span>
+                                            <span>{plLandlordProfile.member_since}</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Experience</span>
+                                            <span>{plLandlordProfile.experience_years || 'N/A'} years</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Properties</span>
+                                            <span>{plLandlordProfile.properties_count} listings</span>
+                                        </div>
+                                        <div className="pl-mini-modal__row">
+                                            <span>Verified</span>
+                                            <span>{plLandlordProfile.verification_status === 'verified' ? '✓ Verified' : 'Unverified'}</span>
+                                        </div>
+                                    </div>
+                                </>
+                            ) : (
+                                <p style={{padding: '2rem', color: 'var(--pl-gray-500)'}}>Profile not available</p>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}

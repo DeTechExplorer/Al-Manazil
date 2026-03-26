@@ -158,7 +158,6 @@ export default function TenantSearch() {
             <div className="header-right">
               {isAuthenticated ? (
                   <button className="notification-btn">
-                    <Bell size={20} />
                   </button>
               ) : (
                 <div className="header-auth">

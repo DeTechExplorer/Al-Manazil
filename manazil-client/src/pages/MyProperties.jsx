@@ -171,7 +171,6 @@ export default function MyProperties() {
         total: properties.length,
         occupied: properties.filter(p => p.status === 'occupied').length,
         vacant: properties.filter(p => p.status === 'vacant').length,
-        totalViews: properties.reduce((acc, p) => acc + (p.views || 0), 0)
     };
 
     const hasProperties = properties.length > 0;
@@ -337,7 +336,6 @@ export default function MyProperties() {
                                     <span className="col-details">Details</span>
                                     <span className="col-rent">Rent</span>
                                     <span className="col-status">Status</span>
-                                    <span className="col-views">Views</span>
                                     <span className="col-actions">Actions</span>
                                 </div>
 
@@ -395,10 +393,7 @@ export default function MyProperties() {
                         </span>
                                             </div>
 
-                                            <div className="col-views">
-                                                <Eye size={14} />
-                                                <span>{property.views || 0}</span>
-                                            </div>
+
 
                                             <div className="col-actions">
                                                 <button

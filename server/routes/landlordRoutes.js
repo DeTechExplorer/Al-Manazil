@@ -8,7 +8,7 @@ import {
     updateViewingStatus,unlockApplication, getApplications, getLeases, createLease, updateApplicationStatus,
     getPayments, markPaymentPaid, sendPaymentReminder,
     getLandlordComplaints, addLandlordComplaintMessage, updateComplaintStatus,
-    updateLandlordProfile, changeLandlordPassword, deleteLandlordAccount
+    updateLandlordProfile, changeLandlordPassword, deleteLandlordAccount, getLandlordPublicProfile
 } from "../controllers/landlordController.js";
 import { protect, requireLandlord } from "../middleware/authMiddleware.js";
 
@@ -44,4 +44,5 @@ router.put('/profile', protect, requireLandlord, updateLandlordProfile);
 router.put('/change-password', protect, requireLandlord, changeLandlordPassword);
 router.delete('/account', protect, requireLandlord, deleteLandlordAccount);
 
+router.get('/:id/public-profile', getLandlordPublicProfile);
 export default router;
