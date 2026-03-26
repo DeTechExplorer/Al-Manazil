@@ -14,7 +14,7 @@ import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 const TenantPayments = () => {
     const navigate = useNavigate();
-    const [tpActiveTab, setTpActiveTab] = useState('payments');
+    const [, setTpActiveTab] = useState('payments');
     const { user, isAuthenticated, isLoading: authLoading } = useAuth();
     const [tpSidebarOpen, setTpSidebarOpen] = useState(false);
     const [tpLeaseData, setTpLeaseData] = useState(null);
@@ -74,16 +74,6 @@ const TenantPayments = () => {
         };
         fetchPayments();
     }, [isAuthenticated, authLoading]);
-
-    const tpNavItems = [
-        { id: 'search', icon: Search, label: 'Search', path: '/tenant/browse' },
-        { id: 'properties', icon: Building2, label: 'Property Listings', path: '/tenant/properties' },
-        { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved' },
-        { id: 'applications', icon: FileText, label: 'Applications', path: '/tenant/applications' },
-        { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments' },
-        { id: 'complaints', icon: AlertTriangle, label: 'Report Issue', path: '/tenant/complaints' }
-    ];
 
     const tpFormatPrice = (price) => {
         if (!price && price !== 0) return '0';

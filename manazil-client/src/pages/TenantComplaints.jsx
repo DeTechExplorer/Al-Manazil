@@ -33,18 +33,6 @@ const TenantComplaints = () => {
         images: []
     });
 
-
-    const tcNavItems = [
-        { id: 'search', icon: Search, label: 'Search', path: '/tenant/search' },
-        { id: 'properties', icon: Building2, label: 'Property Listings', path: '/tenant/properties' },
-        { id: 'saved', icon: Heart, label: 'Saved', path: '/tenant/saved' },
-        { id: 'applications', icon: FileText, label: 'Applications', path: '/tenant/applications' },
-        { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments' },
-        { id: 'complaints', icon: MessageSquare, label: 'Report Issue', path: '/tenant/complaints' }
-    ];
-
-
     const tcCategories = [
         { id: 'HVAC', label: 'HVAC / Air Conditioning' },
         { id: 'Plumbing', label: 'Plumbing' },

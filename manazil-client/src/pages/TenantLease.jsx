@@ -25,19 +25,6 @@ const TenantLease = () => {
     const [tlActiveLeases, setTlActiveLeases] = useState([]);
 
 
-
-    const tlNavItems = [
-        { id: 'search', icon: Search, label: 'Search', path: '/tenant/search' },
-        { id: 'properties', icon: Home, label: 'Property Listings', path: '/tenant/properties' },
-        { id: 'saved', icon: Heart, label: 'Saved Properties', path: '/tenant/saved' },
-        { id: 'applications', icon: FileText, label: 'Applications', path: '/tenant/applications' },
-        { id: 'lease', icon: FileSignature, label: 'My Lease', path: '/tenant/lease' },
-        { id: 'payments', icon: CreditCard, label: 'Payments', path: '/tenant/payments' },
-        { id: 'settings', icon: Settings, label: 'Settings', path: '/tenant/settings' },
-        { id: 'help', icon: HelpCircle, label: 'Help Center', path: '/tenant/help' }
-    ];
-
-
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {

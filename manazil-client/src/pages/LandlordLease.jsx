@@ -855,9 +855,6 @@ const LandlordLeases = () => {
                         <div className="ll-modal__footer">
                             {llSelectedLease.status === 'draft' && (
                                 <>
-                                    <button className="ll-modal__btn ll-modal__btn--secondary">
-                                        <Edit size={18} /> Edit Lease
-                                    </button>
                                     <button
                                         className="ll-modal__btn ll-modal__btn--create"
                                         onClick={() => llHandleLandlordSign(llSelectedLease.id)}
@@ -869,12 +866,7 @@ const LandlordLeases = () => {
 
                             {llSelectedLease.status === 'pending' && (
                                 <>
-                                    <button className="ll-modal__btn ll-modal__btn--secondary">
-                                        <Send size={18} /> Resend to Tenant
-                                    </button>
-                                    <button className="ll-modal__btn ll-modal__btn--secondary">
-                                        <Edit size={18} /> Edit Lease
-                                    </button>
+
                                 </>
                             )}
 

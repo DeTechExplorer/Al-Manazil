@@ -360,7 +360,7 @@ export default function TenantRegister() {
                             <div className="reg-otp-icon">
                                 <Mail size={32} />
                             </div>
-                            <p className="reg-otp-hint">Enter the 6-digit code sent to your email</p>
+                            <p className="reg-otp-hint">Enter the 6-digit code sent to your registered</p>
 
                             <div className="reg-otp-inputs">
                                 {otp.map((digit, index) => (

@@ -123,6 +123,14 @@ CREATE TABLE properties (
                             yearly_rate DECIMAL(10,2),
                             minimum_stay_days INTEGER DEFAULT 1,
                             maximum_stay_days INTEGER,
+                            property_type VARCHAR(50) DEFAULT 'apartment',
+                            furnishing_status VARCHAR(20) DEFAULT 'unfurnished',
+                            available_from DATE DEFAULT CURRENT_DATE,
+                            featured BOOLEAN DEFAULT false,
+                            is_verified BOOLEAN DEFAULT false,
+                            view_count INTEGER DEFAULT 0,
+                            payment_terms INTEGER[],
+
 
                             property_status VARCHAR(20) DEFAULT 'available' CHECK (property_status IN
                                                                                    ('available', 'occupied', 'maintenance')),
@@ -148,7 +156,7 @@ CREATE TABLE property_amenities (
 
 
 
--- Viewing appointments
+-- Viewing appointmentsa
 CREATE TABLE viewings (
                           viewing_id SERIAL PRIMARY KEY,
                           tenant_user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
@@ -315,9 +323,9 @@ CREATE TABLE user_settings (
                                settings_id SERIAL PRIMARY KEY,
                                user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
                                language VARCHAR(5) DEFAULT 'en' CHECK (language IN ('en', 'ar')),
-    email_notifications BOOLEAN DEFAULT true,
-    sms_notifications BOOLEAN DEFAULT true,
-    push_notifications BOOLEAN DEFAULT true,
-    maintenance_chat_notifications BOOLEAN DEFAULT true,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                               email_notifications BOOLEAN DEFAULT true,
+                               sms_notifications BOOLEAN DEFAULT true,
+                               push_notifications BOOLEAN DEFAULT true,
+                               maintenance_chat_notifications BOOLEAN DEFAULT true,
+                               updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

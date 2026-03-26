@@ -14,7 +14,7 @@ import TenantSidebar from '../pages/TenantSidebar.jsx';
 
 export default function TenantSettings() {
     const navigate = useNavigate();
-    const { user, logout, isAuthenticated, isLoading } = useAuth();
+    const { logout, isAuthenticated,  } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
