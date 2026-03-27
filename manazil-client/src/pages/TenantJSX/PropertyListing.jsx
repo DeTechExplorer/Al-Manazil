@@ -425,7 +425,7 @@ const PropertyListings = () => {
                                         <div className="pl-card__landlord">
                                             <img src={property.landlord.avatar} alt={property.landlord.name} />
                                             <span>{property.landlord.name}</span>
-                                            <div className="pl-card__rating"><Star size={12} fill="currentColor" /> {property.landlord.rating}</div>
+
                                         </div>
                                         <button className="pl-card__view-btn">View Details</button>
                                     </div>
@@ -481,7 +481,6 @@ const PropertyListings = () => {
                                             <span className="pl-modal__price-amount">AED {plFormatPrice(plSelectedProperty.price)}</span>
                                             <span className="pl-modal__price-period">/year</span>
                                         </div>
-                                        <span className="pl-modal__payment-terms">{plSelectedProperty.paymentTerms}</span>
                                     </div>
                                     <div className="pl-modal__specs">
                                         <div className="pl-modal__spec"><Bed size={20} /><div><span className="pl-modal__spec-value">{plSelectedProperty.bedrooms === 0 ? 'Studio' : plSelectedProperty.bedrooms}</span><span className="pl-modal__spec-label">Bedrooms</span></div></div>
@@ -515,7 +514,6 @@ const PropertyListings = () => {
                                         <img src={plSelectedProperty.landlord.avatar} alt={plSelectedProperty.landlord.name} />
                                         <div className="pl-modal__landlord-info">
                                             <span className="pl-modal__landlord-name">{plSelectedProperty.landlord.name}{plSelectedProperty.landlord.verified && <BadgeCheck size={16} />}</span>
-                                            <span className="pl-modal__landlord-rating"><Star size={14} fill="currentColor" />{plSelectedProperty.landlord.rating}<span>({plSelectedProperty.landlord.reviewCount} reviews)</span></span>
                                         </div>
                                     </div>
                                     <div className="pl-modal__landlord-stats">

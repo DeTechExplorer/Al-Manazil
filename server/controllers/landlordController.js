@@ -10,19 +10,23 @@ export const registerLandlord = async (req, res) => {
         return res.status(400).json({ message: "Missing required fields" });
     }
 
+    const client = await pool.connect();
     try {
-        const existing = await pool.query(
+        await client.query('BEGIN');
+
+        const existing = await client.query(
             "SELECT user_id FROM users WHERE email = $1",
             [email]
         );
 
         if (existing.rowCount > 0) {
+            await client.query('ROLLBACK');
             return res.status(400).json({ message: "Email already in use" });
         }
 
         const passwordHash = await bcrypt.hash(password, 10);
 
-        const userResult = await pool.query(
+        const userResult = await client.query(
             `INSERT INTO users (email, password_hash, role)
        VALUES ($1, $2, 'landlord')
        RETURNING user_id, email, role, created_at`,
@@ -31,12 +35,14 @@ export const registerLandlord = async (req, res) => {
 
         const user = userResult.rows[0];
 
-        const privateProfileResult = await pool.query(
+        const privateProfileResult = await client.query(
             `INSERT INTO landlord_profiles (user_id, full_name, phone, emirates_id)
        VALUES ($1, $2, $3, $4)
        RETURNING profile_id, full_name, phone, emirates_id`,
             [user.user_id, full_name, phone, emirates_id]
         );
+
+        await client.query('COMMIT');
 
         const token = generateToken(user.user_id, user.role);
 
@@ -46,14 +52,25 @@ export const registerLandlord = async (req, res) => {
             user: {
                 user_id: user.user_id,
                 email: user.email,
-                role: user.role,
-            },
-            privateProfile: privateProfileResult.rows[0],
-            publicProfile: null,
+                role: user.role,  },
+                privateProfile: privateProfileResult.rows[0],
+                publicProfile: null,
         });
+
     } catch (err) {
+            await client.query('ROLLBACK');
         console.error("registerLandlord error:", err);
+            if (err.code === '23505') {
+                if (err.constraint === 'landlord_profiles_emirates_id_key') {
+                    return res.status(400).json({ message: "Emirates ID already registered" });
+                }
+            if (err.constraint === 'users_email_key') {
+                return res.status(400).json({ message: "Email already in use" });
+            }
+        }
         return res.status(500).json({ message: "Server error" });
+    } finally {
+        client.release();
     }
 };
 

@@ -56,15 +56,6 @@ export default function LandingPage() {
                         </div>
                     </div>
 
-
-                    <div className="desktop-nav">
-                        <a href="#features">Features</a>
-                        <a href="#how-it-works">How It Works</a>
-                        <a href="#about">About Us</a>
-                        <a href="#contact">Contact</a>
-                    </div>
-
-
                     <div className="desktop-cta">
 
                     </div>
@@ -225,8 +216,8 @@ export default function LandingPage() {
                         Join thousands of happy tenants who found their dream homes through Manazil
                     </p>
                     <div className="cta-buttons">
-                        <button className="btn-cta btn-primary">Start Searching Now</button>
-                        <button className="btn-cta btn-primary">List Your Property</button>
+                        <button className="btn-cta btn-primary" onClick={() => navigate('/tenant/browse')}>Start Searching Now</button>
+                        <button className="btn-cta btn-primary" onClick={() => navigate('/landlord/login')}>List Your Property</button>
                     </div>
                 </div>
             </section>
@@ -253,23 +244,16 @@ export default function LandingPage() {
 
 
                         <div className="footer-links">
-                            <h4 className="footer-title">Quick Links</h4>
-                            <ul className="footer-list">
-                                <li><a href="#">Search Properties</a></li>
-                                <li><a href="#">For Landlords</a></li>
-                                <li><a href="#">About Us</a></li>
-                                <li><a href="#">Contact</a></li>
-                            </ul>
-                        </div>
-
-
-                        <div className="footer-links">
                             <h4 className="footer-title">Emirates</h4>
                             <ul className="footer-list">
-                                <li><a href="#">Dubai</a></li>
-                                <li><a href="#">Abu Dhabi</a></li>
-                                <li><a href="#">Sharjah</a></li>
-                                <li><a href="#">All Emirates</a></li>
+                                <li><span>Dubai</span></li>
+                                <li><span>Abu Dhabi</span></li>
+                                <li><span>Sharjah</span></li>
+                                <li><span>Ajman</span></li>
+                                <li><span>Ras Al Khaimah</span></li>
+                                <li><span>Fujairah</span></li>
+                                <li><span>Umm Al Quwain</span></li>
+
                             </ul>
                         </div>
 
