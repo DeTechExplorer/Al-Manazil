@@ -6,10 +6,10 @@ import {
     Settings, FileText, CreditCard, HelpCircle, MessageCircle,
     Sparkles, BadgeCheck, HeartOff, ArrowRight, Filter, Loader2
 } from 'lucide-react';
-import '../css/SavedProperties.css';
-import api from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/SavedProperties.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import TenantSidebar from './TenantSidebar.jsx';
 
 const SavedProperties = () => {
     const navigate = useNavigate();

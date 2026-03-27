@@ -5,8 +5,8 @@ import {
     User, Phone, Calendar, CreditCard, Briefcase, Building,
     MapPin, Users, Check, ChevronRight, RefreshCw
 } from 'lucide-react';
-import '../css/TenantRegistration.css';
-import api from '../api/axiosClient';
+import '../../css/TenantCSS/TenantRegistration.css';
+import api from '../../api/axiosClient.js';
 
 export default function TenantRegister() {
     const navigate = useNavigate();

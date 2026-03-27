@@ -7,10 +7,10 @@ import {
     Building2, MapPin, AlertCircle, FileSignature,
     Camera, Upload, Trash2, Eye, CheckCheck, AlertTriangle
 } from 'lucide-react';
-import "../css/TenantComplaints.css";
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import "../../css/TenantCSS/TenantComplaints.css";
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import TenantSidebar from './TenantSidebar.jsx';
 
 const TenantComplaints = () => {
     const navigate = useNavigate();

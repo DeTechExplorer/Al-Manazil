@@ -7,10 +7,10 @@ import {
     X, Download, Eye, Building2, Wallet, Shield, Phone, Mail,
     CalendarDays, FileSignature, AlertTriangle, ChevronRight
 } from 'lucide-react';
-import '../css/TenantLease.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/TenantLease.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import TenantSidebar from './TenantSidebar.jsx';
 
 const TenantLease = () => {
     const navigate = useNavigate();

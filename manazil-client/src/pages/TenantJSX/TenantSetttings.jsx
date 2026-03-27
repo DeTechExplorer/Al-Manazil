@@ -7,10 +7,10 @@ import {
     Lock, Bell, FileText, CreditCard, MessageSquare, Search,
     Building2, FileSignature, Home
 } from 'lucide-react';
-import '../css/TenantSettings.css';
-import api from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/TenantSettings.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import TenantSidebar from './TenantSidebar.jsx';
 
 export default function TenantSettings() {
     const navigate = useNavigate();

@@ -8,10 +8,10 @@ import {
     Grid3X3, List, ArrowUpDown, Sparkles, Waves, Building,
     Menu,
 } from 'lucide-react';
-import '../css/PropertyListing.css';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
-import { useAuth } from '../context/AuthContext';
-import api from "../api/axiosClient.js";
+import '../../css/TenantCSS/PropertyListing.css';
+import TenantSidebar from './TenantSidebar.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import api from "../../api/axiosClient.js";
 
 const PropertyListings = () => {
     const location = useLocation();

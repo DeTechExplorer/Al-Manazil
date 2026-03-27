@@ -5,15 +5,16 @@ import {
   ChevronDown,  Bell, Home,
  Building, Sliders, ChevronRight
 } from 'lucide-react';
-import '../css/TenantBrowsing.css';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/axiosClient';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/TenantBrowsing.css';
+import { useAuth } from '../../context/AuthContext.jsx';
+import api from '../../api/axiosClient.js';
+import TenantSidebar from './TenantSidebar.jsx';
 
 export default function TenantSearch() {
   const navigate = useNavigate();
   const [showFilters, setShowFilters] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sortBy, setSortBy] = useState('newest');
   const { user, isAuthenticated, logout } = useAuth();
 
 
@@ -124,9 +125,19 @@ export default function TenantSearch() {
       if (beds === 4 && property.bedrooms < 4) return false;
       if (beds !== 4 && property.bedrooms !== beds) return false;
     }
+    if (filters.bathrooms !== 'all') {
+      if (property.bathrooms < parseInt(filters.bathrooms)) return false;
+    }
     if (filters.minPrice && property.price < parseInt(filters.minPrice)) return false;
     if (filters.maxPrice && property.price > parseInt(filters.maxPrice)) return false;
+    if (filters.minArea && property.area < parseInt(filters.minArea)) return false;
+    if (filters.maxArea && property.area > parseInt(filters.maxArea)) return false;
     return true;
+  }).sort((a, b) => {
+    if (sortBy === 'price_asc') return a.price - b.price;
+    if (sortBy === 'price_desc') return b.price - a.price;
+    if (sortBy === 'size') return (b.area || 0) - (a.area || 0);
+    return 0;
   });
 
 
@@ -361,12 +372,14 @@ export default function TenantSearch() {
               <div className="results-sort">
                 <label>Sort by:</label>
                 <div className="custom-select">
-                  <select>
-                    <option>Newest First</option>
-                    <option>Price: Low to High</option>
-                    <option>Price: High to Low</option>
-                    <option>Size: Largest</option>
+
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                    <option value="newest">Newest First</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="size">Size: Largest</option>
                   </select>
+
                   <ChevronDown size={16} />
                 </div>
               </div>

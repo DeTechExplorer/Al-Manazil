@@ -7,10 +7,10 @@ import {
     Wallet, CircleDollarSign, Receipt, Phone, Mail,
     ChevronRight
 } from 'lucide-react';
-import '../css/TenantPayment.css';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/axiosClient.js';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/TenantPayment.css';
+import { useAuth } from '../../context/AuthContext.jsx';
+import api from '../../api/axiosClient.js';
+import TenantSidebar from './TenantSidebar.jsx';
 
 const TenantPayments = () => {
     const navigate = useNavigate();

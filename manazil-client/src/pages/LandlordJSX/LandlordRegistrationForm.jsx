@@ -4,9 +4,9 @@ import {
     User, Mail, Phone, CreditCard, Lock, Eye, EyeOff,
     CheckCircle, XCircle, Home, Loader
 } from 'lucide-react';
-import '../css/LandlordRegistrationForm.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
+import '../../css/Landlord/LandlordRegistrationForm.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 export default function LandlordSignUp() {
     const navigate = useNavigate();

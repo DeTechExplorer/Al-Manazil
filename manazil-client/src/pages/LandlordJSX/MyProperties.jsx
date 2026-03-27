@@ -6,11 +6,11 @@ import {
     MapPin, Bed, Bath, Square, Eye, Edit, Trash2,
     ChevronDown, Image, AlertCircle, Building
 } from 'lucide-react';
-import AddPropertyModal from '../components/AddPropertyModal';
-import '../css/MyProperties.css';
-import api from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+import AddPropertyModal from '../../components/AddPropertyModal.jsx';
+import '../../css/Landlord/MyProperties.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
 
 
 

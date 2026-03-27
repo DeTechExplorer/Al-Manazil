@@ -4,8 +4,8 @@ import {
     Home, Users, MessageSquare, CreditCard, Star,
     BarChart3, User, Settings, LogOut, Calendar, FileSignature
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import '../css/LandLordDashboard.css';
+import { useAuth } from '../../context/AuthContext.jsx';
+import '../../css/Landlord/LandLordDashboard.css';
 
 export default function LandlordSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();

@@ -6,10 +6,10 @@ import {
     Eye, Clock, CheckCircle, XCircle, MapPin, Bed, Bath, Square,
     Filter, ChevronDown, X, MessageCircle, Phone, Mail, Building2
 } from 'lucide-react';
-import '../css/LandlordViewingsRequest.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+import '../../css/Landlord/LandlordViewingsRequest.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
 
 const LandlordViewingRequests = () => {
     const navigate = useNavigate();

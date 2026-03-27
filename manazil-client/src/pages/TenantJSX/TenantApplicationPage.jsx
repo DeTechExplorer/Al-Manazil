@@ -7,10 +7,10 @@ import {
     ChevronRight, X, Upload, Briefcase, DollarSign,
     Send, Unlock, ChevronDown
 } from 'lucide-react';
-import '../css/TenantApplicationPage.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import TenantSidebar from '../pages/TenantSidebar.jsx';
+import '../../css/TenantCSS/TenantApplicationPage.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import TenantSidebar from './TenantSidebar.jsx';
 
 
 const TenantApplications = () => {
@@ -647,7 +647,7 @@ return (
                                                 {taSelectedApplication.landlord.verified && <CheckCircle size={12} />}
                                             </span>
                                         </div>
-                                   
+
                                     </div>
                                 </div>
                             )}

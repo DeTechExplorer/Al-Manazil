@@ -4,11 +4,11 @@ import {
     Send, Search, MessageSquare, Building, User,
     CheckCheck, Check, Menu
 } from 'lucide-react';
-import '../css/Messages.css';
+import '../css/Landlord/Messages.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
-import TenantSidebar from './TenantSidebar.jsx';
-import LandlordSidebar from './LandlordSidebar.jsx';
+import TenantSidebar from './TenantJSX/TenantSidebar.jsx';
+import LandlordSidebar from './LandlordJSX/LandlordSidebar.jsx';
 
 export default function Messages() {
     const navigate = useNavigate();

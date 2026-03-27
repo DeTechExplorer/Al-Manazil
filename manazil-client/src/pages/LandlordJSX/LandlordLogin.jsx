@@ -1,63 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle} from 'lucide-react';
-import '../css/TenantLogin.css';
-import { tenantLogin } from '../api/authApi';
-import { useAuth } from '../context/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
+import '../../css/TenantCSS/TenantLogin.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 
-
-export default function TenantLogin() {
+export default function LandlordLogin() {
     const navigate = useNavigate();
-    const location = useLocation();
-    const { login, isAuthenticated } = useAuth();
-    const [formData, setFormData] = useState({
-        email: '',
-        password: ''
-    });
+    const { login, isAuthenticated, user } = useAuth();
+    const [formData, setFormData] = useState({ email: '', password: '' });
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [loginError, setLoginError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
-
 
     useEffect(() => {
-        if (location.state?.message) {
-            setSuccessMessage(location.state.message);
-            window.history.replaceState({}, document.title);
+        if (isAuthenticated && user?.role === 'landlord') {
+            navigate('/landlord/dashboard');
         }
-    }, [location.state]);
-
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate('/tenant/browse');
-        }
-    }, [isAuthenticated, navigate]);
+    }, [isAuthenticated, user, navigate]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
+        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
         setLoginError('');
-        setSuccessMessage('');
     };
 
     const validateForm = () => {
         const newErrors = {};
-
-        if (!formData.email.trim()) {
-            newErrors.email = 'Email is required';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            newErrors.email = 'Please enter a valid email';
-        }
-
-        if (!formData.password) {
-            newErrors.password = 'Password is required';
-        }
-
+        if (!formData.email.trim()) newErrors.email = 'Email is required';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Please enter a valid email';
+        if (!formData.password) newErrors.password = 'Password is required';
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -65,28 +39,24 @@ export default function TenantLogin() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!validateForm()) return;
-
         setIsLoading(true);
         setLoginError('');
-        setSuccessMessage('');
-
         try {
-            const response = await tenantLogin({
+            const response = await api.post('/landlords/login', {
                 email: formData.email,
                 password: formData.password
             });
-
             if (response.data.token) {
                 login(response.data.token, {
                     ...response.data.user,
-                    ...response.data.profile
+                    full_name: response.data.privateProfile?.full_name || '',
+                    phone: response.data.privateProfile?.phone || '',
+                    role: 'landlord'
                 });
-
-                navigate('/tenant/browse');
+                navigate('/landlord/dashboard');
             }
         } catch (error) {
-            const errorMessage = error.response?.data?.message || 'Invalid email or password. Please try again.';
-            setLoginError(errorMessage);
+            setLoginError(error.response?.data?.message || 'Invalid email or password.');
         } finally {
             setIsLoading(false);
         }
@@ -95,60 +65,46 @@ export default function TenantLogin() {
     return (
         <div className="login-page">
             <div className="login-container">
-
                 <div className="login-branding">
                     <Link to="/" className="login-logo">
-                        <div className="logo-icon">
-                            <span>م</span>
-                        </div>
+                        <div className="logo-icon"><span>م</span></div>
                         <div className="logo-text">
                             <span className="logo-title">Manazil</span>
                             <span className="logo-subtitle">منازل</span>
                         </div>
                     </Link>
-
                     <div className="login-branding-content">
-                        <h1>Welcome Back</h1>
-                        <p>Sign in to continue your home search journey and manage your applications.</p>
-
+                        <h1>Landlord Portal</h1>
+                        <p>Sign in to manage your properties, view applications, and track payments.</p>
                         <div className="login-features">
                             <div className="login-feature-item">
                                 <div className="login-feature-icon">🏠</div>
-                                <span>Browse verified properties</span>
+                                <span>Manage your listings</span>
                             </div>
                             <div className="login-feature-item">
                                 <div className="login-feature-icon">📋</div>
-                                <span>Track your applications</span>
+                                <span>Review tenant applications</span>
                             </div>
                             <div className="login-feature-item">
                                 <div className="login-feature-icon">💳</div>
-                                <span>Manage rent payments</span>
+                                <span>Track rent payments</span>
                             </div>
                         </div>
                     </div>
-
                     <div className="login-branding-footer">
-                        <p>Looking to list a property?</p>
-                        <Link to="/landlord/login" className="landlord-link">
-                            Sign in as Landlord <ArrowRight size={16} />
+                        <p>Looking for a property?</p>
+                        <Link to="/tenant/login" className="landlord-link">
+                            Sign in as Tenant <ArrowRight size={16} />
                         </Link>
                     </div>
                 </div>
 
-
                 <div className="login-form-section">
                     <div className="login-form-container">
                         <div className="login-form-header">
-                            <h2>Sign In</h2>
-                            <p>Enter your credentials to access your account</p>
+                            <h2>Landlord Sign In</h2>
+                            <p>Enter your credentials to access your portal</p>
                         </div>
-
-                        {successMessage && (
-                            <div className="login-success-banner">
-                                <CheckCircle size={18} />
-                                <span>{successMessage}</span>
-                            </div>
-                        )}
 
                         {loginError && (
                             <div className="login-error-banner">
@@ -178,9 +134,7 @@ export default function TenantLogin() {
                             <div className="login-form-group">
                                 <div className="login-label-row">
                                     <label htmlFor="password">Password</label>
-                                    <Link to="/forgot-password" className="login-forgot-link">
-                                        Forgot Password?
-                                    </Link>
+                                    <Link to="/forgot-password" className="login-forgot-link">Forgot Password?</Link>
                                 </div>
                                 <div className={`login-input-wrapper ${errors.password ? 'error' : ''}`}>
                                     <Lock size={18} />
@@ -193,49 +147,25 @@ export default function TenantLogin() {
                                         placeholder="Enter your password"
                                         autoComplete="current-password"
                                     />
-                                    <button
-                                        type="button"
-                                        className="login-toggle-password"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                    >
+                                    <button type="button" className="login-toggle-password" onClick={() => setShowPassword(!showPassword)}>
                                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
                                 </div>
                                 {errors.password && <span className="login-error-text">{errors.password}</span>}
                             </div>
 
-                            <div className="login-form-group login-checkbox-group">
-                                <label className="login-checkbox-label">
-                                    <input type="checkbox" name="remember" />
-                                    Remember me for 30 days
-                                </label>
-                            </div>
-
-                            <button
-                                type="submit"
-                                className="login-btn-submit"
-                                disabled={isLoading}
-                            >
+                            <button type="submit" className="login-btn-submit" disabled={isLoading}>
                                 {isLoading ? (
-                                    <>
-                                        <span className="login-spinner"></span>
-                                        Signing in...
-                                    </>
+                                    <><span className="login-spinner"></span>Signing in...</>
                                 ) : (
-                                    <>
-                                        Sign In
-                                        <ArrowRight size={18} />
-                                    </>
+                                    <>Sign In <ArrowRight size={18} /></>
                                 )}
                             </button>
                         </form>
 
                         <div className="login-form-footer">
-                            <p>
-                                Don't have an account?{' '}
-                                <Link to="/tenant/register" className="login-signup-link">
-                                    Create Account
-                                </Link>
+                            <p>Don't have an account?{' '}
+                                <Link to="/landlord/register" className="login-signup-link">Create Account</Link>
                             </p>
                         </div>
                     </div>

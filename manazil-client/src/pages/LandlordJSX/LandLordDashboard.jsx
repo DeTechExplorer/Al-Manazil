@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import '../css/LandLordDashboard.css';
-import AddPropertyModal from '../components/AddPropertyModal';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
-import api from '../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import '../../css/Landlord/LandLordDashboard.css';
+import AddPropertyModal from '../../components/AddPropertyModal.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
+import api from '../../api/axiosClient.js';
 
 import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,

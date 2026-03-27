@@ -5,10 +5,10 @@ import {
     Save, X, Edit2, Eye, EyeOff, AlertCircle, CheckCircle, Trash2,
     ArrowLeft, Lock
 } from 'lucide-react';
-import api from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
-import '../css/TenantSettings.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
+import '../../css/TenantCSS/TenantSettings.css';
 
 export default function LandlordSettings() {
     const navigate = useNavigate();

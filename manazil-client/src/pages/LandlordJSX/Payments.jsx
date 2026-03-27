@@ -7,10 +7,10 @@ import {
   AlertCircle, Send, X, Building,
   CalendarClock, AlertTriangle
 } from 'lucide-react';
-import '../css/Payments.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+import '../../css/Landlord/Payments.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
 
 
 export default function Payments() {

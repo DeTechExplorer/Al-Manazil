@@ -4,8 +4,8 @@ import {
     Search, Heart, Building2, FileText, CreditCard,
     MessageSquare, Settings, User, LogOut, FileSignature,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import '../css/TenantSidebar.css';
+import { useAuth } from '../../context/AuthContext.jsx';
+import '../../css/TenantCSS/TenantSidebar.css';
 
 export default function TenantSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
@@ -52,7 +52,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                 onClick={() => handleNav('/tenant/browse')}
                             >
                                 <Search size={20} />
-                                <span>Search</span>
+                                <span>Featured Listings</span>
                             </button>
 
                             <button

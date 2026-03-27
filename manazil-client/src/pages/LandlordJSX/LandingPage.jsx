@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import landingimage from "../assets/images/landingpage.png";
+import landingimage from "../../assets/images/landingpage.png";
 import { useNavigate } from "react-router-dom";
 
 
@@ -9,7 +9,7 @@ import {
     Shield, Clock, Users, CheckCircle, ArrowRight, Menu, X,
     Phone, Mail, MapPin, Facebook, Twitter, Instagram, Linkedin
 } from 'lucide-react';
-import '../css/LandingPage.css';
+import '../../css/Landlord/LandingPage.css';
 
 export default function LandingPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);

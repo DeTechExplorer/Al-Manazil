@@ -7,10 +7,10 @@ import {
     Phone, Mail, Clock, CheckCircle,
     Camera, Send, CheckCheck
 } from 'lucide-react';
-import '../css/Complaints.css';
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+import '../../css/Landlord/Complaints.css';
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
 
 
 export default function Complaints() {

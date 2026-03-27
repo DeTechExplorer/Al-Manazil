@@ -8,10 +8,10 @@ import {
     Send, Edit, Plus, Building2, Wallet, Shield,
     CalendarDays, FileSignature, Printer, RefreshCw, AlertTriangle
 } from 'lucide-react';
-import "../css/LandlordLease.css";
-import api from '../api/axiosClient.js';
-import { useAuth } from '../context/AuthContext';
-import LandlordSidebar from '../pages/LandlordSidebar.jsx';
+import "../../css/Landlord/LandlordLease.css";
+import api from '../../api/axiosClient.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import LandlordSidebar from './LandlordSidebar.jsx';
 
 const LandlordLeases = () => {
     const navigate = useNavigate();
