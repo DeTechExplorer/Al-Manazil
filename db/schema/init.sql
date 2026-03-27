@@ -156,6 +156,8 @@ CREATE TABLE property_amenities (
 
 
 
+
+
 -- Viewing appointmentsa
 CREATE TABLE viewings (
                           viewing_id SERIAL PRIMARY KEY,
