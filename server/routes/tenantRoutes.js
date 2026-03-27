@@ -4,7 +4,7 @@ import {
     getSavedProperties, getSavedPropertyIds, saveProperty, unsaveProperty,
     getApplications, submitApplication, getApplicationById,
     getComplaints, createComplaint, addComplaintMessage, getUnlockedViewings,
-    getPayments, getLeases, signLease, changePassword, updateProfile
+    getPayments, getLeases, signLease, changePassword, updateProfile, deleteAccount
 } from "../controllers/tenantController.js";
 import { protect, requireTenant } from "../middleware/authMiddleware.js";
 
@@ -55,6 +55,7 @@ router.put("/lease/:leaseId/sign", protect, requireTenant, signLease);
 
 router.put('/change-password', protect, requireTenant, changePassword);
 router.put('/profile', protect, requireTenant, updateProfile);
+router.delete('/account', protect, requireTenant, deleteAccount);
 
 
 export default router;

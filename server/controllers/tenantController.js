@@ -333,7 +333,8 @@ export const getTenantMe = async (req, res) => {
             `SELECT l.*, p.title as property_title, p.location as property_location, p.emirate
              FROM leases l
              JOIN properties p ON l.property_id = p.property_id
-             WHERE l.tenant_user_id = $1 AND l.lease_status = 'active'
+             WHERE l.tenant_user_id = $1 AND l.lease_status IN ('active', 'pending')
+             ORDER BY l.created_at DESC
              LIMIT 1`,
             [user_id]
         );
@@ -359,6 +360,7 @@ export const getTenantMe = async (req, res) => {
                 ...userResult.rows[0],
                 full_name: profileResult.rows[0]?.full_name || null,
                 hasActiveLease,
+                hasPendingLease: leaseResult.rows[0]?.lease_status === 'pending',
                 profile_complete: profileResult.rows[0]?.profile_complete || false,
                 unreadNotifications: parseInt(notifResult.rows[0].count),
                 savedPropertiesCount: parseInt(savedResult.rows[0].count),
@@ -461,24 +463,26 @@ export const getUnlockedViewings = async (req, res) => {
     const { user_id } = req.user;
     try {
         const result = await pool.query(
-            `SELECT 
-                v.viewing_id, v.scheduled_date, v.landlord_user_id,
-                p.property_id, p.title as property_title, p.location as property_location,
-                p.bedrooms, p.bathrooms, p.area_sqft, p.yearly_rate, p.rental_types,
-                lp.full_name as landlord_name, lp.phone as landlord_phone,
-                (SELECT image_url FROM property_images 
-                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+            `SELECT
+                 v.viewing_id, v.scheduled_date, v.landlord_user_id,
+                 p.property_id, p.title as property_title, p.location as property_location,
+                 p.bedrooms, p.bathrooms, p.area_sqft, p.yearly_rate, p.rental_types,
+                 COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                 COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
+                 (SELECT image_url FROM property_images
+                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
              FROM viewings v
-             JOIN properties p ON v.property_id = p.property_id
-             JOIN landlord_profiles lp ON v.landlord_user_id = lp.user_id
+                 JOIN properties p ON v.property_id = p.property_id
+                 LEFT JOIN landlord_profiles lp ON v.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON v.landlord_user_id = lpp.user_id
              WHERE v.tenant_user_id = $1
                AND v.application_unlocked = true
                AND NOT EXISTS (
-                   SELECT 1 FROM applications a
-                   WHERE a.tenant_user_id = $1
-                   AND a.property_id = v.property_id
-                   AND a.status NOT IN ('rejected')
-               )`,
+                 SELECT 1 FROM applications a
+                 WHERE a.tenant_user_id = $1
+               AND a.property_id = v.property_id
+               AND a.status NOT IN ('rejected')
+                 )`,
             [user_id]
         );
         return res.json({ success: true, viewings: result.rows });
@@ -594,14 +598,16 @@ export const getComplaints = async (req, res) => {
                 mr.request_id, mr.category, mr.title, mr.description,
                 mr.status, mr.priority, mr.created_at, mr.updated_at,
                 p.property_id, p.title as property_title, p.location as property_location,
-                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
                 lu.email as landlord_email,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
              FROM maintenance_requests mr
              JOIN properties p ON mr.property_id = p.property_id
              JOIN users lu ON mr.landlord_user_id = lu.user_id
-             JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+                 LEFT JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON lu.user_id = lpp.user_id
              WHERE mr.tenant_user_id = $1
              ORDER BY mr.created_at DESC`,
             [user_id]
@@ -701,13 +707,14 @@ export const getPayments = async (req, res) => {
                 pay.created_at,
                 l.lease_id, l.start_date, l.end_date, l.rent_amount,
                 p.title as property_title, p.location as property_location, p.emirate,
-                lp.full_name as landlord_name,
+                COALESCE(lp.full_name, lpp.display_name) as landlord_name,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
              FROM payments pay
              JOIN leases l ON pay.lease_id = l.lease_id
              JOIN properties p ON l.property_id = p.property_id
-             JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON pay.landlord_user_id = lpp.user_id
              WHERE pay.tenant_user_id = $1
              AND l.lease_status = 'active' 
              ORDER BY pay.due_date DESC`,
@@ -737,14 +744,16 @@ export const getLeases = async (req, res) => {
                 l.created_at,
                 p.property_id, p.title as property_title, p.location as property_location,
                 p.emirate, p.bedrooms, p.bathrooms, p.area_sqft,
-                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
                 lu.email as landlord_email,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
              FROM leases l
              JOIN properties p ON l.property_id = p.property_id
              JOIN users lu ON l.landlord_user_id = lu.user_id
-             JOIN landlord_profiles lp ON lu.user_id = lp.user_id
+                 LEFT JOIN landlord_profiles lp ON l.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON l.landlord_user_id = lpp.user_id
              WHERE l.tenant_user_id = $1
              ORDER BY l.created_at DESC`,
             [user_id]
@@ -862,6 +871,28 @@ export const updateProfile = async (req, res) => {
         return res.json({ success: true, profile: result.rows[0] });
     } catch (err) {
         console.error('updateProfile error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+
+export const deleteAccount = async (req, res) => {
+    const { user_id } = req.user;
+    const { password } = req.body;
+
+    if (!password) return res.status(400).json({ message: 'Password is required' });
+
+    try {
+        const userResult = await pool.query(
+            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
+        );
+        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
+        if (!match) return res.status(400).json({ message: 'Incorrect password' });
+
+        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
+        return res.json({ success: true, message: 'Account deleted' });
+    } catch (err) {
+        console.error('deleteAccount error:', err);
         return res.status(500).json({ message: 'Server error' });
     }
 };

@@ -5,7 +5,7 @@ import { protect } from '../middleware/authMiddleware.js';
 const router = Router();
 
 router.get('/conversations', protect, getConversations);
-router.get('/:leaseId', protect, getMessages);
-router.post('/:leaseId', protect, sendMessage);
+router.get('/:userId', protect, getMessages);
+router.post('/:userId', protect, sendMessage);
 
 export default router;

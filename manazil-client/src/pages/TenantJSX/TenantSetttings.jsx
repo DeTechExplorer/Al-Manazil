@@ -12,6 +12,7 @@ import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import TenantSidebar from './TenantSidebar.jsx';
 
+
 export default function TenantSettings() {
     const navigate = useNavigate();
     const { logout, isAuthenticated,  } = useAuth();
@@ -52,6 +53,7 @@ export default function TenantSettings() {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deletePassword, setDeletePassword] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
+    const [showDeletePassword, setShowDeletePassword] = useState(false);
 
     const nationalities = [
         'UAE', 'Saudi Arabia', 'Egypt', 'India', 'Pakistan', 'Philippines',
@@ -722,14 +724,24 @@ export default function TenantSettings() {
                                 <div className="ts-input-wrapper">
                                     <Lock size={18} />
                                     <input
-                                        type="password"
+                                        type={showDeletePassword ? 'text' : 'password'}
                                         value={deletePassword}
                                         onChange={(e) => setDeletePassword(e.target.value)}
                                         placeholder="Enter your password"
                                     />
+                                    <button
+                                        type="button"
+                                        className="ts-toggle-password"
+                                        onClick={() => setShowDeletePassword(!showDeletePassword)}
+                                    >
+                                        {showDeletePassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
                                 </div>
                             </div>
                         </div>
+
+
+
 
                         <div className="ts-modal-footer">
                             <button
@@ -737,6 +749,7 @@ export default function TenantSettings() {
                                 onClick={() => {
                                     setShowDeleteModal(false);
                                     setDeletePassword('');
+                                    setShowDeletePassword(false);
                                 }}
                             >
                                 Cancel

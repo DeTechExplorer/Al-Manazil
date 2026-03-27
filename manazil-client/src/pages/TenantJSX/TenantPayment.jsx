@@ -132,19 +132,6 @@ const TenantPayments = () => {
         );
     }
 
-    if (!authLoading && isAuthenticated && !user?.hasActiveLease) {
-        return (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '1rem' }}>
-                <CreditCard size={48} style={{ color: '#9ca3af' }} />
-                <h3 style={{ color: '#111827' }}>No Active Lease</h3>
-                <p style={{ color: '#6b7280' }}>You need an active lease to view payments.</p>
-                <button onClick={() => navigate('/tenant/lease')} style={{ padding: '0.75rem 1.5rem', background: 'var(--gradient)', border: 'none', borderRadius: '0.5rem', color: 'white', cursor: 'pointer', fontWeight: 600 }}>
-                    View Lease
-                </button>
-            </div>
-        );
-    }
-
     if (!tpLeaseData) {
         return (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '1rem' }}>

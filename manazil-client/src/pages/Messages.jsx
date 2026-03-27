@@ -38,9 +38,9 @@ export default function Messages() {
 
     useEffect(() => {
         if (selectedConversation) {
-            fetchMessages(selectedConversation.lease_id);
+            fetchMessages(selectedConversation.other_user_id);
             pollRef.current = setInterval(() => {
-                fetchMessages(selectedConversation.lease_id, true);
+                fetchMessages(selectedConversation.other_user_id, true);
             }, 5000);
         }
         return () => clearInterval(pollRef.current);
@@ -49,6 +49,38 @@ export default function Messages() {
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
+
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const userId = params.get('userId');
+        if (!userId) return;
+
+        const existing = conversations.find(c => String(c.other_user_id) === userId);
+        if (existing) {
+            setSelectedConversation(existing);
+        } else {
+            api.get(`/landlords/${userId}/public-profile`)
+                .then(res => {
+                    const name = res.data?.profile?.name || 'New Conversation';
+                    setSelectedConversation({
+                        other_user_id: parseInt(userId),
+                        contact_name: name,
+                        unread_count: 0,
+                        last_message: null
+                    });
+                })
+                .catch(() => {
+                    setSelectedConversation({
+                        other_user_id: parseInt(userId),
+                        contact_name: 'New Conversation',
+                        unread_count: 0,
+                        last_message: null
+                    });
+                });
+        }
+    }, [window.location.search, conversations]);
+
 
     const fetchConversations = async () => {
         setIsLoadingConvos(true);
@@ -62,15 +94,18 @@ export default function Messages() {
         }
     };
 
-    const fetchMessages = async (leaseId, silent = false) => {
+    const fetchMessages = async (userId, silent = false) => {
         if (!silent) setIsLoadingMessages(true);
         try {
-            const res = await api.get(`/messages/${leaseId}`);
+            const res = await api.get(`/messages/${userId}`);
             if (res.data.success) {
-                setMessages(res.data.messages);
+                setMessages(prev => {
+                    if (JSON.stringify(prev) === JSON.stringify(res.data.messages)) return prev;
+                    return res.data.messages;
+                });
                 if (!silent) {
                     setConversations(prev => prev.map(c =>
-                        c.lease_id === leaseId ? { ...c, unread_count: '0' } : c
+                        c.lease_id === userId ? { ...c, unread_count: '0' } : c
                     ));
                 }
             }
@@ -95,7 +130,7 @@ export default function Messages() {
         setMessages(prev => [...prev, optimistic]);
         setNewMessage('');
         try {
-            const res = await api.post(`/messages/${selectedConversation.lease_id}`, {
+            const res = await api.post(`/messages/${selectedConversation.other_user_id}`, {
                 content: newMessage.trim()
             });
             if (res.data.success) {
@@ -185,8 +220,8 @@ export default function Messages() {
                             ) : (
                                 filteredConversations.map(convo => (
                                     <div
-                                        key={convo.lease_id}
-                                        className={`msg-convo ${selectedConversation?.lease_id === convo.lease_id ? 'msg-convo--active' : ''}`}
+                                        key={convo.other_user_id}
+                                        className={`msg-convo ${selectedConversation?.other_user_id === convo.other_user_id ? 'msg-convo--active' : ''}`}
                                         onClick={() => setSelectedConversation(convo)}
                                     >
                                         <div className="msg-convo__avatar">
@@ -257,7 +292,7 @@ export default function Messages() {
                                     ) : (
                                         <>
                                             {messages.map((msg, idx) => {
-                                                const isMine = msg.sender_id === user.user_id;
+                                                const isMine =Number(msg.sender_id) === Number(user.user_id);
                                                 const prevMsg = messages[idx - 1];
                                                 const showDate = !prevMsg ||
                                                     new Date(msg.created_at).toDateString() !== new Date(prevMsg.created_at).toDateString();

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
     Search, Heart, Building2, FileText, CreditCard,
@@ -6,14 +6,28 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../css/TenantCSS/TenantSidebar.css';
+import api from '../../api/axiosClient.js';
 
 export default function TenantSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
     const location = useLocation();
     const { user, logout, isAuthenticated } = useAuth();
+    const [hasActiveLease, setHasActiveLease] = useState(false);
+    const [hasPendingLease, setHasPendingLease] = useState(false);
 
-    const hasActiveLease = user?.hasActiveLease || false;
-    const hasPendingLease = user?.hasPendingLease || false;
+    useEffect(() => {
+        const checkLease = async () => {
+            if (!isAuthenticated) return;
+            try {
+                const res = await api.get('/tenants/me');
+                setHasActiveLease(res.data.user?.hasActiveLease || false);
+                setHasPendingLease(!!res.data.activeLease && res.data.activeLease?.lease_status === 'pending');
+            } catch (err) {
+                console.error('lease check error:', err);
+            }
+        };
+        checkLease();
+    }, [isAuthenticated]);
 
     const isActive = (path) => location.pathname === path;
 
@@ -30,8 +44,6 @@ export default function TenantSidebar({ isOpen, onClose }) {
 
             <aside className={`tsb-sidebar ${isOpen ? 'tsb-sidebar--open' : ''}`}>
                 <div className="tsb-inner">
-
-
                     <Link to="/" className="tsb-logo">
                         <div className="tsb-logo-icon"><span>م</span></div>
                         <div className="tsb-logo-text">
@@ -40,13 +52,9 @@ export default function TenantSidebar({ isOpen, onClose }) {
                         </div>
                     </Link>
 
-
                     <nav className="tsb-nav">
-
-
                         <div className="tsb-group">
                             <span className="tsb-group-label">Main Menu</span>
-
                             <button
                                 className={`tsb-item ${isActive('/tenant/browse') ? 'tsb-item--active' : ''}`}
                                 onClick={() => handleNav('/tenant/browse')}
@@ -54,7 +62,6 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                 <Search size={20} />
                                 <span>Featured Listings</span>
                             </button>
-
                             <button
                                 className={`tsb-item ${isActive('/tenant/properties') ? 'tsb-item--active' : ''}`}
                                 onClick={() => handleNav('/tenant/properties')}
@@ -63,7 +70,6 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                 <span>Property Listings</span>
                             </button>
                         </div>
-
 
                         {isAuthenticated && (
                             <div className="tsb-group">
@@ -87,16 +93,16 @@ export default function TenantSidebar({ isOpen, onClose }) {
 
                                 {(hasActiveLease || hasPendingLease) && (
                                     <button
-                                            className={`tsb-item ${isActive('/tenant/lease') ? 'tsb-item--active' : ''}`}
-                                            onClick={() => handleNav('/tenant/lease')}
-                                        >
-                                            <FileSignature size={20} />
-                                            <span>My Lease</span>
-                                        </button>
-                        )}
+                                        className={`tsb-item ${isActive('/tenant/lease') ? 'tsb-item--active' : ''}`}
+                                        onClick={() => handleNav('/tenant/lease')}
+                                    >
+                                        <FileSignature size={20} />
+                                        <span>My Lease</span>
+                                    </button>
+                                )}
 
-                        {hasActiveLease && (
-                            <>
+                                {hasActiveLease && (
+                                    <>
                                         <button
                                             className={`tsb-item ${isActive('/tenant/payments') ? 'tsb-item--active' : ''}`}
                                             onClick={() => handleNav('/tenant/payments')}
@@ -113,18 +119,17 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                             <span>Complaints</span>
                                         </button>
 
-                                <button
-                                    className={`tsb-item ${isActive('/tenant/messages') ? 'tsb-item--active' : ''}`}
-                                    onClick={() => handleNav('/tenant/messages')}
-                                >
-                                    <MessageSquare size={20} />
-                                    <span>Messages</span>
-                                </button>
+                                        <button
+                                            className={`tsb-item ${isActive('/tenant/messages') ? 'tsb-item--active' : ''}`}
+                                            onClick={() => handleNav('/tenant/messages')}
+                                        >
+                                            <MessageSquare size={20} />
+                                            <span>Messages</span>
+                                        </button>
                                     </>
                                 )}
                             </div>
                         )}
-
 
                         {isAuthenticated && (
                             <div className="tsb-group">
@@ -140,7 +145,6 @@ export default function TenantSidebar({ isOpen, onClose }) {
                         )}
                     </nav>
 
-
                     <div className="tsb-footer">
                         {isAuthenticated ? (
                             <div className="tsb-user">
@@ -151,21 +155,14 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                     <span className="tsb-user-name">{user?.full_name || 'Tenant'}</span>
                                     <span className="tsb-user-role">Tenant</span>
                                 </div>
-                                <button
-                                    className="tsb-logout"
-                                    title="Logout"
-                                    onClick={logout}
-                                >
+                                <button className="tsb-logout" title="Logout" onClick={logout}>
                                     <LogOut size={18} />
                                 </button>
                             </div>
                         ) : (
-                            <div className="tsb-auth">
-
-                            </div>
+                            <div className="tsb-auth"></div>
                         )}
                     </div>
-
                 </div>
             </aside>
         </>

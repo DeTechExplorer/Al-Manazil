@@ -57,7 +57,6 @@ export default function Complaints() {
         description: c.description,
         images: [],
         status: c.status === 'in_progress' ? 'in-progress' : c.status,
-        priority: c.priority?.toLowerCase() || 'medium',
         submittedOn: c.created_at,
         submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
         resolvedOn: c.status === 'resolved' ? c.updated_at : null,
@@ -228,7 +227,6 @@ export default function Complaints() {
                     <div className="stats-grid stats-grid-3">
                         <div className="stat-card">
                             <div className="stat-icon icon-dark">
-                                <MessageSquare size={22} />
                             </div>
                             <div className="stat-info">
                                 <span className="stat-value">{stats.total}</span>
@@ -262,30 +260,7 @@ export default function Complaints() {
                             <div className="list-header">
                                 <h3>All Complaints</h3>
                                 <div className="filter-controls">
-                                    <div className="custom-select">
-                                        <select
-                                            value={filterStatus}
-                                            onChange={(e) => setFilterStatus(e.target.value)}
-                                        >
-                                            <option value="all">All Status</option>
-                                            <option value="in-progress">In Progress</option>
-                                            <option value="resolved">Resolved</option>
-                                        </select>
-                                        <ChevronDown size={16} />
-                                    </div>
 
-                                    <div className="custom-select">
-                                        <select
-                                            value={filterPriority}
-                                            onChange={(e) => setFilterPriority(e.target.value)}
-                                        >
-                                            <option value="all">All Priority</option>
-                                            <option value="high">High</option>
-                                            <option value="medium">Medium</option>
-                                            <option value="low">Low</option>
-                                        </select>
-                                        <ChevronDown size={16} />
-                                    </div>
                                 </div>
                             </div>
 
@@ -297,9 +272,7 @@ export default function Complaints() {
 
                             ) :     filteredComplaints.length === 0 ? (
                                 <div className="empty-state">
-                                    <div className="empty-icon-wrapper">
-                                        <MessageSquare size={48} />
-                                    </div>
+
                                     <h3>No Complaints Found</h3>
                                     <p>
                                         {searchQuery || filterStatus !== 'all' || filterPriority !== 'all'
@@ -329,10 +302,7 @@ export default function Complaints() {
                                                         <span className={`priority-badge priority-${complaint.priority}`}>
                                                             {complaint.priority}
                                                         </span>
-                                                        <span className={`status-badge status-${complaint.status}`}>
-                                                            <StatusIcon size={12} />
-                                                            {getStatusLabel(complaint.status)}
-                                                        </span>
+
                                                     </div>
                                                 </div>
 
@@ -351,10 +321,7 @@ export default function Complaints() {
                                                         <Camera size={14} />
                                                         <span>{complaint.images.length} images</span>
                                                     </div>
-                                                    <div className="footer-item">
-                                                        <MessageSquare size={14} />
-                                                        <span>{complaint.notes.length} notes</span>
-                                                    </div>
+
                                                 </div>
                                             </div>
                                         );
@@ -383,10 +350,6 @@ export default function Complaints() {
                                                 <h4>{selectedComplaint.tenant.name}</h4>
                                                 <span className="tenant-property">{selectedComplaint.property.title}</span>
                                             </div>
-                                            <span className={`status-badge status-${selectedComplaint.status}`}>
-                                                {React.createElement(getStatusIcon(selectedComplaint.status), { size: 14 })}
-                                                {getStatusLabel(selectedComplaint.status)}
-                                            </span>
                                         </div>
 
                                         <div className="contact-buttons">
@@ -435,43 +398,6 @@ export default function Complaints() {
                                             </div>
                                         </div>
                                     )}
-
-                                    <div className="detail-section notes-section">
-                                        <h5><MessageSquare size={16} /> Notes & Responses</h5>
-
-                                        {selectedComplaint.notes.length > 0 ? (
-                                            <div className="notes-list">
-                                                {selectedComplaint.notes.map(note => (
-                                                    <div key={note.id} className="note-item">
-                                                        <div className="note-header">
-                                                            <span className="note-by">{note.by}</span>
-                                                            <span className="note-time">{note.date} at {note.time}</span>
-                                                        </div>
-                                                        <p className="note-text">{note.text}</p>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <p className="no-notes">No notes yet. Add a response below.</p>
-                                        )}
-
-                                        <div className="add-note">
-                                            <textarea
-                                                placeholder="Write a note or response to tenant..."
-                                                value={newNote}
-                                                onChange={(e) => setNewNote(e.target.value)}
-                                                rows={3}
-                                            />
-                                            <button
-                                                className="btn-send-note"
-                                                onClick={() => addNote(selectedComplaint.id)}
-                                                disabled={!newNote.trim()}
-                                            >
-                                                <Send size={16} />
-                                                Add Note
-                                            </button>
-                                        </div>
-                                    </div>
 
                                     {selectedComplaint.status === 'resolved' && selectedComplaint.resolvedOn && (
                                         <div className="resolved-banner">

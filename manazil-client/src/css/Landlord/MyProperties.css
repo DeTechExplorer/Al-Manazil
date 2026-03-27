@@ -225,16 +225,16 @@
 }
 
 .property-image {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 180px;
+    height: 80px;
     border-radius: 0.5rem;
-    background: var(--gray-100);
     overflow: hidden;
+    background: var(--gray-100);
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
     color: var(--gray-400);
+
 }
 
 .property-image img {

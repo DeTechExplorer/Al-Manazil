@@ -44,6 +44,18 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         setPrediction(null);
         setPredictionError('');
         const coords = CITY_COORDS[formData.emirate] || { lat: 25.2, lng: 55.27 };
+        console.log('predicting with:', {
+            beds: parseInt(formData.type === 'Studio' ? 0 : formData.bedrooms),
+            baths: parseInt(formData.bathrooms),
+            area_sqft: parseFloat(formData.area),
+            city: formData.emirate,
+            location: formData.neighbourhood,
+            property_type: formData.type,
+            furnishing: formData.furnished || 'unfurnished',
+            latitude: coords.lat,
+            longitude: coords.lng,
+        });
+
         try {
             const response = await api.post('/properties/predict-rent', {
                 beds: parseInt(formData.type === 'Studio' ? 0 : formData.bedrooms),

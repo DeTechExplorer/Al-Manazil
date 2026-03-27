@@ -4,7 +4,7 @@ import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
     BarChart3, User, Settings, LogOut, Bell, Search,
     MapPin, Bed, Bath, Square, Eye, Edit, Trash2,
-    ChevronDown, Image, AlertCircle, Building
+    ChevronDown, Image, AlertCircle, Building, X
 } from 'lucide-react';
 import AddPropertyModal from '../../components/AddPropertyModal.jsx';
 import '../../css/Landlord/MyProperties.css';
@@ -29,6 +29,7 @@ export default function MyProperties() {
     const [filterStatus, setFilterStatus] = useState('all');
     const { user } = useAuth();
     const [mpsidebarOpen, mpsetSidebarOpen] = useState(false);
+    const [selectedViewProperty, setSelectedViewProperty] = useState(null);
 
 
     const emirates = [
@@ -109,6 +110,13 @@ export default function MyProperties() {
         setFilteredProperties(filtered);
     };
 
+    const fileToBase64 = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+
     const handleAddProperty = async (propertyData) => {
         try {
             const response = await api.post('/properties', {
@@ -129,7 +137,24 @@ export default function MyProperties() {
                 amenities: propertyData.amenities || [],
                 parking: propertyData.parking || null,
             });
+
+            console.log('Create property response:', response.data);
+
             if (response.data.property_id) {
+                const propertyId = response.data.property_id;
+                if (propertyData.images && propertyData.images.length > 0) {
+                    for (let i = 0; i < propertyData.images.length; i++) {
+                        try {
+                            const base64 = await fileToBase64(propertyData.images[i]);
+                            await api.post(`/properties/${propertyId}/images`, {
+                                image_url: base64,
+                                is_primary: i === 0
+                            });
+                        } catch (imgErr) {
+                            console.error(`Failed to upload image ${i}:`, imgErr);
+                        }
+                    }
+                }
                 await fetchProperties();
                 setIsAddModalOpen(false);
             }
@@ -341,7 +366,7 @@ export default function MyProperties() {
 
                                 <div className="table-body">
                                     {filteredProperties.map((property) => (
-                                        <div key={property.id} className="table-row">
+                                        <div key={property.id} className="table-row" onClick={() => setSelectedViewProperty(property)} style={{ cursor: 'pointer' }}>
                                             <div className="col-property">
                                                 <div className="property-info">
                                                     <div className="property-image">
@@ -458,6 +483,82 @@ export default function MyProperties() {
                                 <Trash2 size={16} />
                                 Delete Property
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {selectedViewProperty && (
+                <div className="modal-overlay" onClick={() => setSelectedViewProperty(null)}>
+                    <div className="delete-modal" style={{ maxWidth: '500px', textAlign: 'left' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                            <h3 style={{ margin: 0 }}>{selectedViewProperty.title}</h3>
+                            <button onClick={() => setSelectedViewProperty(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', display: 'flex' }}>
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {selectedViewProperty.images?.length > 0 && (
+                            <div style={{
+                                display: 'flex',
+                                gap: '0.5rem',
+                                overflowX: 'auto',
+                                marginBottom: '1.25rem',
+                                paddingBottom: '0.25rem'
+                            }}>
+                                {selectedViewProperty.images.map((img, idx) => (
+                                    <img
+                                        key={idx}
+                                        src={img.preview}
+                                        alt={`${selectedViewProperty.title} ${idx + 1}`}
+                                        style={{
+                                            width: idx === 0 ? '100%' : '80px',
+                                            height: '180px',
+                                            objectFit: 'cover',
+                                            borderRadius: '0.75rem',
+                                            flexShrink: 0,
+                                            border: idx === 0 ? '2px solid var(--green)' : '2px solid var(--gray-200)'
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                        )}
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.875rem', color: 'var(--gray-700)' }}>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Type</span>
+                                <br />{selectedViewProperty.type}
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Emirate</span>
+                                <br />{selectedViewProperty.emirate}
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Location</span>
+                                <br />{selectedViewProperty.address}
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Status</span>
+                                <br />
+                                <span className={`status-badge status-${selectedViewProperty.status}`}>{selectedViewProperty.status}</span>
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Bedrooms</span>
+                                <br />{selectedViewProperty.bedrooms || 'Studio'}
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Bathrooms</span>
+                                <br />{selectedViewProperty.bathrooms}
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Area</span>
+                                <br />{selectedViewProperty.area} ft²
+                            </div>
+                            <div>
+                                <span style={{ fontWeight: 600, color: 'var(--gray-500)', fontSize: '0.75rem', textTransform: 'uppercase' }}>Rent</span>
+                                <br />
+                                <span style={{ color: 'var(--green)', fontWeight: 700 }}>AED {Number(selectedViewProperty.rent).toLocaleString()}/yr</span>
+                            </div>
                         </div>
                     </div>
                 </div>

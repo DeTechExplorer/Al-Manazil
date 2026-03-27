@@ -181,24 +181,17 @@ const LandlordLeases = () => {
 
     const llGetStatusLabel = (status) => {
         const labels = {
-            'draft': 'Draft - Sign Required',
             'pending': 'Awaiting Tenant Signature',
             'active': 'Active',
-            'expiring': 'Expiring Soon',
-            'expired': 'Expired',
-            'terminated': 'Terminated'
         };
         return labels[status] || status;
     };
 
     const llGetStatusIcon = (status) => {
         const icons = {
-            'draft': <Edit size={14} />,
             'pending': <Clock size={14} />,
             'active': <CheckCircle size={14} />,
-            'expiring': <AlertTriangle size={14} />,
-            'expired': <XCircle size={14} />,
-            'terminated': <XCircle size={14} />
+
         };
         return icons[status] || null;
     };
@@ -510,11 +503,8 @@ const LandlordLeases = () => {
                                     onChange={(e) => setLlFilterStatus(e.target.value)}
                                 >
                                     <option value="all">All Status</option>
-                                    <option value="draft">Draft (Sign Required)</option>
                                     <option value="pending">Awaiting Tenant</option>
                                     <option value="active">Active</option>
-                                    <option value="expiring">Expiring Soon</option>
-                                    <option value="expired">Expired</option>
                                 </select>
                                 <ChevronDown size={16} />
                             </div>
@@ -599,12 +589,6 @@ const LandlordLeases = () => {
                                     </div>
 
                                     <div className="ll-lease-card__actions">
-                                        <button className="ll-lease-card__btn" title="View Details">
-                                            <Eye size={18} />
-                                        </button>
-                                        <button className="ll-lease-card__btn" title="Download PDF">
-                                            <Download size={18} />
-                                        </button>
                                     </div>
                                 </div>
                             ))}
@@ -620,12 +604,6 @@ const LandlordLeases = () => {
                         <div className="ll-modal__header">
                             <h2>Lease Agreement</h2>
                             <div className="ll-modal__header-actions">
-                                <button className="ll-modal__header-btn" title="Print">
-                                    <Printer size={20} />
-                                </button>
-                                <button className="ll-modal__header-btn" title="Download PDF">
-                                    <Download size={20} />
-                                </button>
                                 <button className="ll-modal__close" onClick={llCloseLeaseDetail}>
                                     <X size={24} />
                                 </button>
@@ -878,7 +856,6 @@ const LandlordLeases = () => {
 
                             {llSelectedLease.status === 'active' && (
                                 <button className="ll-modal__btn ll-modal__btn--secondary">
-                                    <Download size={18} /> Download PDF
                                 </button>
                             )}
                         </div>
@@ -1078,14 +1055,12 @@ const LandlordLeases = () => {
                             >
                                 Cancel
                             </button>
-                            <button className="ll-modal__btn ll-modal__btn--preview">
-                                <Eye size={18} /> Preview Lease
-                            </button>
+
                             <button
                                 className="ll-modal__btn ll-modal__btn--create"
                                 onClick={llHandleCreateLease}
                             >
-                                <Plus size={18} /> Create Draft Lease
+                                <Plus size={18} /> Create  Lease
                             </button>
                         </div>
                     </div>

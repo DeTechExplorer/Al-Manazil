@@ -384,10 +384,7 @@ return (
                                 <div key={item.id} className="ta-unlocked-card">
                                     <div className="ta-unlocked-card__image">
                                         <img src={item.property?.image || ''} alt={item.property?.title || 'Property'} />
-                                        <div className="ta-unlocked-card__expires">
-                                            <Clock size={14} />
-                                            <span>{taDaysRemaining(item.expiresAt)} days left to apply</span>
-                                        </div>
+
                                     </div>
 
                                     <div className="ta-unlocked-card__content">
@@ -451,7 +448,6 @@ return (
                                     <option value="all">All Status</option>
                                     <option value="approved">Approved</option>
                                     <option value="rejected">Rejected</option>
-                                    <option value="more_info">Info Requested</option>
                                 </select>
                                 <ChevronDown size={16} />
                             </div>
@@ -617,24 +613,6 @@ return (
                                 </div>
                             </div>
 
-                            {taSelectedApplication.documents && taSelectedApplication.documents.length > 0 && (
-                                <div className="ta-modal__section">
-                                    <h4><FileText size={16} /> Submitted Documents</h4>
-                                    <div className="ta-modal__documents">
-                                        {taSelectedApplication.documents.map((doc, index) => (
-                                            <div key={index} className={`ta-modal__doc ${doc.uploaded ? 'ta-modal__doc--uploaded' : 'ta-modal__doc--missing'}`}>
-                                                <FileText size={16} />
-                                                <span>{doc.name}</span>
-                                                {doc.uploaded ? (
-                                                    <CheckCircle size={14} className="ta-modal__doc-status" />
-                                                ) : (
-                                                    <span className="ta-modal__doc-missing">Missing</span>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
 
                             {taSelectedApplication.landlord && (
                                 <div className="ta-modal__section">
@@ -776,32 +754,8 @@ return (
                                     </div>
                                 </div>
 
-                                <div className="ta-form__section-title">
-                                    <Upload size={16} /> Required Documents
-                                </div>
 
-                                <div className="ta-form__documents">
-                                    <div className="ta-form__doc-item">
-                                        <FileText size={16} />
-                                        <span>Emirates ID Copy</span>
-                                        <button type="button" className="ta-form__upload-btn"><Upload size={14} /> Upload</button>
-                                    </div>
-                                    <div className="ta-form__doc-item">
-                                        <FileText size={16} />
-                                        <span>Passport Copy</span>
-                                        <button type="button" className="ta-form__upload-btn"><Upload size={14} /> Upload</button>
-                                    </div>
-                                    <div className="ta-form__doc-item">
-                                        <FileText size={16} />
-                                        <span>Salary Certificate</span>
-                                        <button type="button" className="ta-form__upload-btn"><Upload size={14} /> Upload</button>
-                                    </div>
-                                    <div className="ta-form__doc-item">
-                                        <FileText size={16} />
-                                        <span>Bank Statement (3 months)</span>
-                                        <button type="button" className="ta-form__upload-btn"><Upload size={14} /> Upload</button>
-                                    </div>
-                                </div>
+
 
                                 <div className="ta-form__field ta-form__field--full">
                                     <label>Message to Landlord (Optional)</label>

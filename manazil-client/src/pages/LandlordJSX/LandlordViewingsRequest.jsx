@@ -225,15 +225,7 @@ const LandlordViewingRequests = () => {
                         <p className="vr-header__subtitle">Manage property viewing appointments</p>
                     </div>
                     <div className="vr-header__right">
-                        <div className="vr-header__search">
-                            <Search size={18} />
-                            <input
-                                type="text"
-                                placeholder="Search requests..."
-                                value={vrSearchQuery}
-                                onChange={(e) => setVrSearchQuery(e.target.value)}
-                            />
-                        </div>
+
 
                     </div>
                 </header>

@@ -535,6 +535,12 @@ const PropertyListings = () => {
                                     }}>
                                         <User size={16} /> View Landlord Profile
                                     </button>
+                                    <button
+                                        className="pl-modal__profile-btn"
+                                        onClick={() => navigate(`/tenant/messages?userId=${plSelectedProperty.landlord.id}`)}
+                                    >
+                                        <MessageCircle size={16} /> Message Landlord
+                                    </button>
                                 </div>
                                 <div className="pl-modal__actions">
                                     <button className="pl-modal__apply-btn" onClick={plHandleApplyViewing}>

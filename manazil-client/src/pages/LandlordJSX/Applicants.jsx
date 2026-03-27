@@ -264,6 +264,7 @@ export default function Applicants() {
                     setApplications(res.data.applications.map(app => ({
                         id: app.application_id,
                         tenant: {
+                            id: app.tenant_user_id,
                             name: app.tenant_name || 'Tenant',
                             email: app.tenant_email || '',
                             phone: app.tenant_phone || '',
@@ -379,12 +380,6 @@ export default function Applicants() {
         }
     };
 
-    const getDocumentStatus = (documents) => {
-        const total = documents.length;
-        const uploaded = documents.filter(d => d.uploaded).length;
-        return { total, uploaded, complete: total === uploaded };
-    };
-
     return (
         <div className="dashboard-layout">
             <LandlordSidebar isOpen={AppsidebarOpen} onClose={() =>AppsetSidebarOpen(false)} />
@@ -403,17 +398,7 @@ export default function Applicants() {
                         <h1>Applicants</h1>
                         <p>Review and manage tenant applications</p>
                     </div>
-                    <div className="header-right">
-                        <div className="search-box">
-                            <Search size={18} />
-                            <input
-                                type="text"
-                                placeholder="Search applicants..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
-                    </div>
+
                 </header>
 
                 <div className="dashboard-content">
@@ -545,17 +530,7 @@ export default function Applicants() {
                                             </div>
 
                                             <div className="card-footer">
-                                                <div className="docs-status">
-                                                    <FileText size={14} />
-                                                    <span>
-                            {getDocumentStatus(app.documents).uploaded}/{getDocumentStatus(app.documents).total} docs
-                          </span>
-                                                    {getDocumentStatus(app.documents).complete ? (
-                                                        <CheckCircle size={12} className="doc-complete" />
-                                                    ) : (
-                                                        <AlertCircle size={12} className="doc-incomplete" />
-                                                    )}
-                                                </div>
+
                                                 <ChevronRight size={16} className="view-arrow" />
                                             </div>
                                         </div>
@@ -634,6 +609,13 @@ export default function Applicants() {
                                             <User size={16} />
                                             View Tenant Profile
                                         </button>
+                                        <button
+                                            className="btn-message-tenant"
+                                            onClick={() => navigate(`/landlord/messages?userId=${selectedApplication.tenant.id}`)}
+                                        >
+                                            <MessageCircle size={16} />
+                                            Message Tenant
+                                        </button>
                                     </div>
 
                                     <div className="detail-section">
@@ -670,26 +652,6 @@ export default function Applicants() {
                                         </div>
                                     )}
 
-                                    <div className="detail-section">
-                                        <h5><FileText size={16} /> Documents</h5>
-                                        <div className="documents-list">
-                                            {selectedApplication.documents.map((doc, index) => (
-                                                <div key={index} className={`document-item ${doc.uploaded ? 'uploaded' : 'missing'}`}>
-                                                    <div className="doc-info">
-                                                        <FileText size={16} />
-                                                        <span>{doc.name}</span>
-                                                    </div>
-                                                    {doc.uploaded ? (
-                                                        <button className="btn-download">
-                                                            <Download size={14} />
-                                                        </button>
-                                                    ) : (
-                                                        <span className="missing-badge">Missing</span>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
 
                                     {selectedApplication.status === 'more_info' && selectedApplication.infoRequested && (
                                         <div className="detail-section info-requested">
@@ -729,7 +691,7 @@ export default function Applicants() {
                                     <div className="detail-actions approved-actions">
                                         <div className="approved-message">
                                             <CheckCircle size={20} />
-                                            <span>Application approved on {formatDate(selectedApplication.approvedOn)}</span>
+                                            <span>Application approved </span>
                                         </div>
                                         <button className="btn-start-lease"onClick={() => navigate('/landlord/leases', {
                                             state: { applicationId: selectedApplication.id }
