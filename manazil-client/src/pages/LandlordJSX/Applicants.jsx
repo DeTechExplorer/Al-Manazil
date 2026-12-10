@@ -275,7 +275,8 @@ export default function Applicants() {
                         employment: {
                             status: app.employment_status || 'N/A',
                             employer: app.employer || 'N/A',
-                            position: app.position || 'N/A'
+                            position: app.position || 'N/A',
+                            monthlyIncome: Number(app.monthly_income) || null
                         },
                         bankDetails: { bankName: 'N/A', accountNumber: 'N/A', iban: 'N/A' },
                         residents: app.number_of_residents || 1,
@@ -283,10 +284,12 @@ export default function Applicants() {
                             id: app.property_id,
                             title: app.property_title,
                             location: app.property_location,
-                            rent: app.yearly_rate || app.monthly_rate * 12 || 0
+                            rent: Number(app.yearly_rate) || Number(app.monthly_rate) * 12 || 0
                         },
                         moveInDate: app.requested_start_date,
-                        leaseDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly',
+                        leaseDuration: app.requested_end_date
+                            ? `${Math.max(1, Math.round((new Date(app.requested_end_date) - new Date(app.requested_start_date)) / (86400000 * 30.4375)))} months`
+                            : '12 months',
                         message: app.additional_comments || '',
                         documents: [],
                         viewingCompleted: true,
@@ -593,6 +596,10 @@ export default function Applicants() {
                                             <div className="info-item">
                                                 <span className="info-label">Position</span>
                                                 <span className="info-value">{selectedApplication.employment.position}</span>
+                                            </div>
+                                            <div className="info-item">
+                                                <span className="info-label">Monthly Income</span>
+                                                <span className="info-value">{selectedApplication.employment.monthlyIncome ? `AED ${selectedApplication.employment.monthlyIncome.toLocaleString()}` : 'N/A'}</span>
                                             </div>
                                             <div className="info-item">
                                                 <span className="info-label">No. of Residents</span>

@@ -15,9 +15,9 @@ export const getConversations = async (req, res) => {
                  SELECT
                  CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END as other_user_id,
                  CASE WHEN m.sender_id = $1 THEN
-                 COALESCE(tp2.full_name, lpp2.display_name, u2.email)
+                 COALESCE(tp2.full_name, lp2.full_name, lpp2.display_name, u2.email)
                  ELSE
-                 COALESCE(tp1.full_name, lpp1.display_name, u1.email)
+                 COALESCE(tp1.full_name, lp1.full_name, lpp1.display_name, u1.email)
                  END as contact_name,
                  CASE WHEN m.sender_id = $1 THEN u2.email ELSE u1.email END as contact_email,
                  m.content as last_message,
@@ -33,6 +33,8 @@ export const getConversations = async (req, res) => {
                  JOIN users u2 ON m.receiver_id = u2.user_id
                  LEFT JOIN tenant_profiles tp1 ON u1.user_id = tp1.user_id
                  LEFT JOIN tenant_profiles tp2 ON u2.user_id = tp2.user_id
+                 LEFT JOIN landlord_profiles lp1 ON u1.user_id = lp1.user_id
+                 LEFT JOIN landlord_profiles lp2 ON u2.user_id = lp2.user_id
                  LEFT JOIN landlord_public_profiles lpp1 ON u1.user_id = lpp1.user_id
                  LEFT JOIN landlord_public_profiles lpp2 ON u2.user_id = lpp2.user_id
                  WHERE m.sender_id = $1 OR m.receiver_id = $1

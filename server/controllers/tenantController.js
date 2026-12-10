@@ -705,7 +705,7 @@ export const getPayments = async (req, res) => {
                 pay.payment_id, pay.amount, pay.due_date, pay.paid_date,
                 pay.payment_status, pay.payment_frequency, pay.payment_notes,
                 pay.created_at,
-                l.lease_id, l.start_date, l.end_date, l.rent_amount,
+                l.lease_id, l.start_date, l.end_date, l.rent_amount, l.rent_period, l.security_deposit,
                 p.title as property_title, p.location as property_location, p.emirate,
                 COALESCE(lp.full_name, lpp.display_name) as landlord_name,
                 (SELECT image_url FROM property_images 
@@ -717,7 +717,7 @@ export const getPayments = async (req, res) => {
                  LEFT JOIN landlord_public_profiles lpp ON pay.landlord_user_id = lpp.user_id
              WHERE pay.tenant_user_id = $1
              AND l.lease_status = 'active' 
-             ORDER BY pay.due_date DESC`,
+             ORDER BY pay.due_date ASC`,
             [user_id]
         );
         return res.json({ success: true, payments: result.rows });

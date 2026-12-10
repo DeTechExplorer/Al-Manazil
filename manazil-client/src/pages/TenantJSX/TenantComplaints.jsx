@@ -37,12 +37,12 @@ const TenantComplaints = () => {
         { id: 'HVAC', label: 'HVAC / Air Conditioning' },
         { id: 'Plumbing', label: 'Plumbing' },
         { id: 'Electrical', label: 'Electrical' },
-        { id: 'Appliance', label: 'Appliances' },
+        { id: 'Appliances', label: 'Appliances' },
         { id: 'Doors/Windows', label: 'Doors/Windows' },
         { id: 'Flooring', label: 'Flooring' },
         { id: 'Painting', label: 'Painting' },
         { id: 'Security', label: 'Security' },
-        { id: 'other', label: 'Other' }
+        { id: 'Other', label: 'Other' }
     ];
 
     useEffect(() => {
@@ -267,6 +267,7 @@ const TenantComplaints = () => {
             }
         } catch (err) {
             console.error('createComplaint error:', err);
+            alert(err.response?.data?.message || 'Could not submit your request. Please try again.');
         }
     };
 

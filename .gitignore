@@ -29,3 +29,16 @@ client/build/
 server/node_modules/
 server/dist/
 server/build/
+
+# Local PostgreSQL data (docker-compose volume)
+db/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ML model and raw data (the model is published as a release asset)
+ml/*.pkl
+ml/data/

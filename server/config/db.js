@@ -1,12 +1,13 @@
+import "dotenv/config";
 import pkg from "pg";
 const { Pool } = pkg;
 
 const pool = new Pool({
-    host: "localhost",
-    port: 5433,
-    user: "manazil_user",
-    password: "manazil_password",
-    database: "manazil_db",
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT) || 5433,
+    user: process.env.DB_USER || "manazil_user",
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME || "manazil_db",
 });
 
 export default pool;

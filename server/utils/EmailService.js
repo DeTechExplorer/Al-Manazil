@@ -36,12 +36,28 @@ const createTransporter = () => {
 };
 
 
+// With no email settings (local development) emails are printed to the
+// server console instead of failing, so sign-up still works.
+const emailConfigured = () => Boolean(process.env.EMAIL_PROVIDER || process.env.SMTP_HOST);
+
+// In production a missing email setup is an error for emails the user depends on
+// (sign-up codes, reminders); optional ones like the welcome email are just skipped.
+const logInsteadOfSending = (to, summary, { required = true } = {}) => {
+    if (process.env.NODE_ENV === 'production') {
+        if (required) throw new Error('Email is not configured');
+        console.warn(`Email not configured, skipped: ${summary}`);
+        return;
+    }
+    console.log(`[email not configured] To ${to}: ${summary}`);
+};
+
 export const generateOTP = () => {
     return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
 
 export const sendOTPEmail = async (email, otp, fullName) => {
+    if (!emailConfigured()) return logInsteadOfSending(email, `verification code ${otp}`);
     const transporter = createTransporter();
 
     const mailOptions = {
@@ -122,6 +138,7 @@ export const sendOTPEmail = async (email, otp, fullName) => {
 
 
 export const sendWelcomeEmail = async (email, fullName) => {
+    if (!emailConfigured()) return logInsteadOfSending(email, 'welcome email', { required: false });
     const transporter = createTransporter();
 
     const mailOptions = {
@@ -175,6 +192,7 @@ export const sendWelcomeEmail = async (email, fullName) => {
 };
 
 export const sendPaymentReminderEmail = async (toEmail, tenantName, propertyTitle, amount, dueDate, isOverdue, landlordName) => {
+    if (!emailConfigured()) return logInsteadOfSending(toEmail, `payment reminder, AED ${amount} due ${dueDate}`);
     const transporter = createTransporter();
     const subject = isOverdue
         ? `⚠️ Overdue Payment Reminder - ${propertyTitle}`

@@ -51,8 +51,8 @@ const TenantPayments = () => {
                         },
                         startDate: first.start_date,
                         endDate: first.end_date,
-                        annualRent: parseFloat(first.rent_amount) * 12,
-                        securityDeposit: 0,
+                        annualRent: first.rent_period === 'month' ? parseFloat(first.rent_amount) * 12 : parseFloat(first.rent_amount),
+                        securityDeposit: parseFloat(first.security_deposit) || 0,
                         paymentSchedule: payments.length
                     });
                     setTpPayments(payments.map((p, index) => ({
@@ -144,7 +144,7 @@ const TenantPayments = () => {
 
     const tpPaidPayments = tpPayments.filter(p => p.status === 'paid');
     const tpTotalPaid = tpPaidPayments.reduce((sum, p) => sum + p.amount, 0);
-    const tpTotalRemaining = tpLeaseData.annualRent - tpTotalPaid;
+    const tpTotalRemaining = tpPayments.filter(p => p.status !== 'paid').reduce((sum, p) => sum + p.amount, 0);
     const tpNextPayment = tpPayments.find(p => p.status !== 'paid');
     const tpProgressPercent = tpPayments.length > 0 ? (tpPaidPayments.length / tpPayments.length) * 100 : 0;
 

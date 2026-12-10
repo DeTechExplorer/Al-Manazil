@@ -246,10 +246,16 @@ export const getApplications = async (req, res) => {
         const result = await pool.query(
             `SELECT 
                 a.application_id, a.status, a.requested_rental_type,
-                a.requested_start_date, a.additional_comments, a.submitted_at,
-                p.property_id, p.title as property_title, 
+                a.requested_start_date, a.requested_end_date, a.additional_comments, a.submitted_at,
+                p.property_id, p.title as property_title,
                 p.location as property_location,
                 p.yearly_rate, p.monthly_rate,
+                p.bedrooms, p.bathrooms, p.area_sqft,
+                EXISTS (
+                    SELECT 1 FROM leases l
+                    WHERE l.property_id = a.property_id AND l.tenant_user_id = a.tenant_user_id
+                      AND l.lease_status IN ('pending', 'active')
+                ) as has_lease,
                 tp.full_name as tenant_name, tp.phone as tenant_phone,
                 tp.emirates_id, tp.nationality, tp.employment_status,
                 tp.company_name, tp.job_title, tp.number_of_occupants,
@@ -318,56 +324,121 @@ export const getLeases = async (req, res) => {
 
 
 
+// Adds whole months to a YYYY-MM-DD date, keeping the day inside the month
+// (31 Jan + 1 month = 28/29 Feb, not 3 Mar).
+const addMonths = (dateStr, months) => {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const target = new Date(Date.UTC(y, m - 1 + months, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(d, lastDay));
+    return target.toISOString().slice(0, 10);
+};
+
+// Splits the rent for the whole lease into equal cheques.
+// chequesPerYear follows the lease form: 1 = yearly, 2 = semi-annual, 4 = quarterly, 6 = bi-monthly, 12 = monthly.
+export const buildPaymentSchedule = ({ annualRent, startDate, endDate, chequesPerYear }) => {
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    const leaseMonths = Math.max(1, Math.round(days / 30.4375));
+    const count = Math.max(1, Math.ceil((leaseMonths * chequesPerYear) / 12));
+
+    // Work in fils so the cheques always add up to the exact total
+    const totalFils = Math.round((annualRent * 100 * leaseMonths) / 12);
+    const baseFils = Math.floor(totalFils / count);
+
+    return Array.from({ length: count }, (_, i) => ({
+        amount: (i === count - 1 ? totalFils - baseFils * (count - 1) : baseFils) / 100,
+        dueDate: addMonths(startDate, Math.round((i * leaseMonths) / count)),
+    }));
+};
+
+const ALLOWED_CHEQUES = [1, 2, 3, 4, 6, 12];
+
 export const createLease = async (req, res) => {
     const { user_id } = req.user;
     const {
         tenant_user_id, property_id, application_id,
         rent_amount, rent_period, start_date, end_date,
-        security_deposit, payment_schedule, notice_period
+        security_deposit, payment_schedule
     } = req.body;
 
     if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
 
+    const startDate = String(start_date).slice(0, 10);
+    const endDate = String(end_date).slice(0, 10);
+    const rent = Number(rent_amount);
+    const cheques = ALLOWED_CHEQUES.includes(Number(payment_schedule)) ? Number(payment_schedule) : 1;
+
+    if (!(rent > 0)) {
+        return res.status(400).json({ message: 'Rent amount must be greater than zero' });
+    }
+    if (Number.isNaN(Date.parse(startDate)) || Number.isNaN(Date.parse(endDate)) || Date.parse(endDate) <= Date.parse(startDate)) {
+        return res.status(400).json({ message: 'End date must be after the start date' });
+    }
+
+    const period = ['day', 'month', 'year'].includes(rent_period) ? rent_period : 'year';
+    const annualRent = period === 'month' ? rent * 12 : period === 'day' ? rent * 365 : rent;
+
+    const client = await pool.connect();
     try {
-        const result = await pool.query(
-            `INSERT INTO leases 
+        const property = await client.query(
+            'SELECT property_id FROM properties WHERE property_id = $1 AND landlord_user_id = $2',
+            [property_id, user_id]
+        );
+        if (property.rowCount === 0) {
+            return res.status(404).json({ message: 'Property not found' });
+        }
+
+        const existing = await client.query(
+            `SELECT lease_id FROM leases
+             WHERE property_id = $1 AND tenant_user_id = $2 AND lease_status IN ('pending', 'active')`,
+            [property_id, tenant_user_id]
+        );
+        if (existing.rowCount > 0) {
+            return res.status(409).json({ message: 'This tenant already has a lease for this property' });
+        }
+
+        await client.query('BEGIN');
+
+        const result = await client.query(
+            `INSERT INTO leases
              (tenant_user_id, landlord_user_id, property_id, application_id,
               rent_amount, rent_period, start_date, end_date,
               security_deposit, lease_status, landlord_signature, landlord_signature_date)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,NOW())
              RETURNING *`,
             [tenant_user_id, user_id, property_id, application_id || null,
-                rent_amount, rent_period || 'year', start_date, end_date,
-                security_deposit || 0,
+                rent, period, startDate, endDate,
+                Number(security_deposit) || 0,
                 'Landlord']
         );
-
         const lease = result.rows[0];
 
-        const paymentAmount = rent_amount / payment_schedule;
-        for (let i = 0; i < payment_schedule; i++) {
-            const dueDate = new Date(start_date);
-            dueDate.setMonth(dueDate.getMonth() + (i * Math.floor(12 / payment_schedule)));
-            await pool.query(
+        const schedule = buildPaymentSchedule({ annualRent, startDate, endDate, chequesPerYear: cheques });
+        for (const payment of schedule) {
+            await client.query(
                 `INSERT INTO payments (tenant_user_id, landlord_user_id, lease_id, amount, due_date, payment_status, payment_frequency)
-                 VALUES ($1,$2,$3,$4,$5,'pending','monthly')`,
-                [tenant_user_id, user_id, lease.lease_id, paymentAmount, dueDate.toISOString().split('T')[0]]
+                 VALUES ($1,$2,$3,$4,$5,'pending',$6)`,
+                [tenant_user_id, user_id, lease.lease_id, payment.amount, payment.dueDate, cheques === 1 ? 'yearly' : 'monthly']
             );
         }
 
         if (application_id) {
-            await pool.query(
-                `UPDATE applications SET status = 'approved' WHERE application_id = $1`,
-                [application_id]
+            await client.query(
+                `UPDATE applications SET status = 'approved' WHERE application_id = $1 AND landlord_user_id = $2`,
+                [application_id, user_id]
             );
         }
 
-        return res.status(201).json({ success: true, lease });
+        await client.query('COMMIT');
+        return res.status(201).json({ success: true, lease, payments: schedule });
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
         console.error('createLease error:', err);
         return res.status(500).json({ message: 'Server error' });
+    } finally {
+        client.release();
     }
 };
 
