@@ -61,11 +61,12 @@ const TenantLease = () => {
                         startDate: l.start_date,
                         endDate: l.end_date,
                         duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
-                        annualRent: l.rent_amount * 12,
-                        securityDeposit: l.security_deposit || 0,
+                        annualRent: l.rent_period === 'month' ? Number(l.rent_amount) * 12 : Number(l.rent_amount),
+                        securityDeposit: Number(l.security_deposit) || 0,
                         paymentSchedule: l.payments?.length || 1,
+                        firstPayment: Number(l.payments?.[0]?.amount) || 0,
                         payments: l.payments?.map(p => ({
-                            amount: p.amount,
+                            amount: Number(p.amount),
                             dueDate: p.due_date,
                             status: p.payment_status,
                             paidAt: p.paid_date
@@ -493,7 +494,7 @@ const TenantLease = () => {
                                     </div>
                                     <div className="tl-modal__term">
                                         <span className="tl-modal__term-label">Per Payment</span>
-                                        <span className="tl-modal__term-value">AED {tlFormatPrice(tlSelectedLease.annualRent / tlSelectedLease.paymentSchedule)}</span>
+                                        <span className="tl-modal__term-value">AED {tlFormatPrice(tlSelectedLease.firstPayment)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -517,10 +518,7 @@ const TenantLease = () => {
 
                                 <div className="tl-modal__total-due">
                                     <span>Total Due at Signing (First Payment + Deposit)</span>
-                                    <strong>AED {tlFormatPrice(
-                                        (tlSelectedLease.annualRent / tlSelectedLease.paymentSchedule) +
-                                        tlSelectedLease.securityDeposit
-                                    )}</strong>
+                                    <strong>AED {tlFormatPrice(tlSelectedLease.firstPayment + tlSelectedLease.securityDeposit)}</strong>
                                 </div>
                             </div>
 
