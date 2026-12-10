@@ -423,7 +423,8 @@ export const predictRent = async (req, res) => {
     }
 
     try {
-        const response = await fetch("http://127.0.0.1:8000/predict", {
+        const mlServiceUrl = process.env.ML_SERVICE_URL || "http://127.0.0.1:8000";
+        const response = await fetch(`${mlServiceUrl}/predict`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ beds, baths, area_sqft, city, location, property_type, furnishing, latitude, longitude })
