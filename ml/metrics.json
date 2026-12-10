@@ -1,0 +1,189 @@
+{
+  "model": "LightGBM (huber loss) on log rent per sqft",
+  "trained": "2026-12-10",
+  "data": {
+    "source": "Kaggle: Real Estate Goldmine - Dubai UAE Rental Market (Bayut listings)",
+    "posted": "2023-10-01 to 2024-04-10",
+    "listings_after_cleaning": 61616,
+    "by_city": {
+      "Dubai": 29250,
+      "Abu Dhabi": 19314,
+      "Sharjah": 7779,
+      "Ajman": 3691,
+      "Al Ain": 859,
+      "Ras Al Khaimah": 659,
+      "Umm Al Quwain": 47,
+      "Fujairah": 17
+    }
+  },
+  "cross_validation_known_areas": {
+    "listings": 49292,
+    "median_error_pct": 9.7,
+    "mean_error_pct": 13.7,
+    "mae_aed": 24381,
+    "within_10_pct": 51.1,
+    "within_20_pct": 78.4,
+    "r2": 0.826
+  },
+  "cross_validation_unseen_areas": {
+    "listings": 49292,
+    "median_error_pct": 23.9,
+    "mean_error_pct": 27.2,
+    "mae_aed": 54254,
+    "within_10_pct": 21.2,
+    "within_20_pct": 42.4,
+    "r2": 0.4
+  },
+  "test": {
+    "listings": 12324,
+    "median_error_pct": 9.5,
+    "mean_error_pct": 13.4,
+    "mae_aed": 23262,
+    "within_10_pct": 52.3,
+    "within_20_pct": 78.8,
+    "r2": 0.825
+  },
+  "test_by_city": {
+    "Abu Dhabi": {
+      "listings": 3863,
+      "median_error_pct": 9.7,
+      "mean_error_pct": 13.1,
+      "mae_aed": 16571,
+      "within_10_pct": 50.9,
+      "within_20_pct": 78.1,
+      "r2": 0.84
+    },
+    "Ajman": {
+      "listings": 738,
+      "median_error_pct": 9.8,
+      "mean_error_pct": 13.7,
+      "mae_aed": 9671,
+      "within_10_pct": 50.4,
+      "within_20_pct": 78.6,
+      "r2": 0.864
+    },
+    "Al Ain": {
+      "listings": 172,
+      "median_error_pct": 9.9,
+      "mean_error_pct": 13.5,
+      "mae_aed": 9450,
+      "within_10_pct": 50.6,
+      "within_20_pct": 74.4,
+      "r2": 0.867
+    },
+    "Dubai": {
+      "listings": 5850,
+      "median_error_pct": 9.1,
+      "mean_error_pct": 13.2,
+      "mae_aed": 34435,
+      "within_10_pct": 54.5,
+      "within_20_pct": 79.7,
+      "r2": 0.803
+    },
+    "Fujairah": {
+      "listings": 3,
+      "median_error_pct": 20.8,
+      "mean_error_pct": 19.0,
+      "mae_aed": 5463,
+      "within_10_pct": 33.3,
+      "within_20_pct": 33.3,
+      "r2": 0.989
+    },
+    "Ras Al Khaimah": {
+      "listings": 132,
+      "median_error_pct": 11.3,
+      "mean_error_pct": 14.4,
+      "mae_aed": 10787,
+      "within_10_pct": 45.5,
+      "within_20_pct": 74.2,
+      "r2": 0.907
+    },
+    "Sharjah": {
+      "listings": 1556,
+      "median_error_pct": 10.2,
+      "mean_error_pct": 14.7,
+      "mae_aed": 7039,
+      "within_10_pct": 49.2,
+      "within_20_pct": 78.2,
+      "r2": 0.838
+    },
+    "Umm Al Quwain": {
+      "listings": 10,
+      "median_error_pct": 23.1,
+      "mean_error_pct": 27.1,
+      "mae_aed": 6578,
+      "within_10_pct": 20.0,
+      "within_20_pct": 50.0,
+      "r2": 0.609
+    }
+  },
+  "test_by_type": {
+    "Apartment": {
+      "listings": 9382,
+      "median_error_pct": 9.6,
+      "mean_error_pct": 13.3,
+      "mae_aed": 16323,
+      "within_10_pct": 51.7,
+      "within_20_pct": 78.7,
+      "r2": 0.829
+    },
+    "Hotel Apartment": {
+      "listings": 75,
+      "median_error_pct": 11.1,
+      "mean_error_pct": 14.7,
+      "mae_aed": 36852,
+      "within_10_pct": 49.3,
+      "within_20_pct": 76.0,
+      "r2": 0.878
+    },
+    "Penthouse": {
+      "listings": 46,
+      "median_error_pct": 14.0,
+      "mean_error_pct": 18.3,
+      "mae_aed": 170215,
+      "within_10_pct": 41.3,
+      "within_20_pct": 73.9,
+      "r2": 0.366
+    },
+    "Townhouse": {
+      "listings": 620,
+      "median_error_pct": 6.6,
+      "mean_error_pct": 8.7,
+      "mae_aed": 18017,
+      "within_10_pct": 68.2,
+      "within_20_pct": 90.3,
+      "r2": 0.909
+    },
+    "Villa": {
+      "listings": 2201,
+      "median_error_pct": 9.9,
+      "mean_error_pct": 14.9,
+      "mae_aed": 50782,
+      "within_10_pct": 50.4,
+      "within_20_pct": 76.1,
+      "r2": 0.821
+    }
+  },
+  "price_range": {
+    "target_coverage_pct": 80,
+    "test_coverage_pct": 80.3,
+    "test_coverage_by_confidence_pct": {
+      "normal": 80.1,
+      "lower": 83.2
+    },
+    "factors": {
+      "normal": [
+        0.817,
+        1.237
+      ],
+      "lower": [
+        0.758,
+        1.334
+      ],
+      "unseen": [
+        0.761,
+        1.931
+      ]
+    }
+  }
+}
