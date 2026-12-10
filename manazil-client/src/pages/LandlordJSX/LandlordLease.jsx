@@ -13,6 +13,69 @@ import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
+// Date inputs need YYYY-MM-DD in local time
+const toInputDate = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const monthsBetween = (start, end) => {
+    if (!start || !end) return null;
+    const days = (new Date(end) - new Date(start)) / 86400000;
+    return days > 0 ? Math.max(1, Math.round(days / 30.4375)) : null;
+};
+
+// Same split as the server: cheques per year, spread over the whole lease
+const previewPayments = (annualRent, months, chequesPerYear) => {
+    const count = Math.max(1, Math.ceil((months * chequesPerYear) / 12));
+    const total = (annualRent * months) / 12;
+    return { count, total, perPayment: total / count };
+};
+
+const mapLease = (l) => ({
+    id: l.lease_id,
+    status: l.lease_status,
+    tenant: {
+        name: l.tenant_name,
+        email: l.tenant_email,
+        phone: l.tenant_phone,
+        emiratesId: l.emirates_id || 'N/A',
+        avatar: ''
+    },
+    property: {
+        title: l.property_title,
+        location: l.property_location,
+        image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+        price: Number(l.rent_amount),
+        bedrooms: l.bedrooms,
+        bathrooms: l.bathrooms,
+        area: l.area_sqft,
+        type: 'Apartment',
+        furnished: 'Unfurnished'
+    },
+    startDate: l.start_date,
+    endDate: l.end_date,
+    duration: monthsBetween(l.start_date, l.end_date) || 0,
+    annualRent: Number(l.rent_amount),
+    securityDeposit: Number(l.security_deposit) || 0,
+    paymentSchedule: l.payments?.length || 1,
+    firstPayment: Number(l.payments?.[0]?.amount) || 0,
+    payments: (l.payments || []).map(p => ({
+        amount: Number(p.amount),
+        dueDate: p.due_date,
+        status: p.payment_status,
+        paidAt: p.paid_date
+    })),
+    ejariNumber: null,
+    tenantSignedAt: l.tenant_signature_date,
+    landlordSignedAt: l.landlord_signature_date,
+    createdAt: l.created_at,
+    auditLog: []
+});
+
 const LandlordLeases = () => {
     const navigate = useNavigate();
     const [llActiveTab, setLlActiveTab] = useState('leases');
@@ -53,7 +116,7 @@ const LandlordLeases = () => {
                 if (appsRes.data.success) {
                     setLlApprovedApplications(
                         appsRes.data.applications
-                            .filter(app => app.status === 'approved')
+                            .filter(app => app.status === 'approved' && !app.has_lease)
                             .map(app => ({
                                 id: app.application_id,
                                 tenant: {
@@ -69,7 +132,7 @@ const LandlordLeases = () => {
                                     title: app.property_title,
                                     location: app.property_location,
                                     image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                                    price: app.yearly_rate || app.monthly_rate * 12 || 0,
+                                    price: Number(app.yearly_rate) || Number(app.monthly_rate) * 12 || 0,
                                     bedrooms: app.bedrooms || 0,
                                     bathrooms: app.bathrooms || 0,
                                     area: app.area_sqft || 0,
@@ -78,51 +141,13 @@ const LandlordLeases = () => {
                                     parking: 1
                                 },
                                 approvedAt: app.submitted_at,
-                                requestedMoveIn: app.requested_start_date,
-                                requestedDuration: app.requested_rental_type === 'yearly' ? '12 months' : 'Monthly'
+                                requestedMoveIn: toInputDate(app.requested_start_date),
+                                requestedDuration: `${monthsBetween(app.requested_start_date, app.requested_end_date) || 12} months`
                             }))
                     );
                 }
                 if (leasesRes.data.success) {
-                    setLlLeases(leasesRes.data.leases.map(l => ({
-                        id: l.lease_id,
-                        status: l.lease_status,
-                        tenant: {
-                            name: l.tenant_name,
-                            email: l.tenant_email,
-                            phone: l.tenant_phone,
-                            emiratesId: l.emirates_id || 'N/A',
-                            avatar: ''
-                        },
-                        property: {
-                            title: l.property_title,
-                            location: l.property_location,
-                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                            price: l.rent_amount,
-                            bedrooms: l.bedrooms,
-                            bathrooms: l.bathrooms,
-                            area: l.area_sqft,
-                            type: 'Apartment',
-                            furnished: 'Unfurnished'
-                        },
-                        startDate: l.start_date,
-                        endDate: l.end_date,
-                        duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
-                        annualRent: l.rent_amount,
-                        securityDeposit: l.security_deposit || 0,
-                        paymentSchedule: l.payments?.length || 1,
-                        payments: (l.payments || []).map(p => ({
-                            amount: p.amount,
-                            dueDate: p.due_date,
-                            status: p.payment_status,
-                            paidAt: p.paid_date
-                        })),
-                        ejariNumber: null,
-                        tenantSignedAt: l.tenant_signature_date,
-                        landlordSignedAt: l.landlord_signature_date,
-                        createdAt: l.created_at,
-                        auditLog: []
-                    })));
+                    setLlLeases(leasesRes.data.leases.map(mapLease));
                 }
             } catch (err) {
                 console.error('fetchData error:', err);
@@ -225,7 +250,7 @@ const LandlordLeases = () => {
         setLlSelectedApplication(application);
         setLlLeaseForm({
             startDate: application.requestedMoveIn || '',
-            duration: application.requestedDuration?.replace(' months', '') || '12',
+            duration: String(parseInt(application.requestedDuration) || 12),
             paymentSchedule: '4',
             securityDeposit: Math.round(application.property.price * 0.05).toString(),
             ejariResponsibility: 'tenant',
@@ -239,7 +264,6 @@ const LandlordLeases = () => {
     };
 
     const llHandleCreateLease = async () => {
-        console.log('form values:', llLeaseForm);
         if (!llSelectedApplication) return;
         if (!llLeaseForm.startDate || llLeaseForm.startDate.trim() === '') {
             alert('Please select a start date first.');
@@ -252,8 +276,14 @@ const LandlordLeases = () => {
             return;
         }
 
+        const durationMonths = parseInt(llLeaseForm.duration);
+        if (!durationMonths) {
+            alert('Please choose a lease duration.');
+            return;
+        }
+
         const endDate = new Date(llLeaseForm.startDate);
-        endDate.setMonth(endDate.getMonth() + parseInt(llLeaseForm.duration));
+        endDate.setUTCMonth(endDate.getUTCMonth() + durationMonths);
 
         try {
             const res = await api.post('/landlords/leases', {
@@ -265,8 +295,7 @@ const LandlordLeases = () => {
                 start_date: llLeaseForm.startDate,
                 end_date: endDate.toISOString().split('T')[0],
                 security_deposit: parseInt(llLeaseForm.securityDeposit) || 0,
-                payment_schedule: parseInt(llLeaseForm.paymentSchedule),
-                notice_period: parseInt(llLeaseForm.noticePeriod)
+                payment_schedule: parseInt(llLeaseForm.paymentSchedule)
             });
 
             if (res.data.success) {
@@ -275,51 +304,20 @@ const LandlordLeases = () => {
                 setLlSelectedApplication(null);
                 const leasesRes = await api.get('/landlords/leases');
                 if (leasesRes.data.success) {
-                    setLlLeases(leasesRes.data.leases.map(l => ({
-                        id: l.lease_id,
-                        status: l.lease_status,
-                        tenant: {
-                            name: l.tenant_name,
-                            email: l.tenant_email,
-                            phone: l.tenant_phone,
-                            emiratesId: l.emirates_id || 'N/A',
-                            avatar: ''
-                        },
-                        property: {
-                            title: l.property_title,
-                            location: l.property_location,
-                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
-                            price: l.rent_amount,
-                            bedrooms: l.bedrooms,
-                            bathrooms: l.bathrooms,
-                            area: l.area_sqft,
-                            type: 'Apartment',
-                            furnished: 'Unfurnished'
-                        },
-                        startDate: l.start_date,
-                        endDate: l.end_date,
-                        duration: Math.round((new Date(l.end_date) - new Date(l.start_date)) / (1000 * 60 * 60 * 24 * 30)),
-                        annualRent: l.rent_amount,
-                        securityDeposit: l.security_deposit || 0,
-                        paymentSchedule: l.payments?.length || 1,
-                        payments: (l.payments || []).map(p => ({
-                            amount: p.amount,
-                            dueDate: p.due_date,
-                            status: p.payment_status,
-                            paidAt: p.paid_date
-                        })),
-                        ejariNumber: null,
-                        tenantSignedAt: l.tenant_signature_date,
-                        landlordSignedAt: l.landlord_signature_date,
-                        createdAt: l.created_at,
-                        auditLog: []
-                    })));
+                    setLlLeases(leasesRes.data.leases.map(mapLease));
                 }
             }
         } catch (err) {
             console.error('createLease error:', err);
+            alert(err.response?.data?.message || 'Could not create the lease. Please try again.');
         }
     };
+
+    const llPreview = previewPayments(
+        llSelectedApplication?.property.price || 0,
+        parseInt(llLeaseForm.duration) || 12,
+        parseInt(llLeaseForm.paymentSchedule) || 1
+    );
 
     const llHandleLandlordSign = (leaseId) => {
         const timestamp = new Date().toISOString();
@@ -704,7 +702,7 @@ const LandlordLeases = () => {
                                     </div>
                                     <div className="ll-modal__term">
                                         <span className="ll-modal__term-label">Per Payment</span>
-                                        <span className="ll-modal__term-value">AED {llFormatPrice(llSelectedLease.annualRent / llSelectedLease.paymentSchedule)}</span>
+                                        <span className="ll-modal__term-value">AED {llFormatPrice(llSelectedLease.firstPayment)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -1029,8 +1027,8 @@ const LandlordLeases = () => {
                                             <strong>AED {llFormatPrice(llSelectedApplication.property.price)}</strong>
                                         </div>
                                         <div className="ll-form__preview-item">
-                                            <span>Per Payment ({llLeaseForm.paymentSchedule} cheques)</span>
-                                            <strong>AED {llFormatPrice(llSelectedApplication.property.price / parseInt(llLeaseForm.paymentSchedule))}</strong>
+                                            <span>Per Payment ({llPreview.count} {llPreview.count === 1 ? 'cheque' : 'cheques'} over {llLeaseForm.duration} months)</span>
+                                            <strong>AED {llFormatPrice(Math.round(llPreview.perPayment))}</strong>
                                         </div>
                                         <div className="ll-form__preview-item">
                                             <span>Security Deposit</span>
@@ -1038,10 +1036,7 @@ const LandlordLeases = () => {
                                         </div>
                                         <div className="ll-form__preview-item ll-form__preview-item--total">
                                             <span>Total Due at Signing</span>
-                                            <strong>AED {llFormatPrice(
-                                                (llSelectedApplication.property.price / parseInt(llLeaseForm.paymentSchedule)) +
-                                                parseInt(llLeaseForm.securityDeposit || 0)
-                                            )}</strong>
+                                            <strong>AED {llFormatPrice(Math.round(llPreview.perPayment) + (parseInt(llLeaseForm.securityDeposit) || 0))}</strong>
                                         </div>
                                     </div>
                                 </div>
