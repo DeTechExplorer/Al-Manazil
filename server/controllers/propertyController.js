@@ -73,7 +73,7 @@ export const getPublicProperties = async (req, res) => {
                     WHERE property_id = p.property_id AND is_primary = true
                     LIMIT 1
                 ) AS primary_image_url,
-                lpp.display_name AS landlord_display_name,
+                COALESCE(lpp.display_name, lp.full_name) AS landlord_display_name,
                 lpp.public_phone AS landlord_phone,
                 lpp.experience_years AS landlord_experience,
                 lpp.show_contact_info,
@@ -89,6 +89,7 @@ export const getPublicProperties = async (req, res) => {
                 ) AS all_images
             FROM properties p
                      LEFT JOIN landlord_public_profiles lpp ON lpp.user_id = p.landlord_user_id
+                     LEFT JOIN landlord_profiles lp ON lp.user_id = p.landlord_user_id
             WHERE ${whereClauses.join(" AND ")}
             ORDER BY p.featured DESC, p.created_at DESC
                 LIMIT $${limitIndex} OFFSET $${offsetIndex}
@@ -117,7 +118,7 @@ export const getPropertyById = async (req, res) => {
             `
       SELECT
         p.*,
-        lpp.display_name AS landlord_display_name,
+        COALESCE(lpp.display_name, lp.full_name) AS landlord_display_name,
         lpp.about_section AS landlord_about,
         lpp.profile_photo_url AS landlord_profile_photo,
         lpp.public_phone AS landlord_phone,
@@ -127,6 +128,8 @@ export const getPropertyById = async (req, res) => {
       FROM properties p
       LEFT JOIN landlord_public_profiles lpp 
         ON lpp.user_id = p.landlord_user_id
+      LEFT JOIN landlord_profiles lp
+        ON lp.user_id = p.landlord_user_id
       WHERE p.property_id = $1
       `,
             [id]
