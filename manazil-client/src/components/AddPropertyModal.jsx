@@ -44,17 +44,6 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         setPrediction(null);
         setPredictionError('');
         const coords = CITY_COORDS[formData.emirate] || { lat: 25.2, lng: 55.27 };
-        console.log('predicting with:', {
-            beds: parseInt(formData.type === 'Studio' ? 0 : formData.bedrooms),
-            baths: parseInt(formData.bathrooms),
-            area_sqft: parseFloat(formData.area),
-            city: formData.emirate,
-            location: formData.neighbourhood,
-            property_type: formData.type,
-            furnishing: formData.furnished || 'unfurnished',
-            latitude: coords.lat,
-            longitude: coords.lng,
-        });
 
         try {
             const response = await api.post('/properties/predict-rent', {
@@ -70,7 +59,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
             });
             if (response.data.success) setPrediction(response.data.prediction);
         } catch (err) {
-            setPredictionError('Could not get prediction. Please try again.');
+            setPredictionError(err.response?.data?.message || 'Could not get prediction. Please try again.');
         } finally {
             setIsPredicting(false);
         }
@@ -101,7 +90,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
     const CITY_COORDS = {
         Dubai:            { lat: 25.1155, lng: 55.2434 },
         'Abu Dhabi':      { lat: 24.4420, lng: 54.5533 },
-        Sharjah:          { lat: 25.1572, lng: 55.2442 },
+        Sharjah:          { lat: 25.3463, lng: 55.4209 },
         Ajman:            { lat: 25.3943, lng: 55.4853 },
         'Ras Al Khaimah': { lat: 25.7284, lng: 55.8453 },
         Fujairah:         { lat: 25.3127, lng: 56.3149 },
@@ -588,7 +577,9 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                                         <span className="ai-suggestion-period">/year</span>
                                     </div>
                                     <p className="ai-suggestion-note">
-                                        Based on similar properties in {formData.neighbourhood}. You set the final price.
+                                        {prediction.confidence === 'lower'
+                                            ? `Lower confidence: we have few listings in ${formData.neighbourhood}, so the range is wider. You set the final price.`
+                                            : `Based on similar properties in ${formData.neighbourhood}. You set the final price.`}
                                     </p>
                                     <button
                                         className="ai-use-btn"
