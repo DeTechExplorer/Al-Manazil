@@ -167,7 +167,8 @@ CREATE TABLE viewings (
                           scheduled_date TIMESTAMP NOT NULL,
                           status VARCHAR(20) DEFAULT 'scheduled' CHECK (status IN
                                                                         ('scheduled', 'confirmed', 'completed', 'cancelled')),
-                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                          application_unlocked BOOLEAN DEFAULT false
 );
 
 -- Applications (after viewing)
@@ -187,7 +188,14 @@ CREATE TABLE applications (
                               status VARCHAR(20) DEFAULT 'submitted' CHECK (status IN
                                                                             ('submitted', 'under_review', 'approved', 'rejected')),
                               additional_comments TEXT,
-                              submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                              submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+-- Tenant details sent with the application
+                              employment_status VARCHAR(50),
+                              employer VARCHAR(255),
+                              position VARCHAR(255),
+                              monthly_income DECIMAL(10,2),
+                              number_of_residents INTEGER DEFAULT 1
 );
 
 -- Active leases
@@ -285,6 +293,21 @@ CREATE TABLE maintenance_messages (
                                       is_read BOOLEAN DEFAULT false,
                                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Landlord-tenant messages
+CREATE TABLE messages (
+                          message_id SERIAL PRIMARY KEY,
+                          lease_id INTEGER REFERENCES leases(lease_id) ON DELETE CASCADE,
+                          sender_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                          receiver_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                          content TEXT NOT NULL,
+                          is_read BOOLEAN DEFAULT false,
+                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                          property_id INTEGER REFERENCES properties(property_id) ON DELETE SET NULL
+);
+CREATE INDEX idx_messages_lease_id ON messages(lease_id);
+CREATE INDEX idx_messages_sender_id ON messages(sender_id);
+CREATE INDEX idx_messages_user_pair ON messages(sender_id, receiver_id);
 
 -- Bidirectional reviews
 CREATE TABLE reviews (
