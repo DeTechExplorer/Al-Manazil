@@ -1,12 +1,3 @@
-"""Rent prediction service.
-
-    uvicorn predict:app --port 8000
-
-POST /predict with the property details and get back a yearly rent range.
-The model only uses the area name to find where the property is; if the area
-is not in the training data, the map position sent with the request is used
-and the answer is marked as lower confidence with a wider range.
-"""
 from pathlib import Path
 
 import joblib
@@ -65,7 +56,6 @@ def estimate(f: PropertyFeatures) -> dict:
     if area is not None:
         location, lat, lon, listings = area.Location, area.latitude, area.longitude, int(area.listings)
     else:
-        # Area not in the data: rely on the map position (or the city centre)
         location, listings = f.location.strip(), 0
         if f.latitude is not None and f.longitude is not None:
             lat, lon = f.latitude, f.longitude

@@ -1,5 +1,3 @@
-"""Model inputs, shared by train.py and predict.py so training and the live
-service always build them the same way."""
 import numpy as np
 import pandas as pd
 
@@ -7,7 +5,6 @@ FEATURES = ["Beds", "Baths", "log_area", "Latitude", "Longitude", "km_to_centre"
             "City", "Location", "Type", "Furnishing"]
 CATEGORICAL = ["City", "Location", "Type", "Furnishing"]
 
-# Main business district of each city, used for "distance to centre"
 CITY_CENTRES = {
     "Dubai": (25.1972, 55.2744),           # Downtown Dubai
     "Abu Dhabi": (24.4890, 54.3560),       # Corniche
@@ -27,7 +24,6 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 
 def area_key(city, location):
-    """Area names repeat across emirates (e.g. Al Rawda), so areas are keyed by city too."""
     return city + " | " + location
 
 

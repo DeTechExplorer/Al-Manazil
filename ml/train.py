@@ -1,12 +1,3 @@
-"""Train the rent model.
-
-    python train.py data/dubai_properties.csv
-
-Cleans the listings, holds out 20% as a test set, measures the model with
-cross-validation (including areas it has never seen), tests it once on the
-held-out 20%, then refits on all listings and saves models/rent_model_v2.joblib
-and metrics.json.
-"""
 import json
 import sys
 from datetime import date
@@ -24,20 +15,19 @@ from features import CATEGORICAL, area_key, make_features
 SEED = 42
 ROUNDS = 1500
 PARAMS = dict(
-    objective="huber", alpha=0.3,          # huber: less pulled by odd asking prices
+    objective="huber", alpha=0.3,
     learning_rate=0.03, num_leaves=127, min_data_in_leaf=10,
     feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
     cat_smooth=10, min_data_per_group=20, max_cat_to_onehot=8,
     verbose=-1, seed=SEED, num_threads=2,
 )
-NORMAL_CONFIDENCE_MIN_LISTINGS = 30        # areas with fewer listings are marked "lower"
-RANGE = (0.10, 0.90)                       # price range should hold the real rent ~80% of the time
+NORMAL_CONFIDENCE_MIN_LISTINGS = 30
+RANGE = (0.10, 0.90)
 
 HERE = Path(__file__).parent
 
 
 def target(df):
-    """The model learns rent per sqft (log), which is smoother than total rent."""
     return np.log(df["Rent"].values / df["Area_in_sqft"].values)
 
 
@@ -83,7 +73,6 @@ def confidence(df, counts):
 
 
 def range_factors(y_true, y_pred):
-    """How far real rents fall from the prediction, as multipliers (10th and 90th percentile)."""
     log_err = np.log(y_true / y_pred)
     lo, hi = np.quantile(log_err, RANGE)
     return float(np.exp(lo)), float(np.exp(hi))
@@ -110,7 +99,6 @@ def main(csv_path):
     groups = area_key(train["City"], train["Location"]).values
     oof_unseen = out_of_fold(train, GroupKFold(5), groups=groups)
 
-    # Price ranges from the model's own out-of-fold errors
     conf_train = confidence(train, area_counts(train))
     factors = {
         "normal": range_factors(y_train[conf_train == "normal"], oof[conf_train == "normal"]),
@@ -152,8 +140,6 @@ def main(csv_path):
 
     print("Refitting on all listings for the shipped model")
     final_model, final_cats = fit(df)
-    # Area positions exactly as the model saw them in training; areas that lost
-    # all their listings in cleaning still get a position from the raw data
     areas = (df.groupby(["City", "Location"])
                .agg(latitude=("Latitude", "median"), longitude=("Longitude", "median"), listings=("Rent", "size"))
                .reset_index())

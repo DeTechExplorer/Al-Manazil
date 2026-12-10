@@ -1,9 +1,3 @@
-"""Sense checks for a trained model. Run after train.py:
-
-    python check_model.py
-
-Exits with an error if any check fails.
-"""
 import sys
 
 from predict import AREAS, PropertyFeatures, estimate
@@ -22,7 +16,6 @@ def rent(city, location, beds=2, baths=2, area=1200, kind="apartment", furnishin
                                      property_type=kind, furnishing=furnishing, latitude=lat, longitude=lon))
 
 
-# Same 2-bed, 1,200 sqft flat in different emirates
 dubai = rent("Dubai", "Dubai Marina")["predicted_mid"]
 abu_dhabi = rent("Abu Dhabi", "Al Reem Island")["predicted_mid"]
 sharjah = rent("Sharjah", "Al Taawun")["predicted_mid"]
@@ -69,7 +62,6 @@ for name, args in {"City without data": ("Riyadh", "Olaya"),
     except ValueError as e:
         check(f"{name} is rejected", True, str(e))
 
-# Every neighbourhood offered in the app's Add Property form
 FORM_AREAS = {
     "Dubai": ["Jumeirah Village Circle (JVC)", "Downtown Dubai", "Dubai Marina", "Business Bay", "Dubai Creek Harbour",
               "Palm Jumeirah", "Meydan City", "Dubai Hills Estate", "Jumeirah Beach Residence (JBR)", "Mohammed Bin Rashid City"],

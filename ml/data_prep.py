@@ -1,11 +1,9 @@
-"""Cleaning rules for the Bayut rental listings (Kaggle: Real Estate Goldmine)."""
 import numpy as np
 import pandas as pd
 
 HOME_TYPES = ["Apartment", "Villa", "Townhouse", "Penthouse", "Hotel Apartment"]
 SNAPSHOT_START = "2023-10-01"
 
-# Rough box around the UAE; anything outside is a bad pin
 UAE_LAT = (22.5, 26.5)
 UAE_LON = (51.0, 56.5)
 
@@ -34,8 +32,6 @@ def clean_listings(raw: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     df = df[rent_per_sqft.between(10, 600)]
     steps.append(("rent per sqft AED 10-600", len(df)))
 
-    # Listings priced more than 4x above or below the norm for the same kind of
-    # home in the same area are almost always typos or sale prices
     kind = np.where(df["Type"].isin(["Villa", "Townhouse"]), "house", "flat")
     rent_per_sqft = df["Rent"] / df["Area_in_sqft"]
     group = rent_per_sqft.groupby([df["City"], df["Location"], kind])
@@ -44,8 +40,6 @@ def clean_listings(raw: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     df = df[~far_off]
     steps.append(("far from area norm removed", len(df)))
 
-    # Pins outside the UAE become missing, then every missing pin is filled
-    # with the typical position of its area (or its city as a last resort)
     bad_pin = ~(df["Latitude"].between(*UAE_LAT) & df["Longitude"].between(*UAE_LON))
     df.loc[bad_pin, ["Latitude", "Longitude"]] = np.nan
     for cols in (["City", "Location"], ["City"]):
