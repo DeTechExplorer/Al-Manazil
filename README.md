@@ -79,6 +79,8 @@ npm install
 npm run dev               # http://localhost:5002/api/health
 ```
 
+Email and image uploads are optional for local testing. With no email settings, sign-up codes are printed in this terminal. Property photos need a free Cloudinary account (`CLOUDINARY_*` in `server/.env`); everything else works without it.
+
 **3. Rent model service**
 
 Download `manazil_rent_model.pkl` from this repository's Releases page into `ml/`, then:
