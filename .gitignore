@@ -42,3 +42,4 @@ venv/
 # ML model and raw data (the model is published as a release asset)
 ml/*.pkl
 ml/data/
+ml/models/

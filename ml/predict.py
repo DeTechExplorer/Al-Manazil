@@ -1,94 +1,103 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pathlib import Path
+
 import joblib
 import numpy as np
 import pandas as pd
-import os
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
-app = FastAPI()
+from data_prep import UAE_LAT, UAE_LON
+from features import make_features
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+MODEL_PATH = Path(__file__).parent / "models" / "rent_model_v2.joblib"
+bundle = joblib.load(MODEL_PATH)
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "manazil_rent_model.pkl")
-model = joblib.load(MODEL_PATH)
+AREAS = {(r.City.lower(), r.Location.lower()): r for r in bundle["areas"].itertuples()}
+CITIES = {c.lower(): c for c in bundle["city_positions"]}
+
+TYPES = {
+    "apartment": "Apartment", "studio": "Apartment", "duplex": "Apartment",
+    "villa": "Villa", "townhouse": "Townhouse", "penthouse": "Penthouse",
+    "hotel apartment": "Hotel Apartment",
+}
+
+app = FastAPI(title="Manazil rent estimate")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
 
 class PropertyFeatures(BaseModel):
-    beds: int
-    baths: int
-    area_sqft: float
+    beds: int = Field(ge=0, le=12)
+    baths: int = Field(ge=0, le=12)
+    area_sqft: float = Field(ge=150, le=30000)
     city: str
     location: str
     property_type: str
     furnishing: str
-    latitude: float
-    longitude: float
+    latitude: float | None = None
+    longitude: float | None = None
 
-CITY_COORDS = {
-    "Dubai":          {"lat": 25.1155, "lng": 55.2434},
-    "Abu Dhabi":      {"lat": 24.4420, "lng": 54.5533},
-    "Sharjah":        {"lat": 25.1572, "lng": 55.2442},
-    "Ajman":          {"lat": 25.3943, "lng": 55.4853},
-    "Ras Al Khaimah": {"lat": 25.7284, "lng": 55.8453},
-    "Fujairah":       {"lat": 25.3127, "lng": 56.3149},
-    "Umm Al Quwain":  {"lat": 25.5136, "lng": 55.5787},
-    "Al Ain":         {"lat": 24.2188, "lng": 55.7106},
-}
+
+def in_uae(lat, lon):
+    return UAE_LAT[0] <= lat <= UAE_LAT[1] and UAE_LON[0] <= lon <= UAE_LON[1]
+
+
+def estimate(f: PropertyFeatures) -> dict:
+    city = CITIES.get(f.city.strip().lower())
+    if city is None:
+        raise ValueError(f"No rent data for '{f.city}'. Supported: {', '.join(sorted(CITIES.values()))}")
+    if f.latitude is not None and f.longitude is not None and not in_uae(f.latitude, f.longitude):
+        raise ValueError("The map position is outside the UAE")
+    prop_type = TYPES.get(f.property_type.strip().lower())
+    if prop_type is None:
+        raise ValueError(f"Unknown property type '{f.property_type}'")
+
+    area = AREAS.get((city.lower(), f.location.strip().lower()))
+    if area is not None:
+        location, lat, lon, listings = area.Location, area.latitude, area.longitude, int(area.listings)
+    else:
+        location, listings = f.location.strip(), 0
+        if f.latitude is not None and f.longitude is not None:
+            lat, lon = f.latitude, f.longitude
+        else:
+            pos = bundle["city_positions"][city]
+            lat, lon = pos["Latitude"], pos["Longitude"]
+
+    row = pd.DataFrame([{
+        "Beds": f.beds, "Baths": max(f.baths, 1), "Area_in_sqft": f.area_sqft,
+        "City": city, "Location": location, "Type": prop_type,
+        "Furnishing": "Furnished" if f.furnishing.strip().lower() == "furnished" else "Unfurnished",
+        "Latitude": lat, "Longitude": lon,
+    }])
+    mid = float(np.exp(bundle["model"].predict(make_features(row, bundle["categories"]))[0]) * f.area_sqft)
+
+    if listings >= bundle["normal_confidence_min_listings"]:
+        confidence, factors = "normal", bundle["range_factors"]["normal"]
+    elif listings > 0:
+        confidence, factors = "lower", bundle["range_factors"]["lower"]
+    else:
+        confidence, factors = "lower", bundle["range_factors"]["unseen"]
+
+    return {
+        "predicted_min": int(round(mid * factors[0], -3)),
+        "predicted_max": int(round(mid * factors[1], -3)),
+        "predicted_mid": int(round(mid, -3)),
+        "currency": "AED",
+        "period": "year",
+        "confidence": confidence,
+        "area_listings": listings,
+        "model_version": bundle["version"],
+    }
+
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "model_version": bundle["version"], "trained": bundle["trained"]}
+
 
 @app.post("/predict")
 def predict(features: PropertyFeatures):
-    furnishing_map = {
-        "furnished":     "Furnished",
-        "unfurnished":   "Unfurnished",
-        "semi-furnished":"Unfurnished",
-    }
-    furnishing = furnishing_map.get(features.furnishing.lower(), "Unfurnished")
-
-    type_map = {
-        "apartment": "Apartment",
-        "villa":     "Villa",
-        "studio":    "Apartment",
-        "townhouse": "Townhouse",
-        "penthouse": "Penthouse",
-        "duplex":    "Apartment",
-    }
-    property_type = type_map.get(features.property_type.lower(), "Apartment")
-
-    beds = 0 if features.beds == 0 else features.beds
-
-    df = pd.DataFrame([{
-        "Beds":         beds,
-        "Baths":        features.baths,
-        "Area_in_sqft": features.area_sqft,
-        "City":         features.city,
-        "Location":     features.location,
-        "Type":         property_type,
-        "Furnishing":   furnishing,
-        "Latitude":     features.latitude,
-        "Longitude":    features.longitude,
-    }])
-
-    log_pred = model.predict(df)[0]
-    predicted = float(np.expm1(log_pred))
-
-    margin = 0.15
-    predicted_min = round(predicted * (1 - margin), -3)
-    predicted_max = round(predicted * (1 + margin), -3)
-    predicted_mid = round(predicted, -3)
-
-    return {
-        "predicted_min": int(predicted_min),
-        "predicted_max": int(predicted_max),
-        "predicted_mid": int(predicted_mid),
-        "currency": "AED",
-        "period": "year"
-    }
+    try:
+        return estimate(features)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))

@@ -421,7 +421,8 @@ export const submitViewingRequest = async (req, res) => {
 export const predictRent = async (req, res) => {
     const { beds, baths, area_sqft, city, location, property_type, furnishing, latitude, longitude } = req.body;
 
-    if (!beds || !baths || !area_sqft || !city || !location || !property_type || !furnishing) {
+    const missing = [beds, baths, area_sqft].some(v => v === undefined || v === null || v === "");
+    if (missing || !city || !location || !property_type || !furnishing) {
         return res.status(400).json({ message: "Missing required fields" });
     }
 
@@ -433,6 +434,11 @@ export const predictRent = async (req, res) => {
             body: JSON.stringify({ beds, baths, area_sqft, city, location, property_type, furnishing, latitude, longitude })
         });
 
+        if (response.status === 422) {
+            const body = await response.json();
+            const detail = typeof body.detail === "string" ? body.detail : "These property details can't be priced";
+            return res.status(400).json({ message: detail });
+        }
         if (!response.ok) {
             throw new Error("Prediction service error");
         }
