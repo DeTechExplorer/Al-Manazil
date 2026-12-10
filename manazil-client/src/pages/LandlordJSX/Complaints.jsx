@@ -53,6 +53,7 @@ export default function Complaints() {
             location: c.property_location
         },
         category: c.category,
+        priority: (c.priority || 'medium').toLowerCase(),
         issue: c.title,
         description: c.description,
         images: [],
@@ -399,6 +400,41 @@ export default function Complaints() {
                                         </div>
                                     )}
 
+                                    <div className="detail-section notes-section">
+                                        <h5><MessageSquare size={16} /> Updates ({selectedComplaint.notes.length})</h5>
+                                        {selectedComplaint.notes.length > 0 && (
+                                            <div className="notes-list">
+                                                {selectedComplaint.notes.map(note => (
+                                                    <div key={note.id} className="note-item">
+                                                        <div className="note-header">
+                                                            <span className="note-by">{note.by === 'Landlord' ? 'You' : note.byName}</span>
+                                                            <span className="note-time">{note.date} · {note.time}</span>
+                                                        </div>
+                                                        <p className="note-text">{note.text}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {selectedComplaint.status !== 'resolved' && (
+                                            <div className="add-note">
+                                                <textarea
+                                                    rows={3}
+                                                    placeholder="Reply to the tenant..."
+                                                    value={newNote}
+                                                    onChange={(e) => setNewNote(e.target.value)}
+                                                />
+                                                <button
+                                                    className="btn-send-note"
+                                                    disabled={!newNote.trim()}
+                                                    onClick={() => addNote(selectedComplaint.id)}
+                                                >
+                                                    <Send size={16} />
+                                                    Send Reply
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     {selectedComplaint.status === 'resolved' && selectedComplaint.resolvedOn && (
                                         <div className="resolved-banner">
                                             <CheckCheck size={20} />
@@ -408,6 +444,16 @@ export default function Complaints() {
                                 </div>
 
                                 <div className="detail-actions">
+                                    {selectedComplaint.status === 'submitted' && (
+                                        <button
+                                            className="btn-action btn-reopen"
+                                            onClick={() => updateStatus(selectedComplaint.id, 'in-progress')}
+                                        >
+                                            <Clock size={16} />
+                                            Start Work
+                                        </button>
+                                    )}
+
                                     {selectedComplaint.status === 'in-progress' && (
                                         <button
                                             className="btn-action btn-resolve"
