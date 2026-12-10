@@ -228,12 +228,22 @@ const TenantApplications = () => {
 
     const taHandleSubmitApplication = async () => {
         if (!taSelectedProperty) return;
+        if (!taApplicationForm.moveInDate) {
+            alert('Please choose your preferred move-in date.');
+            return;
+        }
+
+        // Send the chosen lease length as an end date so the landlord sees it
+        const endDate = new Date(taApplicationForm.moveInDate);
+        endDate.setUTCMonth(endDate.getUTCMonth() + (parseInt(taApplicationForm.leaseDuration) || 12));
+
         try {
             const response = await api.post('/tenants/applications', {
                 property_id: taSelectedProperty.property?.id,
                 landlord_user_id: taSelectedProperty.landlord?.id,
                 requested_rental_type: taApplicationForm.rentalType,
                 requested_start_date: taApplicationForm.moveInDate,
+                requested_end_date: endDate.toISOString().split('T')[0],
                 additional_comments: taApplicationForm.message,
                 employment_status: taApplicationForm.employmentStatus,
                 employer: taApplicationForm.employer,
@@ -288,6 +298,7 @@ const TenantApplications = () => {
             }
         } catch (err) {
             console.error('submitApplication error:', err);
+            alert(err.response?.data?.message || 'Could not submit your application. Please try again.');
         }
     };
 
