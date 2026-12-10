@@ -26,7 +26,7 @@ Built as a final-year capstone project for the BSc in Computer Science and Artif
 ```
 React client (Vite)  ──►  Express REST API (Node.js)  ──►  PostgreSQL
                                    │
-                                   └──►  Rent model service (FastAPI + scikit-learn)
+                                   └──►  Rent model service (FastAPI + LightGBM)
 ```
 
 Authentication uses JWT with separate tenant and landlord roles. Passwords are hashed with bcrypt.
@@ -36,28 +36,59 @@ Authentication uses JWT with separate tenant and landlord roles. Passwords are h
 | Frontend | React 19, React Router, Axios, Vite |
 | Backend | Node.js, Express, JWT, bcrypt, Nodemailer, Cloudinary |
 | Database | PostgreSQL 16 (Docker) |
-| Machine learning | Python, scikit-learn, pandas, FastAPI |
+| Machine learning | Python, LightGBM, scikit-learn, pandas, FastAPI |
 
 ## Rent prediction model
 
-Training notebook: [`ml/notebooks/RentalPricePrediction.ipynb`](ml/notebooks/RentalPricePrediction.ipynb) (Google Colab).
+Version 2 covers all seven emirates. Code: [`ml/train.py`](ml/train.py) (training), [`ml/predict.py`](ml/predict.py) (service), [`ml/check_model.py`](ml/check_model.py) (sense checks). Results: [`ml/metrics.json`](ml/metrics.json).
 
-- **Data:** [Dubai Real Estate Goldmine – UAE Rental Market Data](https://www.kaggle.com/datasets/azharsaleem/real-estate-goldmine-dubai-uae-rental-market) on Kaggle, listings collected from Bayut in early 2024. After cleaning, the model uses 23,214 listings from Abu Dhabi and Ajman.
-- **Features:** bedrooms, bathrooms, area, city, location, property type, furnishing, latitude and longitude. The target is yearly rent, log-transformed for training.
-- **Model:** a scikit-learn pipeline (scaling and one-hot encoding) with a Random Forest, tuned with `RandomizedSearchCV` (20 candidates, 3-fold cross-validation). Linear Regression is the baseline.
+**Data.** [Real Estate Goldmine – Dubai UAE Rental Market](https://www.kaggle.com/datasets/azharsaleem/real-estate-goldmine-dubai-uae-rental-market) on Kaggle: 73,742 Bayut rental listings across the UAE. Cleaning keeps 61,616:
 
-Results on a 20% hold-out test set:
+- listings posted from October 2023 to April 2024, so prices come from one market snapshot
+- single homes only (no whole buildings, floors or plots)
+- repeat listings of the same home removed, so the same unit can't appear in both training and test data
+- impossible sizes or prices removed, plus 54 listings priced more than 4× away from the norm for their area (typos and sale prices)
+- map pins outside the UAE corrected using the area's typical position
 
-| Metric | Linear Regression | Random Forest |
+**Model.** LightGBM predicting log rent per sqft from bedrooms, bathrooms, size, emirate, area, property type, furnishing, map position and distance to the city centre. Huber loss keeps odd asking prices from pulling the model around. `Rent_per_sqft` and `Rent_category` in the dataset are calculated from the rent, so they are not used as inputs (that would leak the answer).
+
+**How it was chosen.** Five-fold cross-validation on the training data, scored on typical (median) error:
+
+| Approach | Known areas | Areas never seen in training |
 |---|---|---|
-| MAE | AED 24,094 | AED 16,231 |
-| RMSE | AED 50,614 | AED 40,434 |
-| R² | 0.695 | 0.805 |
-| MAPE | – | 13.0% |
+| Area median rent per sqft × size (baseline) | 15.3% | 28.3% |
+| Linear regression | 13.9% | – |
+| Random Forest, one-hot encoding (v1 approach) | 9.7% | 20.1% |
+| Gradient boosting + neighbourhood-rent features | 11.1% | 23.4% |
+| **LightGBM (chosen)** | **9.7%** | 23.9% |
 
-The service returns a range of ±15% around the estimate, rounded to the nearest AED 1,000.
+LightGBM matched the best accuracy on known areas with a 7 MB model, versus 93 MB for the v1 Random Forest trained on a third of the data, and it was quick to retrain. Features built from nearby listings' rents were tested and dropped: they made unseen areas worse, because the model learned to trust them too much.
 
-**Limitations:** the model was trained on Abu Dhabi and Ajman listings only, so estimates for other emirates are less reliable. It learns from asking rents in listings, not signed contracts.
+**Results on the 20% test set** (12,324 listings, used once at the end):
+
+| Metric | Result |
+|---|---|
+| Median error | 9.5% |
+| Mean error (MAPE) | 13.4% |
+| Within 10% / 20% of the real rent | 52% / 79% |
+| MAE | AED 23,262 |
+| R² | 0.825 |
+
+By emirate, the median error is 9.1% in Dubai, 9.7% in Abu Dhabi, 9.8% in Ajman, 9.9% in Al Ain, 10.2% in Sharjah and 11.3% in Ras Al Khaimah. Fujairah and Umm Al Quwain have very few listings (17 and 47), so their estimates are rough.
+
+**Price range and confidence.** The range comes from the model's own cross-validation errors, set so that it contains the real rent 80% of the time. On the test set it did so 80.3% of the time. Areas with fewer than 30 listings are marked lower confidence and get a wider range. Areas the model has never seen use the map position, are marked lower confidence and get a wider range again.
+
+**Limitations.** These are asking rents from late 2023 to early 2024, not signed contracts, and rents have risen since, so estimates are likely to be on the low side today. Unseen areas have a typical error of about 24%.
+
+**Retraining.** Download the dataset into `ml/data/`, then:
+
+```bash
+cd ml
+python train.py data/dubai_properties.csv   # about 2 minutes, writes models/rent_model_v2.joblib and metrics.json
+python check_model.py                       # sense checks, fails if any check fails
+```
+
+Version 1 (Abu Dhabi only, Random Forest) is in [`ml/notebooks/RentalPricePrediction.ipynb`](ml/notebooks/RentalPricePrediction.ipynb) and the v1.0 release.
 
 ## Running locally
 
@@ -83,11 +114,11 @@ Email and image uploads are optional for local testing. With no email settings, 
 
 **3. Rent model service**
 
-Download `manazil_rent_model.pkl` from this repository's Releases page into `ml/`, then:
+Download `rent_model_v2.joblib` from the v2.0 release into `ml/models/` (or train it, see above), then:
 
 ```bash
 cd ml
-pip install -r requirements.txt
+pip install -r requirements.txt   # on macOS, run `brew install libomp` first (LightGBM needs it)
 uvicorn predict:app --port 8000
 ```
 
@@ -106,7 +137,7 @@ npm run dev               # http://localhost:5173
 manazil-client/      React front end (tenant and landlord portals)
 server/              Express API: routes, controllers, auth middleware, email and image helpers
 db/schema/           PostgreSQL schema (init.sql)
-ml/                  FastAPI rent-prediction service and training notebook
+ml/                  Rent model: training, sense checks and FastAPI prediction service
 docker-compose.yml   Local PostgreSQL
 ```
 
