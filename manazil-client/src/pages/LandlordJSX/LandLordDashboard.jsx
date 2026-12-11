@@ -5,6 +5,7 @@ import '../../css/Landlord/LandLordDashboard.css';
 import AddPropertyModal from '../../components/AddPropertyModal.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 import api from '../../api/axiosClient.js';
+import { toPropertyPayload, uploadPropertyImages, photoFailureMessage } from '../../api/properties.js';
 
 import {
     Home, Plus, Users, MessageSquare, CreditCard, Star,
@@ -34,30 +35,11 @@ export default function LandlordDashboard() {
 
     const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
     const handleSaveProperty = async (propertyData) => {
-        try {
-            const response = await api.post('/properties', {
-                title: propertyData.title,
-                description: propertyData.description || '',
-                location: propertyData.neighbourhood || propertyData.address,
-                emirate: propertyData.emirate,
-                bedrooms: parseInt(propertyData.bedrooms) || 0,
-                bathrooms: parseInt(propertyData.bathrooms) || 0,
-                area_sqft: parseInt(propertyData.area) || null,
-                yearly_rate: parseFloat(propertyData.rent) || null,
-                monthly_rate: propertyData.rent ? parseFloat(propertyData.rent) / 12 : null,
-                rental_types: ['yearly', 'monthly'],
-                property_type: propertyData.type?.toLowerCase() || 'apartment',
-                furnishing_status: propertyData.furnished?.toLowerCase() || 'unfurnished',
-                available_from: propertyData.availableFrom || null,
-                amenities: propertyData.amenities || [],
-                parking: propertyData.parking || null,
-            });
-            if (response.data.property_id) {
-                setIsAddPropertyModalOpen(false);
-            }
-        } catch (error) {
-            console.log('New property saved:', propertyData);
-        }
+        const response = await api.post('/properties', toPropertyPayload(propertyData));
+        const failed = await uploadPropertyImages(response.data.property_id, propertyData.images || []);
+        setIsAddPropertyModalOpen(false);
+        fetchDashboardData();
+        if (failed) alert(photoFailureMessage(failed));
     };
 
 
