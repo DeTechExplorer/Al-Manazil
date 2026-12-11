@@ -389,13 +389,15 @@ export const getSavedProperties = async (req, res) => {
                 sp.saved_id, sp.property_id, sp.personal_notes, sp.saved_at,
                 p.title, p.location, p.emirate, p.bedrooms, p.bathrooms,
                 p.area_sqft, p.monthly_rate, p.yearly_rate, p.rental_types, p.property_status,
-                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                lp.full_name as landlord_name,
+                CASE WHEN lpp.show_contact_info THEN lpp.public_phone END as landlord_phone,
                 ${IS_LISTED} AS is_available,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
              FROM saved_properties sp
              JOIN properties p ON sp.property_id = p.property_id
              LEFT JOIN landlord_profiles lp ON p.landlord_user_id = lp.user_id
+             LEFT JOIN landlord_public_profiles lpp ON p.landlord_user_id = lpp.user_id
              WHERE sp.user_id = $1
              ORDER BY sp.saved_id, sp.saved_at DESC `,
             [user_id]

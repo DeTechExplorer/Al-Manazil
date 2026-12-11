@@ -723,7 +723,11 @@ const PropertyListings = () => {
                                                 <a href={`tel:${plLandlordProfile.phone}`} className="pl-mini-modal__link">
                                                     {plLandlordProfile.phone}
                                                 </a>
-                                            ) : <span>N/A</span>}
+                                            ) : plLandlordProfile.contact_requires_login ? (
+                                                <button className="pl-mini-modal__link pl-mini-modal__link-btn" onClick={() => navigate(loginRedirect())}>
+                                                    Log in to see
+                                                </button>
+                                            ) : <span>Not shared, use Message Landlord</span>}
                                         </div>
                                         <div className="pl-mini-modal__row">
                                             <span>Member Since</span>

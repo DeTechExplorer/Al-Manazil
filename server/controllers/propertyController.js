@@ -79,9 +79,7 @@ export const getPublicProperties = async (req, res) => {
                     LIMIT 1
                 ) AS primary_image_url,
                 COALESCE(lpp.display_name, lp.full_name) AS landlord_display_name,
-                lpp.public_phone AS landlord_phone,
                 lpp.experience_years AS landlord_experience,
-                lpp.show_contact_info,
                 COALESCE(
                         (SELECT json_agg(amenity_name ORDER BY amenity_name)
                          FROM property_amenities WHERE property_id = p.property_id),
@@ -127,10 +125,7 @@ export const getPropertyById = async (req, res) => {
         COALESCE(lpp.display_name, lp.full_name) AS landlord_display_name,
         lpp.about_section AS landlord_about,
         lpp.profile_photo_url AS landlord_profile_photo,
-        lpp.public_phone AS landlord_phone,
-        lpp.public_email AS landlord_email,
-        lpp.experience_years AS landlord_experience,
-        lpp.show_contact_info
+        lpp.experience_years AS landlord_experience
       FROM properties p
       LEFT JOIN landlord_public_profiles lpp 
         ON lpp.user_id = p.landlord_user_id

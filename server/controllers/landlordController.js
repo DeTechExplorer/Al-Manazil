@@ -840,27 +840,26 @@ export const getLandlordPublicProfile = async (req, res) => {
     const { id } = req.params;
     try {
         const result = await pool.query(`
-            SELECT lp.full_name, lp.phone, lp.verification_status,
-                   lpp.display_name, lpp.experience_years, lpp.public_phone,
+            SELECT lp.full_name, lp.verification_status,
+                   lpp.display_name, lpp.experience_years, lpp.public_phone, lpp.show_contact_info,
                    u.created_at,
-                   COUNT(DISTINCT p.property_id) as properties_count
+                   (SELECT COUNT(*) FROM properties p WHERE p.landlord_user_id = u.user_id) AS properties_count
             FROM users u
             LEFT JOIN landlord_profiles lp ON u.user_id = lp.user_id
             LEFT JOIN landlord_public_profiles lpp ON u.user_id = lpp.user_id
-            LEFT JOIN properties p ON u.user_id = p.landlord_user_id
-            WHERE u.user_id = $1 AND u.role = 'landlord'
-            GROUP BY lp.full_name, lp.phone, lp.verification_status,
-                     lpp.display_name, lpp.experience_years, lpp.public_phone, u.created_at
+            WHERE u.user_id = $1 AND u.role = 'landlord' AND u.is_active = true
         `, [id]);
 
         if (result.rowCount === 0) return res.status(404).json({ message: 'Landlord not found' });
 
         const row = result.rows[0];
+        const signedInTenant = req.user?.role === 'tenant';
         return res.json({
             success: true,
             profile: {
                 name: row.display_name || row.full_name,
-                phone: row.public_phone || row.phone,
+                phone: signedInTenant && row.show_contact_info ? row.public_phone || null : null,
+                contact_requires_login: !signedInTenant,
                 verification_status: row.verification_status,
                 experience_years: row.experience_years,
                 properties_count: row.properties_count,
