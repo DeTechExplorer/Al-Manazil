@@ -12,7 +12,7 @@ import '../../css/TenantCSS/TenantSettings.css';
 
 export default function LandlordSettings() {
     const navigate = useNavigate();
-    const { user, logout, updateUser } = useAuth();
+    const { user, logout, login, updateUser } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -133,16 +133,17 @@ export default function LandlordSettings() {
 
     const handleChangePassword = async (e) => {
         e.preventDefault();
-        if (!validatePassword()) return;
-        setIsChangingPassword(true);
         setError('');
         setSuccess('');
+        if (!validatePassword()) return;
+        setIsChangingPassword(true);
         try {
             const response = await api.put('/landlords/change-password', {
                 current_password: passwordData.current_password,
                 new_password: passwordData.new_password
             });
             if (response.data.success) {
+                if (response.data.token) login(response.data.token, user);
                 setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
                 setSuccess('Password changed successfully!');
                 setTimeout(() => setSuccess(''), 3000);
@@ -153,6 +154,7 @@ export default function LandlordSettings() {
             setIsChangingPassword(false);
         }
     };
+
 
     const formatDate = (dateString) => {
         if (!dateString) return '—';

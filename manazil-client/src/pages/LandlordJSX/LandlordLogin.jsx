@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
 import '../../css/TenantCSS/TenantLogin.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -17,6 +17,7 @@ export default function LandlordLogin() {
     const location = useLocation();
     const params = new URLSearchParams(location.search);
     const [sessionExpired] = useState(() => hadExpiredSession(location.search));
+    const [successMessage] = useState(location.state?.message || '');
     const nextPath = safeNextPath(params.get('next'), 'landlord') || '/landlord/dashboard';
 
     useEffect(() => {
@@ -115,7 +116,14 @@ export default function LandlordLogin() {
                             <p>Enter your credentials to access your portal</p>
                         </div>
 
-                        {sessionExpired && !loginError && (
+                        {successMessage && !loginError && (
+                            <div className="login-success-banner">
+                                <CheckCircle size={18} />
+                                <span>{successMessage}</span>
+                            </div>
+                        )}
+
+                        {sessionExpired && !successMessage && !loginError && (
                             <div className="login-notice-banner">
                                 <AlertCircle size={18} />
                                 <span>Your session has expired. Please sign in again.</span>
@@ -150,7 +158,7 @@ export default function LandlordLogin() {
                             <div className="login-form-group">
                                 <div className="login-label-row">
                                     <label htmlFor="password">Password</label>
-                                    <Link to="/forgot-password" className="login-forgot-link">Forgot Password?</Link>
+                                    <Link to="/forgot-password?role=landlord" className="login-forgot-link">Forgot Password?</Link>
                                 </div>
                                 <div className={`login-input-wrapper ${errors.password ? 'error' : ''}`}>
                                     <Lock size={18} />

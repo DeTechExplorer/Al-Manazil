@@ -23,6 +23,7 @@ import TenantPayments from "./pages/TenantJSX/TenantPayment.jsx";
 import LandlordSettings from './pages/LandlordJSX/LandlordSettings.jsx';
 import Messages from './pages/Messages.jsx';
 import RequireRole from './components/RequireRole.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 
 
 
@@ -52,6 +53,7 @@ const App = () => {
                 <Route path="/tenant/complaints" element={<RequireRole role="tenant"><TenantComplaints /></RequireRole>} />
                 <Route path="/tenant/settings" element={<RequireRole role="tenant"><TenantSettings /></RequireRole>} />
                 <Route path="/landlord/login" element={<LandlordLogin />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/tenant/payments" element={<RequireRole role="tenant"><TenantPayments /></RequireRole>} />
                 <Route path="/landlord/settings" element={<RequireRole role="landlord"><LandlordSettings /></RequireRole>} />
                 <Route path="/landlord/messages" element={<RequireRole role="landlord"><Messages /></RequireRole>} />

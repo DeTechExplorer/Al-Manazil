@@ -18,12 +18,15 @@ export const protect = async (req, res, next) => {
 
     try {
         const result = await pool.query(
-            "SELECT role, is_active FROM users WHERE user_id = $1",
+            "SELECT role, is_active, EXTRACT(EPOCH FROM password_changed_at)::bigint AS changed FROM users WHERE user_id = $1",
             [decoded.user_id]
         );
         const account = result.rows[0];
         if (!account || !account.is_active || account.role !== decoded.role) {
             return res.status(401).json({ message: "This account is no longer active." });
+        }
+        if (account.changed && decoded.iat < Number(account.changed)) {
+            return res.status(401).json({ message: "Your password was changed. Please log in again." });
         }
     } catch (err) {
         console.error("protect error:", err);

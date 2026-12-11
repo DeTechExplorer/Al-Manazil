@@ -6,6 +6,7 @@ CREATE TABLE users (
                        role VARCHAR(10) CHECK (role IN ('tenant', 'landlord')) NOT NULL,
                        is_active BOOLEAN DEFAULT true,
                        email_verified BOOLEAN DEFAULT false,
+                       password_changed_at TIMESTAMPTZ,
                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -17,6 +18,7 @@ CREATE TABLE otp_verifications (
                                    otp_code VARCHAR(6) NOT NULL,
                                    purpose VARCHAR(20) DEFAULT 'registration' CHECK (purpose IN ('registration', 'password_reset', 'email_change')),
                                    is_used BOOLEAN DEFAULT false,
+                                   attempts INTEGER NOT NULL DEFAULT 0,
                                    expires_at TIMESTAMP NOT NULL,
                                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

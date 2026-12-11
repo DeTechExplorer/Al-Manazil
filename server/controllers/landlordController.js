@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
+import { passwordProblem } from "../utils/passwords.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 import { closeAccount } from '../utils/accounts.js';
 
@@ -9,6 +10,13 @@ export const registerLandlord = async (req, res) => {
 
     if (!email || !password || !full_name || !phone || !emirates_id) {
         return res.status(400).json({ message: "Missing required fields" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+        return res.status(400).json({ message: problem });
     }
 
     const client = await pool.connect();
@@ -775,19 +783,28 @@ export const updateLandlordProfile = async (req, res) => {
 };
 
 export const changeLandlordPassword = async (req, res) => {
-    const { user_id } = req.user;
+    const { user_id, role } = req.user;
     const { current_password, new_password } = req.body;
     if (!current_password || !new_password)
         return res.status(400).json({ message: 'Missing required fields' });
+    const problem = passwordProblem(new_password);
+    if (problem) return res.status(400).json({ message: problem });
     try {
         const userResult = await pool.query(
             'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
         );
         const match = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
         if (!match) return res.status(400).json({ message: 'Current password is incorrect' });
+        if (await bcrypt.compare(new_password, userResult.rows[0].password_hash)) {
+            return res.status(400).json({ message: 'Choose a password different from your current one' });
+        }
         const newHash = await bcrypt.hash(new_password, 10);
-        await pool.query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [newHash, user_id]);
-        return res.json({ success: true, message: 'Password changed successfully' });
+        await pool.query(
+            `UPDATE users SET password_hash = $1, password_changed_at = date_trunc('second', NOW()), updated_at = NOW()
+             WHERE user_id = $2`,
+            [newHash, user_id]
+        );
+        return res.json({ success: true, message: 'Password changed successfully', token: generateToken(user_id, role) });
     } catch (err) {
         console.error('changeLandlordPassword error:', err);
         return res.status(500).json({ message: 'Server error' });
