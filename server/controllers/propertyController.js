@@ -9,7 +9,7 @@ export const getPublicProperties = async (req, res) => {
             max_price,
             bedrooms,
             page = 1,
-            limit = 10,
+            limit = 20,
         } = req.query;
 
         const whereClauses = [IS_LISTED];
@@ -27,19 +27,23 @@ export const getPublicProperties = async (req, res) => {
         }
 
         if (min_price) {
-            whereClauses.push(`p.monthly_rate >= $${paramIndex++}`);
+            whereClauses.push(`COALESCE(p.yearly_rate, p.monthly_rate * 12) >= $${paramIndex++}`);
             params.push(Number(min_price));
         }
 
         if (max_price) {
-            whereClauses.push(`p.monthly_rate <= $${paramIndex++}`);
+            whereClauses.push(`COALESCE(p.yearly_rate, p.monthly_rate * 12) <= $${paramIndex++}`);
             params.push(Number(max_price));
         }
 
-        const pageNum = Number(page) || 1;
-        const limitNum = Number(limit) || 10;
+        const pageNum = Math.max(1, Math.floor(Number(page)) || 1);
+        const limitNum = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 20));
         const offset = (pageNum - 1) * limitNum;
 
+        const totalResult = await pool.query(
+            `SELECT COUNT(*)::int AS total FROM properties p WHERE ${whereClauses.join(" AND ")}`,
+            params
+        );
 
         params.push(limitNum);
         const limitIndex = paramIndex++;
@@ -92,7 +96,7 @@ export const getPublicProperties = async (req, res) => {
                      LEFT JOIN landlord_public_profiles lpp ON lpp.user_id = p.landlord_user_id
                      LEFT JOIN landlord_profiles lp ON lp.user_id = p.landlord_user_id
             WHERE ${whereClauses.join(" AND ")}
-            ORDER BY p.featured DESC, p.created_at DESC
+            ORDER BY p.featured DESC, p.created_at DESC, p.property_id DESC
                 LIMIT $${limitIndex} OFFSET $${offsetIndex}
         `;
 
@@ -101,6 +105,7 @@ export const getPublicProperties = async (req, res) => {
         return res.json({
             page: pageNum,
             limit: limitNum,
+            total: totalResult.rows[0].total,
             count: result.rowCount,
             properties: result.rows,
         });

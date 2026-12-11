@@ -9,6 +9,7 @@ import '../../css/TenantCSS/TenantBrowsing.css';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
+import { getAllListings } from '../../api/propertyApi.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 export default function TenantSearch() {
@@ -22,8 +23,8 @@ export default function TenantSearch() {
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await api.get('/properties');
-        const mapped = (response.data.properties || []).map(p => ({
+        const listings = await getAllListings();
+        const mapped = listings.map(p => ({
           id: p.property_id,
           title: p.title,
           location: p.location,
