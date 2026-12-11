@@ -14,7 +14,6 @@ import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
-// Date inputs need YYYY-MM-DD in local time
 const toInputDate = (value) => {
     if (!value) return '';
     const d = new Date(value);
@@ -29,7 +28,6 @@ const monthsBetween = (start, end) => {
     return days > 0 ? Math.max(1, Math.round(days / 30.4375)) : null;
 };
 
-// Same split as the server: cheques per year, spread over the whole lease
 const previewPayments = (annualRent, months, chequesPerYear) => {
     const count = Math.max(1, Math.ceil((months * chequesPerYear) / 12));
     const total = (annualRent * months) / 12;

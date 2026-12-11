@@ -284,7 +284,6 @@ const TenantApplications = () => {
             return;
         }
 
-        // Send the chosen lease length as an end date so the landlord sees it
         const endDate = new Date(taApplicationForm.moveInDate);
         endDate.setUTCMonth(endDate.getUTCMonth() + (parseInt(taApplicationForm.leaseDuration) || 12));
 

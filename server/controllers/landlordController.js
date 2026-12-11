@@ -338,8 +338,6 @@ export const getLeases = async (req, res) => {
 
 
 
-// Adds whole months to a YYYY-MM-DD date, keeping the day inside the month
-// (31 Jan + 1 month = 28/29 Feb, not 3 Mar).
 const addMonths = (dateStr, months) => {
     const [y, m, d] = dateStr.split('-').map(Number);
     const target = new Date(Date.UTC(y, m - 1 + months, 1));
@@ -348,14 +346,11 @@ const addMonths = (dateStr, months) => {
     return target.toISOString().slice(0, 10);
 };
 
-// Splits the rent for the whole lease into equal cheques.
-// chequesPerYear follows the lease form: 1 = yearly, 2 = semi-annual, 4 = quarterly, 6 = bi-monthly, 12 = monthly.
 export const buildPaymentSchedule = ({ annualRent, startDate, endDate, chequesPerYear }) => {
     const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
     const leaseMonths = Math.max(1, Math.round(days / 30.4375));
     const count = Math.max(1, Math.ceil((leaseMonths * chequesPerYear) / 12));
 
-    // Work in fils so the cheques always add up to the exact total
     const totalFils = Math.round((annualRent * 100 * leaseMonths) / 12);
     const baseFils = Math.floor(totalFils / count);
 
