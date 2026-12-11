@@ -7,6 +7,7 @@ import {
     getPayments, getLeases, signLease, changePassword, updateProfile, deleteAccount
 } from "../controllers/tenantController.js";
 import { protect, requireTenant } from "../middleware/authMiddleware.js";
+import { loginLimiter, codeRequestLimiter, codeRequestIpLimiter, codeCheckLimiter } from "../middleware/rateLimits.js";
 
 
 
@@ -20,10 +21,10 @@ router.get("/_ping", (req, res) => {
 
 
 router.post("/register", registerTenant);
-router.post("/login", loginTenant);
-router.post("/register/initiate", initiateRegistration);
-router.post("/register/verify-otp", verifyOTP);
-router.post("/register/resend-otp", resendOTP);
+router.post("/login", loginLimiter, loginTenant);
+router.post("/register/initiate", codeRequestIpLimiter, codeRequestLimiter, initiateRegistration);
+router.post("/register/verify-otp", codeCheckLimiter, verifyOTP);
+router.post("/register/resend-otp", codeRequestIpLimiter, codeRequestLimiter, resendOTP);
 
 
 router.get("/me", protect, requireTenant, getTenantMe);

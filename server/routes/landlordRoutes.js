@@ -11,6 +11,7 @@ import {
     updateLandlordProfile, changeLandlordPassword, deleteLandlordAccount, getLandlordPublicProfile
 } from "../controllers/landlordController.js";
 import { protect, requireLandlord, optionalAuth } from "../middleware/authMiddleware.js";
+import { loginLimiter, codeRequestLimiter, codeRequestIpLimiter } from "../middleware/rateLimits.js";
 
 const router = Router();
 
@@ -19,8 +20,8 @@ router.get("/_ping", (req, res) => {
     res.json({ ok: true, scope: "landlord" });
 });
 
-router.post("/register", registerLandlord);
-router.post("/login", loginLandlord);
+router.post("/register", codeRequestIpLimiter, codeRequestLimiter, registerLandlord);
+router.post("/login", loginLimiter, loginLandlord);
 router.get("/me", protect, requireLandlord, getLandlordMe);
 
 router.get('/viewings', protect, requireLandlord, getViewingRequests);

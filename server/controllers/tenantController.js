@@ -6,6 +6,7 @@ import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailServi
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
 import { closeAccount } from "../utils/accounts.js";
 import getCloudinary from "../utils/cloudinary.js";
+import { checkCode } from "../utils/codes.js";
 
 
 
@@ -70,22 +71,16 @@ export const verifyOTP = async (req, res) => {
         return res.status(400).json({ message: "Email and OTP are required" });
     }
 
+    const client = await pool.connect();
     try {
-        const result = await pool.query(
-            `SELECT otp_id FROM otp_verifications 
-             WHERE email = $1 AND otp_code = $2 AND purpose = 'registration'
-             AND is_used = false AND expires_at > NOW()`,
-            [email, otp]
-        );
-
-        if (result.rowCount === 0) {
-            return res.status(400).json({ message: "Invalid or expired verification code" });
+        await client.query("BEGIN");
+        const check = await checkCode(email, "registration", String(otp).trim(), client);
+        if (!check.ok) {
+            await client.query("COMMIT");
+            return res.status(400).json({ message: check.message === "Invalid or expired code" ? "Invalid or expired verification code" : check.message });
         }
-
-        await pool.query(
-            "UPDATE otp_verifications SET is_used = true WHERE otp_id = $1",
-            [result.rows[0].otp_id]
-        );
+        await client.query("UPDATE otp_verifications SET is_used = true WHERE otp_id = $1", [check.otpId]);
+        await client.query("COMMIT");
 
         return res.status(200).json({
             success: true,
@@ -93,8 +88,11 @@ export const verifyOTP = async (req, res) => {
             verified: true
         });
     } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
         console.error("verifyOTP error:", err);
         return res.status(500).json({ message: "Verification failed" });
+    } finally {
+        client.release();
     }
 };
 
@@ -107,14 +105,13 @@ export const resendOTP = async (req, res) => {
     }
 
     try {
-        const recentOTPs = await pool.query(
-            `SELECT COUNT(*) as count FROM otp_verifications 
-             WHERE email = $1 AND created_at > NOW() - INTERVAL '1 hour'`,
+        const recent = await pool.query(
+            `SELECT 1 FROM otp_verifications
+             WHERE email = $1 AND purpose = 'registration' AND created_at > NOW() - INTERVAL '60 seconds'`,
             [email]
         );
-
-        if (parseInt(recentOTPs.rows[0].count) >= 3) {
-            return res.status(429).json({ message: "Too many requests. Please try again later." });
+        if (recent.rowCount > 0) {
+            return res.status(429).json({ message: "Please wait a minute before asking for another code." });
         }
 
         const otp = generateOTP();
