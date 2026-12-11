@@ -10,7 +10,7 @@ import '../../css/Landlord/LandLordDashboard.css';
 export default function LandlordSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, profile, logout } = useAuth();
+    const { user, logout } = useAuth();
 
     const navItems = [
         { id: 'dashboard', icon: BarChart3, label: 'Dashboard', path: '/landlord/dashboard' },
@@ -65,7 +65,7 @@ export default function LandlordSidebar({ isOpen, onClose }) {
                         <div className="user-info">
                             <div className="user-avatar"><User size={18} /></div>
                             <div className="user-details">
-                                <span className="user-name">{profile?.full_name || user?.full_name || 'Landlord'}</span>
+                                <span className="user-name">{user?.full_name || 'Landlord'}</span>
                                 <span className="user-role">Landlord</span>
                             </div>
                         </div>

@@ -16,7 +16,7 @@ import api from "../../api/axiosClient.js";
 const PropertyListings = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { user, isAuthenticated } = useAuth();
+    const { user, isTenant } = useAuth();
     const [plLandlordProfile, setPlLandlordProfile] = useState(null);
     const [plLandlordLoading, setPlLandlordLoading] = useState(false);
     const [plSearchQuery, setPlSearchQuery] = useState('');
@@ -103,7 +103,7 @@ const PropertyListings = () => {
 
 
     useEffect(() => {
-        if (!isAuthenticated) return;
+        if (!isTenant) return;
         const fetchSavedIds = async () => {
             try {
                 const response = await api.get('/tenants/saved/ids');
@@ -113,7 +113,7 @@ const PropertyListings = () => {
             }
         };
         fetchSavedIds();
-    }, [isAuthenticated]);
+    }, [isTenant]);
 
     useEffect(() => {
         if (plAllProperties.length === 0) return;
@@ -180,7 +180,7 @@ const PropertyListings = () => {
 
     const plToggleSaveProperty = async (propertyId, e) => {
         e.stopPropagation();
-        if (!isAuthenticated) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate('/tenant/login'); return; }
         try {
             if (plSavedProperties.includes(propertyId)) {
                 await api.delete(`/tenants/saved/${propertyId}`);
@@ -240,14 +240,14 @@ const PropertyListings = () => {
 
     const plHandleApplyViewing = (e) => {
         e.stopPropagation();
-        if (!isAuthenticated) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate('/tenant/login'); return; }
         setPlShowViewingModal(true);
         setPlViewingForm({ preferredDate: '', preferredTime: '', message: '' });
         setPlViewingSubmitted(false);
     };
 
     const plSubmitViewingRequest = async () => {
-        if (!isAuthenticated) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate('/tenant/login'); return; }
         try {
             await api.post('/properties/viewings', {
                 property_id: plSelectedProperty.id,

@@ -15,6 +15,17 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
     }, []);
 
+    useEffect(() => {
+        const syncFromOtherTab = (e) => {
+            if (e.key !== null && e.key !== "manazil_token" && e.key !== "manazil_user") return;
+            setToken(localStorage.getItem("manazil_token"));
+            const savedUser = localStorage.getItem("manazil_user");
+            setUser(savedUser ? JSON.parse(savedUser) : null);
+        };
+        window.addEventListener("storage", syncFromOtherTab);
+        return () => window.removeEventListener("storage", syncFromOtherTab);
+    }, []);
+
     const updateUser = (updatedUser) => {
         setUser(updatedUser);
         localStorage.setItem("manazil_user", JSON.stringify(updatedUser));
@@ -36,7 +47,12 @@ export const AuthProvider = ({ children }) => {
         window.location.href = '/';
     };
 
-    const value = { token, user, login, logout, updateUser,  isAuthenticated: !!token, isLoading  };
+    const value = {
+        token, user, login, logout, updateUser, isLoading,
+        isAuthenticated: !!token,
+        isTenant: !!token && user?.role === "tenant",
+        isLandlord: !!token && user?.role === "landlord",
+    };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -12,7 +12,7 @@ import '../../css/TenantCSS/TenantSettings.css';
 
 export default function LandlordSettings() {
     const navigate = useNavigate();
-    const { user, logout } = useAuth();
+    const { user, logout, updateUser } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -99,6 +99,7 @@ export default function LandlordSettings() {
             });
             if (response.data.success) {
                 setProfile(prev => ({ ...prev, ...editData }));
+                updateUser({ ...user, full_name: editData.full_name, phone: editData.phone });
                 setIsEditing(false);
                 setSuccess('Profile updated successfully!');
                 setTimeout(() => setSuccess(''), 3000);
