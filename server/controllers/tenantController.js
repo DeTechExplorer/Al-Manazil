@@ -462,6 +462,52 @@ export const unsaveProperty = async (req, res) => {
 };
 
 
+export const getMyViewings = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT
+                 v.viewing_id, v.status, v.scheduled_date, v.application_unlocked, v.created_at,
+                 p.property_id, p.title AS property_title, p.location AS property_location, p.emirate,
+                 (SELECT image_url FROM property_images
+                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) AS property_image,
+                 COALESCE(lpp.display_name, lp.full_name) AS landlord_name
+             FROM viewings v
+                 JOIN properties p ON v.property_id = p.property_id
+                 LEFT JOIN landlord_profiles lp ON v.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON v.landlord_user_id = lpp.user_id
+             WHERE v.tenant_user_id = $1 AND v.application_unlocked = false
+             ORDER BY (v.status IN ('scheduled', 'confirmed')) DESC, v.scheduled_date DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, viewings: result.rows });
+    } catch (err) {
+        console.error('getMyViewings error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const cancelViewing = async (req, res) => {
+    const { user_id } = req.user;
+    const { viewingId } = req.params;
+    try {
+        const result = await pool.query(
+            `UPDATE viewings SET status = 'cancelled'
+             WHERE viewing_id = $1 AND tenant_user_id = $2
+               AND status IN ('scheduled', 'confirmed') AND application_unlocked = false
+             RETURNING viewing_id`,
+            [viewingId, user_id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ message: 'This viewing can no longer be cancelled' });
+        }
+        return res.json({ success: true });
+    } catch (err) {
+        console.error('cancelViewing error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
 export const getUnlockedViewings = async (req, res) => {
     const { user_id } = req.user;
     try {

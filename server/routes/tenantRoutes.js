@@ -3,7 +3,7 @@ import {
     initiateRegistration, verifyOTP, resendOTP, registerTenant, loginTenant, getTenantMe,
     getSavedProperties, getSavedPropertyIds, saveProperty, unsaveProperty,
     getApplications, submitApplication, getApplicationById,
-    getComplaints, createComplaint, addComplaintMessage, getUnlockedViewings,
+    getComplaints, createComplaint, addComplaintMessage, getUnlockedViewings, getMyViewings, cancelViewing,
     getPayments, getLeases, signLease, changePassword, updateProfile, deleteAccount
 } from "../controllers/tenantController.js";
 import { protect, requireTenant } from "../middleware/authMiddleware.js";
@@ -39,6 +39,8 @@ router.get("/applications", protect, requireTenant, getApplications);
 router.post("/applications", protect, requireTenant, submitApplication);
 router.get("/applications/:applicationId", protect, requireTenant, getApplicationById);
 router.get('/unlocked-viewings', protect, requireTenant, getUnlockedViewings);
+router.get('/viewings', protect, requireTenant, getMyViewings);
+router.put('/viewings/:viewingId/cancel', protect, requireTenant, cancelViewing);
 
 
 router.get("/complaints", protect, requireTenant, getComplaints);

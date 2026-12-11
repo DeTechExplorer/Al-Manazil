@@ -1616,6 +1616,26 @@
     line-height: 1.5;
 }
 
+.pl-viewing-success .pl-viewing-modal__actions {
+    padding: 1.5rem 0 0;
+}
+
+.pl-viewing-modal__error {
+    padding: 0.75rem 1rem;
+    background: var(--pl-red-light);
+    border-radius: var(--pl-radius);
+    color: var(--pl-red);
+    font-size: 0.875rem;
+}
+
+.pl-viewing-modal__notice p {
+    margin: 0;
+    padding: 1.25rem 1.5rem 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--pl-gray-600);
+}
+
 .pl-mini-overlay {
     position: fixed;
     inset: 0;

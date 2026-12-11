@@ -211,13 +211,21 @@ export const updateViewingStatus = async (req, res) => {
     }
 
     try {
+        const current = await pool.query(
+            'SELECT status FROM viewings WHERE viewing_id = $1 AND landlord_user_id = $2',
+            [viewingId, user_id]
+        );
+        if (current.rowCount === 0) return res.status(404).json({ message: 'Viewing not found' });
+        if (current.rows[0].status === 'cancelled') {
+            return res.status(409).json({ message: 'This viewing has been cancelled' });
+        }
+
         const result = await pool.query(
             `UPDATE viewings SET status = $1
              WHERE viewing_id = $2 AND landlord_user_id = $3
              RETURNING *`,
             [status, viewingId, user_id]
         );
-        if (result.rowCount === 0) return res.status(404).json({ message: 'Viewing not found' });
         return res.json({ success: true, viewing: result.rows[0] });
     } catch (err) {
         console.error('updateViewingStatus error:', err);
@@ -231,12 +239,12 @@ export const unlockApplication = async (req, res) => {
     try {
         const result = await pool.query(
             `UPDATE viewings SET status = 'completed', application_unlocked = true
-             WHERE viewing_id = $1 AND landlord_user_id = $2
+             WHERE viewing_id = $1 AND landlord_user_id = $2 AND status <> 'cancelled'
              RETURNING *`,
             [viewingId, user_id]
         );
         if (result.rowCount === 0)
-            return res.status(404).json({ message: 'Viewing not found' });
+            return res.status(404).json({ message: 'Viewing not found or cancelled' });
         return res.json({ success: true, viewing: result.rows[0] });
     } catch (err) {
         console.error('unlockApplication error:', err);

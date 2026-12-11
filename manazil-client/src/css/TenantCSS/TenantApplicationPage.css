@@ -1490,3 +1490,44 @@
         height: 140px;
     }
 }
+
+.ta-app-card--static {
+    cursor: default;
+}
+
+.ta-viewing-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+}
+
+.ta-viewing-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--ta-gray-200);
+    border-radius: var(--ta-radius);
+    background: var(--ta-white);
+    color: var(--ta-gray-600);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ta-viewing-btn--danger {
+    border-color: var(--ta-red-light);
+    color: var(--ta-red);
+}
+
+.ta-viewing-btn--danger:hover {
+    background: var(--ta-red-light);
+}
+
+.ta-viewing-error {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: var(--ta-radius);
+    background: var(--ta-red-light);
+    color: var(--ta-red);
+    font-size: 14px;
+}

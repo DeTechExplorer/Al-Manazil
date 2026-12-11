@@ -33,10 +33,12 @@ const PropertyListings = () => {
     const [plShowLandlordModal, setPlShowLandlordModal] = useState(false);
     const [plViewingForm, setPlViewingForm] = useState({
         preferredDate: '',
-        preferredTime: '',
-        message: ''
+        preferredTime: ''
     });
     const [plViewingSubmitted, setPlViewingSubmitted] = useState(false);
+    const [plViewingError, setPlViewingError] = useState('');
+    const [plViewingStatus, setPlViewingStatus] = useState(null);
+    const [plViewingBusy, setPlViewingBusy] = useState(false);
 
     const [plFilters, setPlFilters] = useState({
         emirate: 'all',
@@ -87,7 +89,6 @@ const PropertyListings = () => {
                     verified: p.is_verified || false,
                     views: p.view_count || 0,
                     viewingAvailability: {
-                        days: ['Saturday', 'Sunday', 'Monday', 'Tuesday'],
                         timeSlots: ['Morning (9AM-12PM)', 'Afternoon (12PM-5PM)']
                     }
                 }));
@@ -238,42 +239,69 @@ const PropertyListings = () => {
         return <IconComponent size={16} />;
     };
 
-    const plHandleApplyViewing = (e) => {
+    const plHandleApplyViewing = async (e) => {
         e.stopPropagation();
         if (!isTenant) { navigate('/tenant/login'); return; }
-        setPlShowViewingModal(true);
-        setPlViewingForm({ preferredDate: '', preferredTime: '', message: '' });
+        setPlViewingForm({ preferredDate: '', preferredTime: '' });
         setPlViewingSubmitted(false);
+        setPlViewingError('');
+        setPlViewingStatus(null);
+        setPlShowViewingModal(true);
+        setPlViewingBusy(true);
+        try {
+            const [viewingsRes, unlockedRes] = await Promise.all([
+                api.get('/tenants/viewings'),
+                api.get('/tenants/unlocked-viewings')
+            ]);
+            const sameProperty = (v) => String(v.property_id) === String(plSelectedProperty.id);
+            if ((unlockedRes.data.viewings || []).some(sameProperty)) {
+                setPlViewingStatus({ type: 'unlocked' });
+            } else {
+                const open = (viewingsRes.data.viewings || []).find(v => sameProperty(v) && ['scheduled', 'confirmed'].includes(v.status));
+                if (open) setPlViewingStatus({ type: 'open', viewing: open });
+            }
+        } catch (err) {
+            console.error('viewing status error:', err);
+        } finally {
+            setPlViewingBusy(false);
+        }
     };
 
     const plSubmitViewingRequest = async () => {
         if (!isTenant) { navigate('/tenant/login'); return; }
+        setPlViewingBusy(true);
+        setPlViewingError('');
         try {
             await api.post('/properties/viewings', {
                 property_id: plSelectedProperty.id,
-                landlord_user_id: plSelectedProperty.landlord.id,
                 preferred_date: plViewingForm.preferredDate,
-                preferred_time: plViewingForm.preferredTime,
-                message: plViewingForm.message
+                preferred_time: plViewingForm.preferredTime
             });
             setPlViewingSubmitted(true);
-            setTimeout(() => {
-                setPlShowViewingModal(false);
-                setPlViewingSubmitted(false);
-            }, 2000);
         } catch (err) {
-            console.error('submitViewing error:', err);
-            setPlViewingSubmitted(true);
-            setTimeout(() => {
-                setPlShowViewingModal(false);
-                setPlViewingSubmitted(false);
-            }, 2000);
+            setPlViewingError(err.response?.data?.message || 'Could not send your request. Please try again.');
+        } finally {
+            setPlViewingBusy(false);
         }
     };
 
     const plCloseViewingModal = () => {
         setPlShowViewingModal(false);
-        setPlViewingForm({ preferredDate: '', preferredTime: '', message: '' });
+        setPlViewingForm({ preferredDate: '', preferredTime: '' });
+        setPlViewingError('');
+        setPlViewingStatus(null);
+    };
+
+    const plLocalDate = (offsetDays = 0) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const plViewingSlotText = (dateStr) => {
+        const d = new Date(dateStr);
+        const day = d.toLocaleDateString('en-AE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        return `${day}, ${d.getHours() < 12 ? 'morning' : 'afternoon'}`;
     };
 
     const plFormatPrice = (price) => new Intl.NumberFormat('en-AE').format(price);
@@ -564,8 +592,14 @@ const PropertyListings = () => {
                                 <div className="pl-viewing-success__icon">
                                     <Check size={32} />
                                 </div>
-                                <h3>Request Submitted!</h3>
-                                <p>The landlord will review your viewing request and get back to you soon.</p>
+                                <h3>Request Sent</h3>
+                                <p>The landlord will confirm the viewing. You can follow it under My Applications.</p>
+                                <div className="pl-viewing-modal__actions">
+                                    <button className="pl-viewing-modal__cancel" onClick={plCloseViewingModal}>Close</button>
+                                    <button className="pl-viewing-modal__submit" onClick={() => navigate('/tenant/applications')}>
+                                        My Applications
+                                    </button>
+                                </div>
                             </div>
                         ) : (
                             <>
@@ -587,48 +621,71 @@ const PropertyListings = () => {
                                     </div>
                                 </div>
 
-                                <div className="pl-viewing-modal__form">
-                                    <div className="pl-viewing-modal__field">
-                                        <label>Preferred Date</label>
-                                        <div className="pl-viewing-modal__hint">
-                                            Available: {plSelectedProperty.viewingAvailability?.days?.join(', ') || 'Contact landlord'}
+                                {plViewingStatus ? (
+                                    <div className="pl-viewing-modal__notice">
+                                        {plViewingStatus.type === 'unlocked' ? (
+                                            <p>You've viewed this property and the landlord has unlocked your application.</p>
+                                        ) : (
+                                            <p>
+                                                You already have a viewing {plViewingStatus.viewing.status === 'confirmed' ? 'confirmed' : 'requested'} for{' '}
+                                                <strong>{plViewingSlotText(plViewingStatus.viewing.scheduled_date)}</strong>.
+                                            </p>
+                                        )}
+                                        <div className="pl-viewing-modal__actions">
+                                            <button className="pl-viewing-modal__cancel" onClick={plCloseViewingModal}>Close</button>
+                                            <button className="pl-viewing-modal__submit" onClick={() => navigate('/tenant/applications')}>
+                                                {plViewingStatus.type === 'unlocked' ? 'Apply Now' : 'View My Requests'}
+                                            </button>
                                         </div>
-                                        <input
-                                            type="date"
-                                            value={plViewingForm.preferredDate}
-                                            onChange={(e) => setPlViewingForm({...plViewingForm, preferredDate: e.target.value})}
-                                            min={new Date().toISOString().split('T')[0]}
-                                        />
                                     </div>
+                                ) : (
+                                    <>
+                                        <div className="pl-viewing-modal__form">
+                                            <div className="pl-viewing-modal__field">
+                                                <label>Preferred Date</label>
+                                                <div className="pl-viewing-modal__hint">
+                                                    Pick a day within the next 60 days. The landlord will confirm the time with you.
+                                                </div>
+                                                <input
+                                                    type="date"
+                                                    value={plViewingForm.preferredDate}
+                                                    onChange={(e) => setPlViewingForm({...plViewingForm, preferredDate: e.target.value})}
+                                                    min={plLocalDate()}
+                                                    max={plLocalDate(60)}
+                                                />
+                                            </div>
 
-                                    <div className="pl-viewing-modal__field">
-                                        <label>Preferred Time</label>
-                                        <select
-                                            value={plViewingForm.preferredTime}
-                                            onChange={(e) => setPlViewingForm({...plViewingForm, preferredTime: e.target.value})}
-                                        >
-                                            <option value="">Select a time slot</option>
-                                            {plSelectedProperty.viewingAvailability?.timeSlots?.map((slot, idx) => (
-                                                <option key={idx} value={slot}>{slot}</option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                            <div className="pl-viewing-modal__field">
+                                                <label>Preferred Time</label>
+                                                <select
+                                                    value={plViewingForm.preferredTime}
+                                                    onChange={(e) => setPlViewingForm({...plViewingForm, preferredTime: e.target.value})}
+                                                >
+                                                    <option value="">Select a time slot</option>
+                                                    {plSelectedProperty.viewingAvailability?.timeSlots?.map((slot, idx) => (
+                                                        <option key={idx} value={slot}>{slot}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
 
-                                </div>
+                                            {plViewingError && <div className="pl-viewing-modal__error">{plViewingError}</div>}
+                                        </div>
 
-                                <div className="pl-viewing-modal__actions">
-                                    <button className="pl-viewing-modal__cancel" onClick={plCloseViewingModal}>
-                                        Cancel
-                                    </button>
-                                    <button
-                                        className="pl-viewing-modal__submit"
-                                        onClick={plSubmitViewingRequest}
-                                        disabled={!plViewingForm.preferredDate || !plViewingForm.preferredTime}
-                                    >
-                                        <Calendar size={18} />
-                                        Submit Request
-                                    </button>
-                                </div>
+                                        <div className="pl-viewing-modal__actions">
+                                            <button className="pl-viewing-modal__cancel" onClick={plCloseViewingModal}>
+                                                Cancel
+                                            </button>
+                                            <button
+                                                className="pl-viewing-modal__submit"
+                                                onClick={plSubmitViewingRequest}
+                                                disabled={plViewingBusy || !plViewingForm.preferredDate || !plViewingForm.preferredTime}
+                                            >
+                                                <Calendar size={18} />
+                                                {plViewingBusy ? 'Sending...' : 'Submit Request'}
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
                             </>
                         )}
                     </div>

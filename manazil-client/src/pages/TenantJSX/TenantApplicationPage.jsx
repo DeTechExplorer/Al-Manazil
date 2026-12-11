@@ -13,6 +13,26 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import TenantSidebar from './TenantSidebar.jsx';
 
 
+const taMapViewing = (v) => ({
+    id: v.viewing_id,
+    status: v.status,
+    date: v.scheduled_date,
+    landlordName: v.landlord_name,
+    property: {
+        id: v.property_id,
+        title: v.property_title,
+        location: v.property_location,
+        image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800'
+    }
+});
+
+const TA_VIEWING_STATUS = {
+    scheduled: { label: 'Requested', className: 'ta-status--submitted', note: 'Waiting for the landlord to confirm' },
+    confirmed: { label: 'Confirmed', className: 'ta-status--approved', note: 'The landlord has confirmed this viewing' },
+    completed: { label: 'Viewed', className: 'ta-status--info', note: 'Waiting for the landlord to open your application' },
+    cancelled: { label: 'Cancelled', className: 'ta-status--rejected', note: 'This viewing was cancelled' }
+};
+
 const TenantApplications = () => {
     const navigate = useNavigate();
     const [taFilterStatus, setTaFilterStatus] = useState('all');
@@ -26,6 +46,9 @@ const TenantApplications = () => {
     const [taApplications, setTaApplications] = useState([]);
     const [fetchError, setFetchError] = useState('');
     const [taUnlockedProperties, setTaUnlockedProperties] = useState([]);
+    const [taViewings, setTaViewings] = useState([]);
+    const [taCancelViewingId, setTaCancelViewingId] = useState(null);
+    const [taViewingError, setTaViewingError] = useState('');
     const [taApplicationForm, setTaApplicationForm] = useState({
         rentalType: 'yearly',
         moveInDate: '',
@@ -49,10 +72,15 @@ const TenantApplications = () => {
 
         const fetchApplications = async () => {
             try {
-                const [unlockedResult, appsResult] = await Promise.allSettled([
+                const [unlockedResult, appsResult, viewingsResult] = await Promise.allSettled([
                     api.get('/tenants/unlocked-viewings'),
-                    api.get('/tenants/applications')
+                    api.get('/tenants/applications'),
+                    api.get('/tenants/viewings')
                 ]);
+
+                if (viewingsResult.status === 'fulfilled' && viewingsResult.value.data.success) {
+                    setTaViewings(viewingsResult.value.data.viewings.map(taMapViewing));
+                }
 
                 if (unlockedResult.status === 'fulfilled' && unlockedResult.value.data.success) {
                     setTaUnlockedProperties(unlockedResult.value.data.viewings.map(v => ({
@@ -199,7 +227,29 @@ const TenantApplications = () => {
     });
 
 
+    const taHandleCancelViewing = async (viewingId) => {
+        if (taCancelViewingId !== viewingId) {
+            setTaCancelViewingId(viewingId);
+            setTaViewingError('');
+            return;
+        }
+        try {
+            await api.put(`/tenants/viewings/${viewingId}/cancel`);
+            setTaViewings(prev => prev.map(v => v.id === viewingId ? { ...v, status: 'cancelled' } : v));
+        } catch (err) {
+            setTaViewingError(err.response?.data?.message || 'Could not cancel the viewing. Please try again.');
+        } finally {
+            setTaCancelViewingId(null);
+        }
+    };
+
+    const taViewingTime = (dateStr) => {
+        const d = new Date(dateStr);
+        return `${taFormatDate(dateStr)}, ${d.getHours() < 12 ? 'morning' : 'afternoon'}`;
+    };
+
     const taStats = {
+        upcomingViewings: taViewings.filter(v => v.status === 'scheduled' || v.status === 'confirmed').length,
         readyToApply: taUnlockedProperties.length,
         underReview: taApplications.filter(a => a && (a.status === 'under_review' || a.status === 'submitted')).length,
         approved: taApplications.filter(a => a && a.status === 'approved').length,
@@ -337,7 +387,7 @@ return (
                         </button>
                         <div>
                             <h1 className="ta-header__title">My Applications</h1>
-                            <p className="ta-header__subtitle">Track your rental applications</p>
+                            <p className="ta-header__subtitle">Track your viewings and rental applications</p>
                         </div>
                     </div>
                     <div className="ta-header__right">
@@ -355,6 +405,14 @@ return (
                 </header>
 
                 <div className="ta-stats">
+                    <div className="ta-stats__card ta-stats__card--review">
+                        <div className="ta-stats__icon"><Calendar size={24} /></div>
+                        <div className="ta-stats__info">
+                            <span className="ta-stats__value">{taStats.upcomingViewings}</span>
+                            <span className="ta-stats__label">Upcoming Viewings</span>
+                        </div>
+                    </div>
+
                     <div className="ta-stats__card ta-stats__card--unlock">
                         <div className="ta-stats__icon"><Unlock size={24} /></div>
                         <div className="ta-stats__info">
@@ -378,6 +436,59 @@ return (
                         </div>
                     </div>
                 </div>
+
+                {taViewings.length > 0 && (
+                    <section className="ta-section">
+                        <div className="ta-section__header">
+                            <div className="ta-section__title">
+                                <Calendar size={20} />
+                                <h2>Viewing Requests</h2>
+                                <span className="ta-section__count">{taViewings.length}</span>
+                            </div>
+                            <p className="ta-section__subtitle">Viewings you've asked for and where they stand</p>
+                        </div>
+                        {taViewingError && <div className="ta-viewing-error">{taViewingError}</div>}
+                        <div className="ta-applications-list">
+                            {taViewings.map(viewing => {
+                                const info = TA_VIEWING_STATUS[viewing.status] || TA_VIEWING_STATUS.scheduled;
+                                const canCancel = viewing.status === 'scheduled' || viewing.status === 'confirmed';
+                                return (
+                                    <div key={viewing.id} className="ta-app-card ta-app-card--static">
+                                        <div className="ta-app-card__image">
+                                            <img src={viewing.property.image} alt={viewing.property.title} />
+                                        </div>
+                                        <div className="ta-app-card__content">
+                                            <div className="ta-app-card__header">
+                                                <h3 className="ta-app-card__title">{viewing.property.title}</h3>
+                                                <span className={`ta-app-card__status ${info.className}`}>{info.label}</span>
+                                            </div>
+                                            <p className="ta-app-card__location">
+                                                <MapPin size={14} /> {viewing.property.location}
+                                            </p>
+                                            <div className="ta-app-card__details">
+                                                <span><Calendar size={14} /> {taViewingTime(viewing.date)}</span>
+                                                <span><Clock size={14} /> {info.note}</span>
+                                            </div>
+                                        </div>
+                                        {canCancel && (
+                                            <div className="ta-viewing-actions">
+                                                {taCancelViewingId === viewing.id && (
+                                                    <button className="ta-viewing-btn" onClick={() => setTaCancelViewingId(null)}>Keep</button>
+                                                )}
+                                                <button
+                                                    className="ta-viewing-btn ta-viewing-btn--danger"
+                                                    onClick={() => taHandleCancelViewing(viewing.id)}
+                                                >
+                                                    {taCancelViewingId === viewing.id ? 'Confirm Cancel' : 'Cancel Viewing'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
 
                 {taUnlockedProperties.length > 0 && (
                     <section className="ta-section">
