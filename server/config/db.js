@@ -1,6 +1,8 @@
 import "dotenv/config";
 import pkg from "pg";
-const { Pool } = pkg;
+const { Pool, types } = pkg;
+
+types.setTypeParser(1082, (value) => value);
 
 const pool = new Pool({
     host: process.env.DB_HOST || "localhost",
