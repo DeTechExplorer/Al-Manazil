@@ -252,7 +252,7 @@ export const getApplications = async (req, res) => {
                 a.application_id, a.status, a.requested_rental_type,
                 a.requested_start_date, a.requested_end_date, a.additional_comments, a.submitted_at,
                 p.property_id, p.title as property_title,
-                p.location as property_location,
+                p.location as property_location, p.emirate,
                 p.yearly_rate, p.monthly_rate,
                 p.bedrooms, p.bathrooms, p.area_sqft,
                 EXISTS (
@@ -292,9 +292,11 @@ export const getLeases = async (req, res) => {
                 l.lease_id, l.lease_status, l.rent_amount, l.rent_period,
                 l.start_date, l.end_date, l.security_deposit,
                 l.tenant_signature_date, l.landlord_signature_date,
+                l.notice_period_days, l.late_payment_penalty_percent,
+                l.utilities_paid_by, l.cooling_paid_by, l.registration_fee_paid_by, l.special_terms,
                 l.created_at,
                 p.property_id, p.title as property_title,
-                p.location as property_location,
+                p.location as property_location, p.emirate,
                 p.bedrooms, p.bathrooms, p.area_sqft,
                 tp.full_name as tenant_name, tp.phone as tenant_phone,
                 tp.emirates_id,
@@ -362,7 +364,9 @@ export const createLease = async (req, res) => {
     const {
         tenant_user_id, property_id, application_id,
         rent_amount, rent_period, start_date, end_date,
-        security_deposit, payment_schedule
+        security_deposit, payment_schedule,
+        notice_period_days, late_payment_penalty_percent,
+        utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms
     } = req.body;
 
     if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
@@ -382,6 +386,28 @@ export const createLease = async (req, res) => {
     }
 
     const period = ['day', 'month', 'year'].includes(rent_period) ? rent_period : 'year';
+    const rentalType = { day: 'daily', month: 'monthly', year: 'yearly' }[period];
+
+    const noticeDays = notice_period_days === undefined || notice_period_days === '' ? 90 : Number(notice_period_days);
+    if (!Number.isInteger(noticeDays) || noticeDays < 30 || noticeDays > 365) {
+        return res.status(400).json({ message: 'Notice period must be between 30 and 365 days' });
+    }
+    const latePenalty = late_payment_penalty_percent === undefined || late_payment_penalty_percent === ''
+        ? 0 : Number(late_payment_penalty_percent);
+    if (!(latePenalty >= 0 && latePenalty <= 100)) {
+        return res.status(400).json({ message: 'Late payment penalty must be between 0 and 100%' });
+    }
+    const utilitiesPayer = utilities_paid_by || 'tenant';
+    const coolingPayer = cooling_paid_by || 'tenant';
+    const registrationPayer = registration_fee_paid_by || 'tenant';
+    if (!['tenant', 'landlord'].includes(utilitiesPayer) || !['tenant', 'landlord'].includes(coolingPayer)
+        || !['tenant', 'landlord', 'shared'].includes(registrationPayer)) {
+        return res.status(400).json({ message: 'Invalid responsibility value' });
+    }
+    const specialTerms = typeof special_terms === 'string' ? special_terms.trim() : '';
+    if (specialTerms.length > 2000) {
+        return res.status(400).json({ message: 'Special terms must be 2000 characters or fewer' });
+    }
     const annualRent = period === 'month' ? rent * 12 : period === 'day' ? rent * 365 : rent;
 
     const client = await pool.connect();
@@ -418,14 +444,18 @@ export const createLease = async (req, res) => {
         const result = await client.query(
             `INSERT INTO leases
              (tenant_user_id, landlord_user_id, property_id, application_id,
-              rent_amount, rent_period, start_date, end_date,
-              security_deposit, lease_status, landlord_signature, landlord_signature_date)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,NOW())
+              rental_type, rent_amount, rent_period, start_date, end_date,
+              security_deposit, lease_status, landlord_signature, landlord_signature_date,
+              notice_period_days, late_payment_penalty_percent,
+              utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11,NOW(),$12,$13,$14,$15,$16,$17)
              RETURNING *`,
             [tenant_user_id, user_id, property_id, application_id || null,
-                rent, period, startDate, endDate,
+                rentalType, rent, period, startDate, endDate,
                 Number(security_deposit) || 0,
-                'Landlord']
+                'Landlord',
+                noticeDays, latePenalty,
+                utilitiesPayer, coolingPayer, registrationPayer, specialTerms || null]
         );
         const lease = result.rows[0];
 

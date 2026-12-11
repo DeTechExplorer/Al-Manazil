@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantLease.css';
 import api from '../../api/axiosClient.js';
+import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import TenantSidebar from './TenantSidebar.jsx';
 
@@ -57,6 +58,7 @@ const TenantLease = () => {
                             bathrooms: l.bathrooms,
                             area: l.area_sqft,
                             furnished: l.utilities_included ? 'Furnished' : 'Unfurnished',
+                            emirate: l.emirate,
                         },
                         startDate: l.start_date,
                         endDate: l.end_date,
@@ -71,12 +73,7 @@ const TenantLease = () => {
                             status: p.payment_status,
                             paidAt: p.paid_date
                         })) || [],
-                        responsibilities: {
-                            dewa: 'tenant',
-                            chiller: 'tenant',
-                            ejari: 'shared'
-                        },
-                        noticePeriod: 90,
+                        ...leaseTermsFromApi(l),
                         landlordSignedAt: l.landlord_signature_date,
                         tenantSignedAt: l.tenant_signature_date,
                         createdAt: l.created_at
@@ -496,6 +493,10 @@ const TenantLease = () => {
                                         <span className="tl-modal__term-label">Per Payment</span>
                                         <span className="tl-modal__term-value">AED {tlFormatPrice(tlSelectedLease.firstPayment)}</span>
                                     </div>
+                                    <div className="tl-modal__term">
+                                        <span className="tl-modal__term-label">Late Payment Penalty</span>
+                                        <span className="tl-modal__term-value">{tlSelectedLease.latePenalty ? `${tlSelectedLease.latePenalty}%` : 'None'}</span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -526,27 +527,26 @@ const TenantLease = () => {
                             <div className="tl-modal__section">
                                 <h4><Shield size={16} /> Responsibilities</h4>
                                 <div className="tl-modal__responsibilities">
-                                    <div className="tl-modal__responsibility">
-                                        <span>DEWA (Electricity & Water)</span>
-                                        <span className={tlSelectedLease.responsibilities.dewa === 'tenant' ? 'tl-modal__responsibility--you' : ''}>
-                                            {tlSelectedLease.responsibilities.dewa === 'tenant' ? 'You' : 'Landlord'}
-                                        </span>
-                                    </div>
-                                    <div className="tl-modal__responsibility">
-                                        <span>Chiller / AC</span>
-                                        <span className={tlSelectedLease.responsibilities.chiller === 'tenant' ? 'tl-modal__responsibility--you' : ''}>
-                                            {tlSelectedLease.responsibilities.chiller === 'tenant' ? 'You' : 'Landlord'}
-                                        </span>
-                                    </div>
-                                    <div className="tl-modal__responsibility">
-                                        <span>Ejari Registration Fee</span>
-                                        <span className={tlSelectedLease.responsibilities.ejari === 'tenant' ? 'tl-modal__responsibility--you' : ''}>
-                                            {tlSelectedLease.responsibilities.ejari === 'tenant' ? 'You' :
-                                                tlSelectedLease.responsibilities.ejari === 'shared' ? 'Shared' : 'Landlord'}
-                                        </span>
-                                    </div>
+                                    {['utilities', 'cooling', 'registration'].map(key => {
+                                        const payer = tlSelectedLease.responsibilities[key];
+                                        return (
+                                            <div key={key} className="tl-modal__responsibility">
+                                                <span>{termLabels(tlSelectedLease.property.emirate)[key]}</span>
+                                                <span className={payer === 'tenant' ? 'tl-modal__responsibility--you' : ''}>
+                                                    {payer === 'tenant' ? 'You' : payer === 'shared' ? 'Shared' : 'Landlord'}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
+
+                            {tlSelectedLease.specialTerms && (
+                                <div className="tl-modal__section">
+                                    <h4><FileText size={16} /> Special Terms</h4>
+                                    <p className="tl-modal__special-terms">{tlSelectedLease.specialTerms}</p>
+                                </div>
+                            )}
 
 
                             <div className="tl-modal__section">

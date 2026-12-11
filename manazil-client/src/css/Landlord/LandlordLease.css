@@ -1744,3 +1744,12 @@
     border-top: 1px solid var(--ll-border);
     background: var(--ll-bg);
 }
+.ll-modal__special-terms {
+    margin: 12px 0 0;
+    padding: 12px 16px;
+    background: var(--ll-bg);
+    border-radius: var(--ll-radius-sm);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}

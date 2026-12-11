@@ -752,6 +752,8 @@ export const getLeases = async (req, res) => {
                 l.tenant_signature, l.tenant_signature_date,
                 l.landlord_signature, l.landlord_signature_date,
                 l.utilities_included, l.pets_allowed, l.smoking_allowed,
+                l.notice_period_days, l.late_payment_penalty_percent,
+                l.utilities_paid_by, l.cooling_paid_by, l.registration_fee_paid_by, l.special_terms,
                 l.created_at,
                 p.property_id, p.title as property_title, p.location as property_location,
                 p.emirate, p.bedrooms, p.bathrooms, p.area_sqft,
