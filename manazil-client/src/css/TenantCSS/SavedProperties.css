@@ -914,3 +914,33 @@
 
 
 
+
+@media (max-width: 1024px) {
+    .sp-main {
+        margin-left: 0;
+    }
+
+    .sp-header__menu-btn {
+        display: flex;
+    }
+}
+
+@media (max-width: 640px) {
+    .sp-header,
+    .sp-toolbar {
+        padding: 1rem;
+    }
+
+    .sp-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .sp-toolbar__search {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .sp-grid {
+        grid-template-columns: 1fr;
+    }
+}

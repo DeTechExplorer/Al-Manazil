@@ -1761,3 +1761,65 @@
 .pl-mini-modal__link:hover {
     text-decoration: underline;
 }
+@media (max-width: 1024px) {
+    .pl-main {
+        margin-left: 0;
+    }
+
+    .pl-header__menu {
+        display: flex;
+    }
+
+    .pl-modal__body {
+        grid-template-columns: 1fr;
+    }
+
+    .pl-modal__left {
+        border-right: none;
+        overflow-y: visible;
+    }
+
+    .pl-modal__right {
+        overflow-y: visible;
+    }
+}
+
+@media (max-width: 640px) {
+    .pl-header,
+    .pl-toolbar {
+        padding: 1rem;
+    }
+
+    .pl-toolbar__search {
+        min-width: 0;
+        flex-basis: 100%;
+    }
+
+    .pl-grid {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+    }
+
+    .pl-modal-overlay {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .pl-modal {
+        max-height: 100vh;
+        border-radius: 0;
+    }
+
+    .pl-modal__left,
+    .pl-modal__right {
+        padding: 1rem;
+    }
+
+    .pl-modal__gallery-main {
+        height: 220px;
+    }
+
+    .pl-modal__specs {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

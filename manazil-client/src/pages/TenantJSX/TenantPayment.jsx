@@ -153,7 +153,7 @@ const TenantPayments = () => {
         <div className="tp-page">
             <TenantSidebar
                 isOpen={tpSidebarOpen}
-                onClose={() => setTpActiveTab(false)}
+                onClose={() => setTpSidebarOpen(false)}
             />
             <main className="tp-main">
                 <header className="tp-header">
