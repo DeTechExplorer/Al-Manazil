@@ -15,7 +15,7 @@ import TenantSidebar from './TenantSidebar.jsx';
 
 export default function TenantSettings() {
     const navigate = useNavigate();
-    const { logout, isAuthenticated,  } = useAuth();
+    const { logout, isAuthenticated, user, updateUser } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -136,6 +136,7 @@ export default function TenantSettings() {
 
             if (response.data.success) {
                 setProfile(prev => ({ ...prev, ...editData }));
+                updateUser({ ...user, full_name: editData.full_name, phone: editData.phone });
                 setIsEditing(false);
                 setSuccess('Profile updated successfully!');
                 setTimeout(() => setSuccess(''), 3000);

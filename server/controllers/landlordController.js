@@ -52,7 +52,9 @@ export const registerLandlord = async (req, res) => {
             user: {
                 user_id: user.user_id,
                 email: user.email,
-                role: user.role,  },
+                role: user.role,
+                full_name: privateProfileResult.rows[0]?.full_name || '',
+            },
                 privateProfile: privateProfileResult.rows[0],
                 publicProfile: null,
         });
@@ -120,6 +122,7 @@ export const loginLandlord = async (req, res) => {
                 user_id: user.user_id,
                 email: user.email,
                 role: user.role,
+                full_name: privateProfileResult.rows[0]?.full_name || '',
             },
             privateProfile: privateProfileResult.rows[0] || null,
             publicProfile: publicProfileResult.rows[0] || null,
