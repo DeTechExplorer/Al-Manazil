@@ -20,6 +20,7 @@ CREATE TABLE otp_verifications (
                                    expires_at TIMESTAMP NOT NULL,
                                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+CREATE UNIQUE INDEX users_email_lower_key ON users (lower(email));
 CREATE INDEX idx_otp_email ON otp_verifications(email);
 CREATE INDEX idx_otp_expires ON otp_verifications(expires_at);
 
