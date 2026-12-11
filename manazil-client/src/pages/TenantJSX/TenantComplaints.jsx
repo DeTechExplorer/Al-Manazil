@@ -21,7 +21,7 @@ const TenantComplaints = () => {
     const [tcShowCreateModal, setTcShowCreateModal] = useState(false);
     const [tcNewMessage, setTcNewMessage] = useState('');
     const [tcSidebarOpen, setTcSidebarOpen] = useState(false);
-    const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+    const { user, isTenant, isLoading: authLoading } = useAuth();
     const [isPageLoading, setIsPageLoading] = useState(false);
     const [tcComplaints, setTcComplaints] = useState([]);
     const [tcActiveLease, setTcActiveLease] = useState(null);
@@ -47,7 +47,7 @@ const TenantComplaints = () => {
 
     useEffect(() => {
         if (authLoading) return;
-        if (!isAuthenticated) {
+        if (!isTenant) {
             navigate('/tenant/login');
             return;
         }
@@ -114,7 +114,7 @@ const TenantComplaints = () => {
             }
         };
         fetchData();
-    }, [isAuthenticated, authLoading, navigate]);
+    }, [isTenant, authLoading, navigate]);
 
 
     const tcFormatDate = (dateStr) => {

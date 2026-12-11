@@ -15,7 +15,7 @@ export default function TenantSearch() {
   const [showFilters, setShowFilters] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sortBy, setSortBy] = useState('newest');
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isTenant, isLandlord, logout } = useAuth();
 
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function TenantSearch() {
           available: true
         }));
         setProperties(mapped);
-        if (isAuthenticated) {
+        if (isTenant) {
           const savedRes = await api.get('/tenants/saved/ids');
           if (savedRes.data.success) {
             setSavedProperties(savedRes.data.savedIds);
@@ -78,7 +78,7 @@ export default function TenantSearch() {
   const emirates = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'];
 
   const toggleSaveProperty = async (propertyId) => {
-    if (!isAuthenticated) {
+    if (!isTenant) {
       navigate('/tenant/login');
       return;
     }
@@ -167,9 +167,15 @@ export default function TenantSearch() {
             </div>
             </div>
             <div className="header-right">
-              {isAuthenticated ? (
+              {isTenant ? (
                   <button className="notification-btn">
                   </button>
+              ) : isLandlord ? (
+                <div className="header-auth">
+                  <button className="btn-header-register" onClick={() => navigate('/landlord/dashboard')}>
+                    Landlord Dashboard
+                  </button>
+                </div>
               ) : (
                 <div className="header-auth">
                 <button className="btn-header-register" onClick={() => navigate('/tenant/login')}>

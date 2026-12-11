@@ -11,13 +11,13 @@ import api from '../../api/axiosClient.js';
 export default function TenantSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, logout, isAuthenticated } = useAuth();
+    const { user, logout, isTenant } = useAuth();
     const [hasActiveLease, setHasActiveLease] = useState(false);
     const [hasPendingLease, setHasPendingLease] = useState(false);
 
     useEffect(() => {
         const checkLease = async () => {
-            if (!isAuthenticated) return;
+            if (!isTenant) return;
             try {
                 const res = await api.get('/tenants/me');
                 setHasActiveLease(res.data.user?.hasActiveLease || false);
@@ -27,7 +27,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
             }
         };
         checkLease();
-    }, [isAuthenticated]);
+    }, [isTenant]);
 
     const isActive = (path) => location.pathname === path;
 
@@ -71,7 +71,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
                             </button>
                         </div>
 
-                        {isAuthenticated && (
+                        {isTenant && (
                             <div className="tsb-group">
                                 <span className="tsb-group-label">My Rentals</span>
 
@@ -131,7 +131,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
                             </div>
                         )}
 
-                        {isAuthenticated && (
+                        {isTenant && (
                             <div className="tsb-group">
                                 <span className="tsb-group-label">Account</span>
                                 <button
@@ -146,7 +146,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
                     </nav>
 
                     <div className="tsb-footer">
-                        {isAuthenticated ? (
+                        {isTenant ? (
                             <div className="tsb-user">
                                 <div className="tsb-user-avatar">
                                     <User size={20} />

@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 export default function TenantLogin() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { login, isAuthenticated } = useAuth();
+    const { login, isTenant } = useAuth();
     const [formData, setFormData] = useState({
         email: '',
         password: ''
@@ -29,10 +29,10 @@ export default function TenantLogin() {
     }, [location.state]);
 
     useEffect(() => {
-        if (isAuthenticated) {
+        if (isTenant) {
             navigate('/tenant/browse');
         }
-    }, [isAuthenticated, navigate]);
+    }, [isTenant, navigate]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
