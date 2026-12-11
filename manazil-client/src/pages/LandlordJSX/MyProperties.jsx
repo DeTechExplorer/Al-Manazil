@@ -9,6 +9,7 @@ import {
 import AddPropertyModal from '../../components/AddPropertyModal.jsx';
 import '../../css/Landlord/MyProperties.css';
 import api from '../../api/axiosClient.js';
+import { toPropertyPayload, uploadPropertyImages, photoFailureMessage } from '../../api/properties.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
@@ -110,65 +111,32 @@ export default function MyProperties() {
         setFilteredProperties(filtered);
     };
 
-    const fileToBase64 = (file) => new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-
     const handleAddProperty = async (propertyData) => {
-        try {
-            const response = await api.post('/properties', {
-                title: propertyData.title,
-                description: propertyData.description || '',
-                location: propertyData.neighbourhood ||propertyData.address,
-                emirate: propertyData.emirate,
-                bedrooms: parseInt(propertyData.bedrooms) || 0,
-                bathrooms: parseInt(propertyData.bathrooms) || 0,
-                area_sqft: parseInt(propertyData.area) || null,
-                yearly_rate: parseFloat(propertyData.rent) || null,
-                monthly_rate: propertyData.rent ? parseFloat(propertyData.rent) / 12 : null,
-                rental_types: ['yearly', 'monthly'],
-                property_type: propertyData.type?.toLowerCase() || 'apartment',
-                furnishing_status: propertyData.furnished?.toLowerCase() || 'unfurnished',
-                available_from: propertyData.availableFrom || null,
-                payment_terms: [1, 2, 4],
-                amenities: propertyData.amenities || [],
-                parking: propertyData.parking || null,
-            });
-
-            console.log('Create property response:', response.data);
-
-            if (response.data.property_id) {
-                const propertyId = response.data.property_id;
-                if (propertyData.images && propertyData.images.length > 0) {
-                    for (let i = 0; i < propertyData.images.length; i++) {
-                        try {
-                            const base64 = await fileToBase64(propertyData.images[i]);
-                            await api.post(`/properties/${propertyId}/images`, {
-                                image_url: base64,
-                                is_primary: i === 0
-                            });
-                        } catch (imgErr) {
-                            console.error(`Failed to upload image ${i}:`, imgErr);
-                        }
-                    }
-                }
-                await fetchProperties();
-                setIsAddModalOpen(false);
-            }
-        } catch (error) {
-            console.error('Error adding property:', error);
-        }
+        const response = await api.post('/properties', toPropertyPayload(propertyData));
+        const failed = await uploadPropertyImages(response.data.property_id, propertyData.images || []);
+        await fetchProperties();
+        setIsAddModalOpen(false);
+        if (failed) alert(photoFailureMessage(failed));
     };
 
-    const handleEditProperty = (propertyData) => {
-        setProperties(prev =>
-            prev.map(p => p.id === selectedProperty.id ? { ...p, ...propertyData } : p)
-        );
+    const handleEditProperty = async (propertyData) => {
+        const id = selectedProperty.id;
+        await api.put(`/properties/${id}`, toPropertyPayload(propertyData));
+
+        for (const imageId of propertyData.removedImageIds || []) {
+            await api.delete(`/properties/${id}/images/${imageId}`);
+        }
+
+        const main = propertyData.imageItems?.[0];
+        if (main?.imageId) {
+            await api.put(`/properties/${id}/images/${main.imageId}/primary`);
+        }
+        const failed = await uploadPropertyImages(id, propertyData.images || [], { firstIsMain: !main?.imageId });
+
+        await fetchProperties();
         setIsEditModalOpen(false);
         setSelectedProperty(null);
+        if (failed) alert(photoFailureMessage(failed));
     };
 
     const handleDeleteProperty = async () => {
@@ -423,14 +391,14 @@ export default function MyProperties() {
                                             <div className="col-actions">
                                                 <button
                                                     className="action-icon-btn edit"
-                                                    onClick={() => openEditModal(property)}
+                                                    onClick={(e) => { e.stopPropagation(); openEditModal(property); }}
                                                     title="Edit Property"
                                                 >
                                                     <Edit size={16} />
                                                 </button>
                                                 <button
                                                     className="action-icon-btn delete"
-                                                    onClick={() => openDeleteModal(property)}
+                                                    onClick={(e) => { e.stopPropagation(); openDeleteModal(property); }}
                                                     title="Delete Property"
                                                 >
                                                     <Trash2 size={16} />

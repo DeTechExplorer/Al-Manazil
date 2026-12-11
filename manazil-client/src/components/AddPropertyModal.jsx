@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
     X, Upload, Image, MapPin, Home, Bed, Bath, Square,
     DollarSign, FileText, Plus, Trash2, ChevronDown, Check, Sparkles
@@ -6,10 +6,12 @@ import {
 import '../components/AddPropertyModal.css';
 import api from '../api/axiosClient.js';
 
-export default function AddPropertyModal({ isOpen, onClose, onSave }) {
+export default function AddPropertyModal({ isOpen, onClose, onSave, editData }) {
     const fileInputRef = useRef(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [images, setImages] = useState([]);
+    const [removedImageIds, setRemovedImageIds] = useState([]);
+    const isEdit = Boolean(editData);
     const [dragActive, setDragActive] = useState(false);
 
     const [formData, setFormData] = useState({
@@ -104,6 +106,49 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         'Pet Allowed', 'Pool', 'Security', 'Shared Gym', 'Shared Pool'
     ];
 
+    const toInputDate = (value) => {
+        if (!value) return '';
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    useEffect(() => {
+        if (!isOpen || !editData?.id) return;
+        let cancelled = false;
+        api.get(`/properties/${editData.id}`).then(({ data }) => {
+            if (cancelled) return;
+            const p = data.property;
+            const inList = (NEIGHBOURHOODS[p.emirate] || []).includes(p.location);
+            const yearly = Number(p.yearly_rate) || Number(p.monthly_rate) * 12 || 0;
+            setFormData({
+                title: p.title || '',
+                type: propertyTypes.find(t => t.toLowerCase() === (p.property_type || '').toLowerCase()) || '',
+                bedrooms: p.bedrooms != null ? String(p.bedrooms) : '',
+                bathrooms: p.bathrooms != null ? String(p.bathrooms) : '',
+                area: p.area_sqft ? String(p.area_sqft) : '',
+                rent: yearly ? String(Math.round(yearly)) : '',
+                emirate: p.emirate || '',
+                neighbourhood: inList ? p.location : '',
+                address: p.address || (inList ? '' : p.location || ''),
+                description: p.description || '',
+                amenities: (data.amenities || []).map(a => a.amenity_name),
+                furnished: p.furnishing_status || '',
+                parking: '',
+                availableFrom: toInputDate(p.available_from)
+            });
+            const existing = [...(data.images || [])]
+                .sort((a, b) => (b.is_primary - a.is_primary) || (a.image_id - b.image_id))
+                .map(img => ({ id: `saved-${img.image_id}`, imageId: img.image_id, preview: img.image_url, name: 'Photo' }));
+            setImages(existing);
+            setRemovedImageIds([]);
+        }).catch(() => {
+            if (!cancelled) setErrors({ submit: 'Could not load this property. Please close and try again.' });
+        });
+        return () => { cancelled = true; };
+    }, [isOpen, editData?.id]);
+
     const updateFormData = (field, value) => {
         setFormData( prev => {
             const updated = { ...prev, [field]: value };
@@ -166,6 +211,8 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
     };
 
     const removeImage = (id) => {
+        const image = images.find(img => img.id === id);
+        if (image?.imageId) setRemovedImageIds(prev => [...prev, image.imageId]);
         setImages(prev => prev.filter(img => img.id !== id));
     };
 
@@ -200,17 +247,17 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
         try {
             const propertyData = {
                 ...formData,
-                images: images.map(img => img.file)
+                images: images.filter(img => img.file).map(img => img.file),
+                imageItems: images,
+                removedImageIds
             };
-            console.log('Saving property:', propertyData);
             if (onSave) {
-              await onSave(propertyData);
+                await onSave(propertyData);
                 resetForm();
             }
-
         } catch (error) {
             console.error('Error saving property:', error);
-            setErrors({ submit: 'Failed to save property. Please try again.' });
+            setErrors({ submit: error.response?.data?.message || 'Failed to save property. Please try again.' });
         } finally {
             setIsSubmitting(false);
         }
@@ -234,6 +281,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
             availableFrom: ''
         });
         setImages([]);
+        setRemovedImageIds([]);
         setErrors({});
     };
 
@@ -253,8 +301,8 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                             <Plus size={20} />
                         </div>
                         <div>
-                            <h2>Add New Property</h2>
-                            <p>Fill in the details to list your property</p>
+                            <h2>{isEdit ? 'Edit Property' : 'Add New Property'}</h2>
+                            <p>{isEdit ? 'Update the details of your listing' : 'Fill in the details to list your property'}</p>
                         </div>
                     </div>
                     <button className="close-btn" onClick={handleClose}>
@@ -636,7 +684,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave }) {
                         ) : (
                             <>
                                 <Check size={18} />
-                                Save Property
+                                {isEdit ? 'Save Changes' : 'Save Property'}
                             </>
                         )}
                     </button>
