@@ -82,6 +82,8 @@ const LandlordLeases = () => {
     const [llFilterStatus, setLlFilterStatus] = useState('all');
     const [llSearchQuery, setLlSearchQuery] = useState('');
     const [llSelectedLease, setLlSelectedLease] = useState(null);
+    const [llConfirmWithdraw, setLlConfirmWithdraw] = useState(false);
+    const [llWithdrawError, setLlWithdrawError] = useState('');
     const [llShowLeaseModal, setLlShowLeaseModal] = useState(false);
     const [llShowCreateModal, setLlShowCreateModal] = useState(false);
     const [llSelectedApplication, setLlSelectedApplication] = useState(null);
@@ -363,6 +365,23 @@ const LandlordLeases = () => {
     const llCloseLeaseDetail = () => {
         setLlSelectedLease(null);
         setLlShowLeaseModal(false);
+        setLlConfirmWithdraw(false);
+        setLlWithdrawError('');
+    };
+
+    const llHandleWithdraw = async () => {
+        if (!llConfirmWithdraw) {
+            setLlConfirmWithdraw(true);
+            return;
+        }
+        setLlWithdrawError('');
+        try {
+            await api.put(`/landlords/leases/${llSelectedLease.id}/withdraw`);
+            setLlLeases(prev => prev.filter(lease => lease.id !== llSelectedLease.id));
+            llCloseLeaseDetail();
+        } catch (err) {
+            setLlWithdrawError(err.response?.data?.message || 'Could not withdraw the lease. Please try again.');
+        }
     };
 
     return (
@@ -842,7 +861,15 @@ const LandlordLeases = () => {
 
                             {llSelectedLease.status === 'pending' && (
                                 <>
-
+                                    {llWithdrawError && <span className="ll-modal__withdraw-error">{llWithdrawError}</span>}
+                                    {llConfirmWithdraw && (
+                                        <button className="ll-modal__btn ll-modal__btn--cancel" onClick={() => setLlConfirmWithdraw(false)}>
+                                            Keep Offer
+                                        </button>
+                                    )}
+                                    <button className="ll-modal__btn ll-modal__btn--danger" onClick={llHandleWithdraw}>
+                                        <X size={18} /> {llConfirmWithdraw ? 'Confirm Withdraw' : 'Withdraw Offer'}
+                                    </button>
                                 </>
                             )}
 

@@ -385,24 +385,34 @@ export const createLease = async (req, res) => {
 
     const client = await pool.connect();
     try {
+        await client.query('BEGIN');
+
         const property = await client.query(
-            'SELECT property_id FROM properties WHERE property_id = $1 AND landlord_user_id = $2',
+            'SELECT property_id FROM properties WHERE property_id = $1 AND landlord_user_id = $2 FOR UPDATE',
             [property_id, user_id]
         );
         if (property.rowCount === 0) {
+            await client.query('ROLLBACK');
             return res.status(404).json({ message: 'Property not found' });
         }
 
-        const existing = await client.query(
-            `SELECT lease_id FROM leases
-             WHERE property_id = $1 AND tenant_user_id = $2 AND lease_status IN ('pending', 'active')`,
-            [property_id, tenant_user_id]
+        const overlap = await client.query(
+            `SELECT start_date::text AS start_date, end_date::text AS end_date
+             FROM leases
+             WHERE property_id = $1
+               AND lease_status IN ('pending', 'active')
+               AND start_date <= $3::date
+               AND end_date >= $2::date
+             LIMIT 1`,
+            [property_id, startDate, endDate]
         );
-        if (existing.rowCount > 0) {
-            return res.status(409).json({ message: 'This tenant already has a lease for this property' });
+        if (overlap.rowCount > 0) {
+            await client.query('ROLLBACK');
+            const { start_date, end_date } = overlap.rows[0];
+            return res.status(409).json({
+                message: `This property already has a lease from ${start_date} to ${end_date}`
+            });
         }
-
-        await client.query('BEGIN');
 
         const result = await client.query(
             `INSERT INTO leases
@@ -439,6 +449,47 @@ export const createLease = async (req, res) => {
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('createLease error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    } finally {
+        client.release();
+    }
+};
+
+export const withdrawLease = async (req, res) => {
+    const { user_id } = req.user;
+    const { leaseId } = req.params;
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const lease = await client.query(
+            `SELECT lease_id, lease_status, application_id FROM leases
+             WHERE lease_id = $1 AND landlord_user_id = $2 FOR UPDATE`,
+            [leaseId, user_id]
+        );
+        if (lease.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ message: 'Lease not found' });
+        }
+        if (lease.rows[0].lease_status !== 'pending') {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'Only leases waiting for the tenant can be withdrawn' });
+        }
+
+        await client.query(`UPDATE leases SET lease_status = 'terminated' WHERE lease_id = $1`, [leaseId]);
+        await client.query(`DELETE FROM payments WHERE lease_id = $1 AND payment_status <> 'paid'`, [leaseId]);
+        if (lease.rows[0].application_id) {
+            await client.query(
+                `UPDATE applications SET status = 'rejected' WHERE application_id = $1`,
+                [lease.rows[0].application_id]
+            );
+        }
+
+        await client.query('COMMIT');
+        return res.json({ success: true });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('withdrawLease error:', err);
         return res.status(500).json({ message: 'Server error' });
     } finally {
         client.release();

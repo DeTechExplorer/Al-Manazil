@@ -339,6 +339,11 @@
     color: var(--amber);
 }
 
+.status-badge.status-reserved {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
 
 .col-views {
     display: flex;

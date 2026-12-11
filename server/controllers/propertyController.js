@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { IS_LISTED, OCCUPANCY, findListedProperty } from "../utils/availability.js";
 
 export const getPublicProperties = async (req, res) => {
     try {
@@ -11,7 +12,7 @@ export const getPublicProperties = async (req, res) => {
             limit = 10,
         } = req.query;
 
-        const whereClauses = ["1=1"];
+        const whereClauses = [IS_LISTED];
         const params = [];
         let paramIndex = 1;
 
@@ -320,7 +321,7 @@ export const updateProperty = async (req, res) => {
                 yearly_rate ?? null,
                 minimum_stay_days ?? null,
                 maximum_stay_days ?? null,
-                property_status || null,
+                ["available", "occupied", "maintenance"].includes(property_status) ? property_status : null,
                 property_type || null,
                 furnishing_status || null,
                 available_from || null,
@@ -376,7 +377,7 @@ export const getMyProperties = async (req, res) => {
                  p.daily_rate,
                  p.monthly_rate,
                  p.yearly_rate,
-                 p.property_status,
+                 ${OCCUPANCY} AS property_status,
                  p.property_type,
                  p.furnishing_status,
                  p.featured,
@@ -406,13 +407,21 @@ export const getMyProperties = async (req, res) => {
 };
 export const submitViewingRequest = async (req, res) => {
     const { user_id } = req.user;
-    const { property_id, landlord_user_id, preferred_date, preferred_time, message } = req.body;
+    const { property_id, preferred_date, preferred_time } = req.body;
 
-    if (!property_id || !landlord_user_id || !preferred_date || !preferred_time) {
+    if (!property_id || !preferred_date || !preferred_time) {
         return res.status(400).json({ message: "Missing required fields" });
     }
 
     try {
+        const property = await findListedProperty(property_id);
+        if (!property) {
+            return res.status(404).json({ message: "Property not found" });
+        }
+        if (!property.is_listed) {
+            return res.status(409).json({ message: "This property is no longer available" });
+        }
+
         const existing = await pool.query(
             `SELECT viewing_id FROM viewings 
              WHERE tenant_user_id = $1 AND property_id = $2 AND status IN ('scheduled', 'confirmed')`,
@@ -428,7 +437,7 @@ export const submitViewingRequest = async (req, res) => {
             `INSERT INTO viewings (tenant_user_id, landlord_user_id, property_id, scheduled_date, status)
              VALUES ($1, $2, $3, $4, 'scheduled')
              RETURNING *`,
-            [user_id, landlord_user_id, property_id, scheduledDate]
+            [user_id, property.landlord_user_id, property_id, scheduledDate]
         );
 
         return res.status(201).json({ success: true, viewing: result.rows[0] });

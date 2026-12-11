@@ -1341,6 +1341,21 @@
     color: var(--ll-primary);
 }
 
+.ll-modal__btn--danger {
+    background: #dc2626;
+    color: #fff;
+}
+
+.ll-modal__btn--danger:hover {
+    background: #b91c1c;
+}
+
+.ll-modal__withdraw-error {
+    margin-right: auto;
+    color: #dc2626;
+    font-size: 13px;
+}
+
 .ll-modal__btn--primary:hover {
     background: var(--ll-accent-light);
 }
