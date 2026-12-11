@@ -110,6 +110,7 @@ CREATE TABLE properties (
                             title VARCHAR(255) NOT NULL,
                             description TEXT,
                             location VARCHAR(255) NOT NULL,
+                            address VARCHAR(255),
                             emirate VARCHAR(50) NOT NULL CHECK (emirate IN
                                                                 ('Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain')),
                             bedrooms INTEGER DEFAULT 0,

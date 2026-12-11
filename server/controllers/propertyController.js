@@ -178,7 +178,7 @@ export const createProperty = async (req, res) => {
 
     if (role !== "landlord") {return res.status(403).json({ message: "Landlord access only" });}
     const {
-        title, description, location,
+        title, description, location, address,
         emirate, bedrooms,
         bathrooms, area_sqft,
         rental_types, daily_rate,
@@ -200,12 +200,12 @@ export const createProperty = async (req, res) => {
         bathrooms,   area_sqft,
         rental_types,  daily_rate, monthly_rate,
         yearly_rate,minimum_stay_days,  maximum_stay_days,
-        property_type,  furnishing_status,  available_from,  payment_terms
+        property_type,  furnishing_status,  available_from,  payment_terms, address
       )  VALUES (
         $1, $2, $3, $4, $5,
         $6, $7, $8,
         $9, $10, $11, $12,
-        $13, $14, $15,$16,$17,$18 
+        $13, $14, $15,$16,$17,$18, $19
       )
       RETURNING *  `,
             [
@@ -226,7 +226,8 @@ export const createProperty = async (req, res) => {
                 property_type || 'apartment',
                 furnishing_status || 'unfurnished',
                 available_from || null,
-                payment_terms || null
+                payment_terms || null,
+                address || null
             ]
         );
 
@@ -272,11 +273,15 @@ export const updateProperty = async (req, res) => {
         property_status,
         property_type,
         furnishing_status,
-        available_from
+        available_from,
+        address,
+        amenities
     } = req.body;
 
+    const client = await pool.connect();
     try {
-        const result = await pool.query(
+        await client.query("BEGIN");
+        const result = await client.query(
             `
       UPDATE properties
       SET
@@ -296,7 +301,8 @@ export const updateProperty = async (req, res) => {
         property_status = COALESCE($14, property_status),
         property_type = COALESCE($15, property_type),
         furnishing_status = COALESCE($16, furnishing_status),
-        available_from = COALESCE($17, available_from)
+        available_from = COALESCE($17, available_from),
+        address = COALESCE($20, address)
       WHERE property_id = $18 AND landlord_user_id = $19
       RETURNING *
       `,
@@ -320,19 +326,35 @@ export const updateProperty = async (req, res) => {
                 available_from || null,
                 id,
                 user_id,
+                address || null,
             ]
         );
 
         if (result.rowCount === 0) {
+            await client.query("ROLLBACK");
             return res
                 .status(404)
                 .json({ message: "Property not found or not owned by landlord" });
         }
 
+        if (Array.isArray(amenities)) {
+            await client.query("DELETE FROM property_amenities WHERE property_id = $1", [id]);
+            for (const name of amenities) {
+                await client.query(
+                    "INSERT INTO property_amenities (property_id, amenity_name) VALUES ($1, $2)",
+                    [id, name]
+                );
+            }
+        }
+
+        await client.query("COMMIT");
         return res.json(result.rows[0]);
     } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
         console.error("updateProperty error:", err);
         return res.status(500).json({ message: "Server error" });
+    } finally {
+        client.release();
     }
 };
 
