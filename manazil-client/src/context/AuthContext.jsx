@@ -1,26 +1,20 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { TOKEN_KEY, USER_KEY, clearSession, readSession } from "../api/session.js";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-    const [token, setToken] = useState(null);
-    const [user, setUser] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        const savedToken = localStorage.getItem("manazil_token");
-        const savedUser = localStorage.getItem("manazil_user");
-        if (savedToken) setToken(savedToken);
-        if (savedUser) setUser(JSON.parse(savedUser));
-        setIsLoading(false);
-    }, []);
+    const [session] = useState(readSession);
+    const [token, setToken] = useState(session.token);
+    const [user, setUser] = useState(session.user);
+    const isLoading = false;
 
     useEffect(() => {
         const syncFromOtherTab = (e) => {
-            if (e.key !== null && e.key !== "manazil_token" && e.key !== "manazil_user") return;
-            setToken(localStorage.getItem("manazil_token"));
-            const savedUser = localStorage.getItem("manazil_user");
-            setUser(savedUser ? JSON.parse(savedUser) : null);
+            if (e.key !== null && e.key !== TOKEN_KEY && e.key !== USER_KEY) return;
+            const current = readSession();
+            setToken(current.token);
+            setUser(current.user);
         };
         window.addEventListener("storage", syncFromOtherTab);
         return () => window.removeEventListener("storage", syncFromOtherTab);
@@ -28,22 +22,21 @@ export const AuthProvider = ({ children }) => {
 
     const updateUser = (updatedUser) => {
         setUser(updatedUser);
-        localStorage.setItem("manazil_user", JSON.stringify(updatedUser));
+        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
     };
 
 
     const login = (tokenValue, userValue) => {
         setToken(tokenValue);
         setUser(userValue);
-        localStorage.setItem("manazil_token", tokenValue);
-        localStorage.setItem("manazil_user", JSON.stringify(userValue));
+        localStorage.setItem(TOKEN_KEY, tokenValue);
+        localStorage.setItem(USER_KEY, JSON.stringify(userValue));
     };
 
     const logout = () => {
         setToken(null);
         setUser(null);
-        localStorage.removeItem("manazil_token");
-        localStorage.removeItem("manazil_user");
+        clearSession();
         window.location.href = '/';
     };
 

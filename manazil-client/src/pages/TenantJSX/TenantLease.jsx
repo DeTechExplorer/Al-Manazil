@@ -11,6 +11,7 @@ import '../../css/TenantCSS/TenantLease.css';
 import api from '../../api/axiosClient.js';
 import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 const TenantLease = () => {
@@ -29,7 +30,7 @@ const TenantLease = () => {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         const fetchLeases = async () => {

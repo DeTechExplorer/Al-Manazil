@@ -7,6 +7,7 @@ import {
 import '../css/Landlord/Messages.css';
 import api from '../api/axiosClient.js';
 import { useAuth } from '../context/AuthContext';
+import { loginRedirect } from '../api/session.js';
 import TenantSidebar from './TenantJSX/TenantSidebar.jsx';
 import LandlordSidebar from './LandlordJSX/LandlordSidebar.jsx';
 
@@ -30,7 +31,7 @@ export default function Messages() {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {
-            navigate(isLandlord ? '/landlord/login' : '/tenant/login');
+            navigate(loginRedirect(isLandlord ? 'landlord' : 'tenant'));
             return;
         }
         fetchConversations();
@@ -122,7 +123,7 @@ export default function Messages() {
         const optimistic = {
             message_id: Date.now(),
             content: newMessage.trim(),
-            sender_id: user.user_id,
+            sender_id: user?.user_id,
             created_at: new Date().toISOString(),
             is_read: false,
             optimistic: true
@@ -292,7 +293,7 @@ export default function Messages() {
                                     ) : (
                                         <>
                                             {messages.map((msg, idx) => {
-                                                const isMine =Number(msg.sender_id) === Number(user.user_id);
+                                                const isMine =Number(msg.sender_id) === Number(user?.user_id);
                                                 const prevMsg = messages[idx - 1];
                                                 const showDate = !prevMsg ||
                                                     new Date(msg.created_at).toDateString() !== new Date(prevMsg.created_at).toDateString();

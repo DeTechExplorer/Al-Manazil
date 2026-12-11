@@ -175,6 +175,34 @@
 }
 
 
+.login-success-banner,
+.login-notice-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+}
+
+.login-success-banner {
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #047857;
+}
+
+.login-notice-banner {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #b45309;
+}
+
+.login-success-banner svg,
+.login-notice-banner svg {
+    flex-shrink: 0;
+}
+
 .login-error-banner {
     display: flex;
     align-items: center;

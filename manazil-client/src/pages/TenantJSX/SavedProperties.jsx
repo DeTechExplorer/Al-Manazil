@@ -9,6 +9,7 @@ import {
 import '../../css/TenantCSS/SavedProperties.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 const SavedProperties = () => {
@@ -27,7 +28,7 @@ const SavedProperties = () => {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         fetchSavedProperties();

@@ -10,6 +10,7 @@ import {
 import "../../css/TenantCSS/TenantComplaints.css";
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 const TenantComplaints = () => {
@@ -48,7 +49,7 @@ const TenantComplaints = () => {
     useEffect(() => {
         if (authLoading) return;
         if (!isTenant) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         const fetchData = async () => {

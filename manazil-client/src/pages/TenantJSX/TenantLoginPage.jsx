@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle} from 'lu
 import '../../css/TenantCSS/TenantLogin.css';
 import { tenantLogin } from '../../api/authApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { safeNextPath, hadExpiredSession, forgetExpiredSession } from '../../api/session.js';
 
 
 export default function TenantLogin() {
@@ -19,7 +20,13 @@ export default function TenantLogin() {
     const [isLoading, setIsLoading] = useState(false);
     const [loginError, setLoginError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
+    const params = new URLSearchParams(location.search);
+    const [sessionExpired] = useState(() => hadExpiredSession(location.search));
+    const nextPath = safeNextPath(params.get('next'), 'tenant') || '/tenant/browse';
 
+    useEffect(() => {
+        forgetExpiredSession();
+    }, []);
 
     useEffect(() => {
         if (location.state?.message) {
@@ -30,9 +37,9 @@ export default function TenantLogin() {
 
     useEffect(() => {
         if (isTenant) {
-            navigate('/tenant/browse');
+            navigate(nextPath, { replace: true });
         }
-    }, [isTenant, navigate]);
+    }, [isTenant, navigate, nextPath]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -82,7 +89,7 @@ export default function TenantLogin() {
                     ...response.data.profile
                 });
 
-                navigate('/tenant/browse');
+                navigate(nextPath, { replace: true });
             }
         } catch (error) {
             const errorMessage = error.response?.data?.message || 'Invalid email or password. Please try again.';
@@ -142,6 +149,13 @@ export default function TenantLogin() {
                             <h2>Sign In</h2>
                             <p>Enter your credentials to access your account</p>
                         </div>
+
+                        {sessionExpired && !successMessage && !loginError && (
+                            <div className="login-notice-banner">
+                                <AlertCircle size={18} />
+                                <span>Your session has expired. Please sign in again.</span>
+                            </div>
+                        )}
 
                         {successMessage && (
                             <div className="login-success-banner">

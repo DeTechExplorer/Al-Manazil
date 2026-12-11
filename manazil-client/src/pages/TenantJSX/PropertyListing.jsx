@@ -11,6 +11,7 @@ import {
 import '../../css/TenantCSS/PropertyListing.css';
 import TenantSidebar from './TenantSidebar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import api from "../../api/axiosClient.js";
 
 const PropertyListings = () => {
@@ -181,7 +182,7 @@ const PropertyListings = () => {
 
     const plToggleSaveProperty = async (propertyId, e) => {
         e.stopPropagation();
-        if (!isTenant) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate(loginRedirect()); return; }
         try {
             if (plSavedProperties.includes(propertyId)) {
                 await api.delete(`/tenants/saved/${propertyId}`);
@@ -241,7 +242,7 @@ const PropertyListings = () => {
 
     const plHandleApplyViewing = async (e) => {
         e.stopPropagation();
-        if (!isTenant) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate(loginRedirect()); return; }
         setPlViewingForm({ preferredDate: '', preferredTime: '' });
         setPlViewingSubmitted(false);
         setPlViewingError('');
@@ -268,7 +269,7 @@ const PropertyListings = () => {
     };
 
     const plSubmitViewingRequest = async () => {
-        if (!isTenant) { navigate('/tenant/login'); return; }
+        if (!isTenant) { navigate(loginRedirect()); return; }
         setPlViewingBusy(true);
         setPlViewingError('');
         try {

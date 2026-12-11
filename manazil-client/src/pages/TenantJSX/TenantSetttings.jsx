@@ -10,6 +10,7 @@ import {
 import '../../css/TenantCSS/TenantSettings.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 
@@ -65,7 +66,7 @@ export default function TenantSettings() {
     useEffect(() => {
         if (authLoading) return;
         if (!isTenant) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         fetchProfile();
