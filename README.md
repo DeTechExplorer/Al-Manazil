@@ -101,6 +101,12 @@ cp .env.example .env      # set POSTGRES_PASSWORD
 docker compose up -d      # the first start creates the tables from db/schema/init.sql
 ```
 
+If your database was created before a change to the schema, apply the files in `db/migrations/` in order:
+
+```bash
+docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/001_add_property_address.sql
+```
+
 **2. API**
 
 ```bash
@@ -119,7 +125,7 @@ Download `rent_model_v2.joblib` from the v2.0 release into `ml/models/` (or trai
 ```bash
 cd ml
 pip install -r requirements.txt   # on macOS, run `brew install libomp` first (LightGBM needs it)
-uvicorn predict:app --port 8000
+python -m uvicorn predict:app --port 8000
 ```
 
 **4. Client**
@@ -137,6 +143,7 @@ npm run dev               # http://localhost:5173
 manazil-client/      React front end (tenant and landlord portals)
 server/              Express API: routes, controllers, auth middleware, email and image helpers
 db/schema/           PostgreSQL schema (init.sql)
+db/migrations/       Schema changes for existing databases
 ml/                  Rent model: training, sense checks and FastAPI prediction service
 docker-compose.yml   Local PostgreSQL
 ```
