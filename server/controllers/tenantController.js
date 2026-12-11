@@ -3,6 +3,7 @@ import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
 import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailService.js";
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
+import { closeAccount } from "../utils/accounts.js";
 
 
 
@@ -911,20 +912,9 @@ export const updateProfile = async (req, res) => {
 
 
 export const deleteAccount = async (req, res) => {
-    const { user_id } = req.user;
-    const { password } = req.body;
-
-    if (!password) return res.status(400).json({ message: 'Password is required' });
-
     try {
-        const userResult = await pool.query(
-            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
-        );
-        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
-        if (!match) return res.status(400).json({ message: 'Incorrect password' });
-
-        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
-        return res.json({ success: true, message: 'Account deleted' });
+        const { status, body } = await closeAccount(req.user.user_id, "tenant", req.body?.password);
+        return res.status(status).json(body);
     } catch (err) {
         console.error('deleteAccount error:', err);
         return res.status(500).json({ message: 'Server error' });

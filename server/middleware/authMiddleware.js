@@ -1,29 +1,37 @@
 import jwt from "jsonwebtoken";
+import pool from "../config/db.js";
 
-export const protect = (req, res, next) => {
-    let token = null;
-
+export const protect = async (req, res, next) => {
     const authHeader = req.headers.authorization;
-
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-        token = authHeader.split(" ")[1];
-    }
+    const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
     if (!token) {
         return res.status(401).json({ message: "Not authorized, no token" });
     }
 
+    let decoded;
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = {
-            user_id: decoded.user_id,
-            role: decoded.role,
-        };
-        next();
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (err) {
-        console.error("JWT error:", err.message);
-        return res.status(401).json({ message: "Not authorized, token failed" });
+        return res.status(401).json({ message: "Your session has expired. Please log in again." });
     }
+
+    try {
+        const result = await pool.query(
+            "SELECT role, is_active FROM users WHERE user_id = $1",
+            [decoded.user_id]
+        );
+        const account = result.rows[0];
+        if (!account || !account.is_active || account.role !== decoded.role) {
+            return res.status(401).json({ message: "This account is no longer active." });
+        }
+    } catch (err) {
+        console.error("protect error:", err);
+        return res.status(500).json({ message: "Server error" });
+    }
+
+    req.user = { user_id: decoded.user_id, role: decoded.role };
+    next();
 };
 
 export const requireTenant = (req, res, next) => {

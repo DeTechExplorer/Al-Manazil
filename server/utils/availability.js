@@ -7,7 +7,11 @@ export const HAS_OPEN_LEASE = `EXISTS (
       AND ol.end_date >= CURRENT_DATE
 )`;
 
-export const IS_LISTED = `(p.property_status = 'available' AND NOT ${HAS_OPEN_LEASE})`;
+export const IS_LISTED = `(
+    p.property_status = 'available'
+    AND NOT ${HAS_OPEN_LEASE}
+    AND EXISTS (SELECT 1 FROM users lu WHERE lu.user_id = p.landlord_user_id AND lu.is_active)
+)`;
 
 export const OCCUPANCY = `CASE
     WHEN EXISTS (

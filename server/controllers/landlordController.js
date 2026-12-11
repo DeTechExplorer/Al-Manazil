@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
+import { closeAccount } from '../utils/accounts.js';
 
 export const registerLandlord = async (req, res) => {
     const { email, password, full_name, phone, emirates_id } = req.body;
@@ -397,7 +398,7 @@ export const createLease = async (req, res) => {
         }
 
         const overlap = await client.query(
-            `SELECT start_date::text AS start_date, end_date::text AS end_date
+            `SELECT to_char(start_date, 'FMDD Mon YYYY') AS start_date, to_char(end_date, 'FMDD Mon YYYY') AS end_date
              FROM leases
              WHERE property_id = $1
                AND lease_status IN ('pending', 'active')
@@ -761,23 +762,9 @@ export const changeLandlordPassword = async (req, res) => {
 };
 
 export const deleteLandlordAccount = async (req, res) => {
-    const { user_id } = req.user;
-    const { password } = req.body;
-
-    if (!password) {
-        return res.status(400).json({ message: 'Password is required' });
-    }
-
     try {
-        const userResult = await pool.query(
-            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
-        );
-        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
-        if (!match) return res.status(400).json({ message: 'Incorrect password' });
-
-        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
-
-        return res.json({ success: true, message: 'Account deleted' });
+        const { status, body } = await closeAccount(req.user.user_id, "landlord", req.body?.password);
+        return res.status(status).json(body);
     } catch (err) {
         console.error('deleteLandlordAccount error:', err);
         return res.status(500).json({ message: 'Server error' });
