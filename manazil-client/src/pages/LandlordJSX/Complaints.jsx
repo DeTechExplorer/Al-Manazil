@@ -56,7 +56,7 @@ export default function Complaints() {
         priority: (c.priority || 'medium').toLowerCase(),
         issue: c.title,
         description: c.description,
-        images: [],
+        images: Array.isArray(c.images) ? c.images : [],
         status: c.status === 'in_progress' ? 'in-progress' : c.status,
         submittedOn: c.created_at,
         submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),

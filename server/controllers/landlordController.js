@@ -667,7 +667,9 @@ export const getLandlordComplaints = async (req, res) => {
                 mr.status, mr.priority, mr.created_at, mr.updated_at,
                 p.property_id, p.title as property_title, p.location as property_location,
                 tp.full_name as tenant_name, tp.phone as tenant_phone,
-                u.email as tenant_email, u.user_id as tenant_user_id
+                u.email as tenant_email, u.user_id as tenant_user_id,
+                COALESCE((SELECT json_agg(mi.image_url ORDER BY mi.image_id)
+                          FROM maintenance_images mi WHERE mi.request_id = mr.request_id), '[]'::json) AS images
              FROM maintenance_requests mr
              JOIN properties p ON mr.property_id = p.property_id
              JOIN users u ON mr.tenant_user_id = u.user_id

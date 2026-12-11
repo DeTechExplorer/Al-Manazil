@@ -11,7 +11,38 @@ import "../../css/TenantCSS/TenantComplaints.css";
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
+import { shrinkImage } from '../../api/properties.js';
 import TenantSidebar from './TenantSidebar.jsx';
+
+const tcMapComplaint = (c) => ({
+    id: c.request_id,
+    category: c.category,
+    issue: c.title,
+    description: c.description,
+    status: c.status === 'in_progress' ? 'in-progress' : c.status,
+    priority: c.priority?.toLowerCase() || 'medium',
+    submittedOn: c.created_at,
+    submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+    resolvedOn: c.status === 'resolved' ? c.updated_at : null,
+    images: Array.isArray(c.images) ? c.images : [],
+    landlord: {
+        name: c.landlord_name || 'Landlord',
+        phone: c.landlord_phone || '',
+        email: c.landlord_email || ''
+    },
+    property: {
+        title: c.property_title,
+        location: c.property_location
+    },
+    notes: (c.messages || []).map(m => ({
+        id: m.message_id,
+        text: m.message_text,
+        date: new Date(m.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
+        time: new Date(m.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
+        by: m.sender_role,
+        byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
+    }))
+});
 
 const TenantComplaints = () => {
     const navigate = useNavigate();
@@ -26,6 +57,7 @@ const TenantComplaints = () => {
     const [isPageLoading, setIsPageLoading] = useState(false);
     const [tcComplaints, setTcComplaints] = useState([]);
     const [tcActiveLease, setTcActiveLease] = useState(null);
+    const [tcSubmitting, setTcSubmitting] = useState(false);
     const [tcComplaintForm, setTcComplaintForm] = useState({
         propertyId: '',
         category: '',
@@ -61,35 +93,7 @@ const TenantComplaints = () => {
                 ]);
 
                 if (complaintsRes.data.success) {
-                    setTcComplaints(complaintsRes.data.complaints.map(c => ({
-                        id: c.request_id,
-                        category: c.category,
-                        issue: c.title,
-                        description: c.description,
-                        status: c.status === 'in_progress' ? 'in-progress' : c.status,
-                        priority: c.priority?.toLowerCase() || 'medium',
-                        submittedOn: c.created_at,
-                        submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
-                        resolvedOn: c.status === 'resolved' ? c.updated_at : null,
-                        images: [],
-                        landlord: {
-                            name: c.landlord_name || 'Landlord',
-                            phone: c.landlord_phone || '',
-                            email: c.landlord_email || ''
-                        },
-                        property: {
-                            title: c.property_title,
-                            location: c.property_location
-                        },
-                        notes: (c.messages || []).map(m => ({
-                            id: m.message_id,
-                            text: m.message_text,
-                            date: new Date(m.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }),
-                            time: new Date(m.created_at).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }),
-                            by: m.sender_role,
-                            byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
-                        }))
-                    })));
+                    setTcComplaints(complaintsRes.data.complaints.map(tcMapComplaint));
                 }
 
                 if (leaseRes.data.success && leaseRes.data.active?.length > 0) {
@@ -180,8 +184,9 @@ const TenantComplaints = () => {
     };
 
     const tcHandleImageUpload = (e) => {
-        const files = Array.from(e.target.files);
-        const newImages = files.map(file => URL.createObjectURL(file));
+        const files = Array.from(e.target.files).filter(file => file.type.startsWith('image/'));
+        const newImages = files.map(file => ({ file, preview: URL.createObjectURL(file) }));
+        e.target.value = '';
         setTcComplaintForm(prev => ({
             ...prev,
             images: [...prev.images, ...newImages].slice(0, 5)
@@ -196,15 +201,6 @@ const TenantComplaints = () => {
     };
 
     const tcHandleSubmitComplaint = async () => {
-        console.log('submitting:', {
-            property_id: tcActiveLease.property_id,
-            landlord_user_id: tcActiveLease.landlord_user_id,
-            lease_id: tcActiveLease.id,
-            category: tcComplaintForm.category,
-            title: tcComplaintForm.issue,
-            description: tcComplaintForm.description
-        });
-
         if (!tcComplaintForm.category || !tcComplaintForm.issue || !tcComplaintForm.description) {
             alert('Please fill in all required fields');
             return;
@@ -213,7 +209,9 @@ const TenantComplaints = () => {
             alert('You need an active lease to report an issue.');
             return;
         }
+        setTcSubmitting(true);
         try {
+            const images = await Promise.all(tcComplaintForm.images.map(img => shrinkImage(img.file)));
             const response = await api.post('/tenants/complaints', {
                 property_id: tcActiveLease.property_id,
                 landlord_user_id: tcActiveLease.landlord_user_id,
@@ -221,54 +219,22 @@ const TenantComplaints = () => {
                 category: tcComplaintForm.category,
                 title: tcComplaintForm.issue,
                 description: tcComplaintForm.description,
-                priority: 'MEDIUM'
+                priority: 'MEDIUM',
+                images
             });
             if (response.data.success) {
                 setTcShowCreateModal(false);
                 setTcComplaintForm({ propertyId: '', category: '', issue: '', description: '', images: [] });
                 const refresh = await api.get('/tenants/complaints');
                 if (refresh.data.success) {
-                    setTcComplaints(refresh.data.complaints.map(c => ({
-                        id: c.request_id,
-                        category: c.category,
-                        issue: c.title,
-                        description: c.description,
-                        status: c.status === 'in_progress' ? 'in-progress' : c.status,
-                        priority: c.priority?.toLowerCase() || 'medium',
-                        submittedOn: c.created_at,
-                        submittedTime: new Date(c.created_at).toLocaleTimeString('en-AE', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        }),
-                        resolvedOn: c.status === 'resolved' ? c.updated_at : null,
-                        images: [],
-                        landlord: {
-                            name: c.landlord_name || 'Landlord',
-                            phone: c.landlord_phone || '',
-                            email: c.landlord_email || ''
-                        },
-                        property: {title: c.property_title, location: c.property_location},
-                        notes: (c.messages || []).map(m => ({
-                            id: m.message_id,
-                            text: m.message_text,
-                            date: new Date(m.created_at).toLocaleDateString('en-AE', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric'
-                            }),
-                            time: new Date(m.created_at).toLocaleTimeString('en-AE', {
-                                hour: '2-digit',
-                                minute: '2-digit'
-                            }),
-                            by: m.sender_role,
-                            byName: m.sender_name || (m.sender_role === 'tenant' ? 'You' : 'Landlord')
-                        }))
-                    })));
+                    setTcComplaints(refresh.data.complaints.map(tcMapComplaint));
                 }
             }
         } catch (err) {
             console.error('createComplaint error:', err);
             alert(err.response?.data?.message || 'Could not submit your request. Please try again.');
+        } finally {
+            setTcSubmitting(false);
         }
     };
 
@@ -535,12 +501,12 @@ const TenantComplaints = () => {
                                         <h5><Camera size={16} /> Attached Images ({tcSelectedComplaint.images.length})</h5>
                                         <div className="tc-detail__images">
                                             {tcSelectedComplaint.images.map((img, index) => (
-                                                <div key={index} className="tc-detail__image">
+                                                <a key={index} className="tc-detail__image" href={img} target="_blank" rel="noopener noreferrer">
                                                     <img src={img} alt={`Issue ${index + 1}`} />
                                                     <div className="tc-detail__image-overlay">
                                                         <Eye size={18} />
                                                     </div>
-                                                </div>
+                                                </a>
                                             ))}
                                         </div>
                                     </div>
@@ -689,7 +655,7 @@ const TenantComplaints = () => {
                                     <div className="tc-form__images">
                                         {tcComplaintForm.images.map((img, index) => (
                                             <div key={index} className="tc-form__image-preview">
-                                                <img src={img} alt={`Upload ${index + 1}`} />
+                                                <img src={img.preview} alt={`Upload ${index + 1}`} />
                                                 <button
                                                     className="tc-form__image-remove"
                                                     onClick={() => tcRemoveImage(index)}
@@ -727,9 +693,10 @@ const TenantComplaints = () => {
                             <button
                                 className="tc-modal__btn tc-modal__btn--submit"
                                 onClick={tcHandleSubmitComplaint}
+                                disabled={tcSubmitting}
                             >
                                 <Send size={18} />
-                                Submit Request
+                                {tcSubmitting ? 'Sending...' : 'Submit Request'}
                             </button>
                         </div>
                     </div>

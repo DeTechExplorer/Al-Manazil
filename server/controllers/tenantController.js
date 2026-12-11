@@ -5,6 +5,7 @@ import { passwordProblem } from "../utils/passwords.js";
 import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailService.js";
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
 import { closeAccount } from "../utils/accounts.js";
+import getCloudinary from "../utils/cloudinary.js";
 
 
 
@@ -662,7 +663,9 @@ export const getComplaints = async (req, res) => {
                 COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
                 lu.email as landlord_email,
                 (SELECT image_url FROM property_images 
-                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
+                 WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image,
+                COALESCE((SELECT json_agg(mi.image_url ORDER BY mi.image_id)
+                          FROM maintenance_images mi WHERE mi.request_id = mr.request_id), '[]'::json) AS images
              FROM maintenance_requests mr
              JOIN properties p ON mr.property_id = p.property_id
              JOIN users lu ON mr.landlord_user_id = lu.user_id
@@ -696,26 +699,61 @@ export const getComplaints = async (req, res) => {
     }
 };
 
+const MAX_COMPLAINT_PHOTOS = 5;
+const MAX_PHOTO_LENGTH = 4 * 1024 * 1024;
+const PHOTO_PATTERN = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
 export const createComplaint = async (req, res) => {
     const { user_id } = req.user;
-    const { property_id, landlord_user_id, category, title, description, priority, lease_id } = req.body;
+    const { property_id, landlord_user_id, category, title, description, priority, lease_id, images = [] } = req.body;
 
     if (!property_id || !landlord_user_id || !category || !title || !description) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
+    if (!Array.isArray(images) || images.length > MAX_COMPLAINT_PHOTOS) {
+        return res.status(400).json({ message: `You can attach up to ${MAX_COMPLAINT_PHOTOS} photos` });
+    }
+    if (images.some(img => typeof img !== 'string' || img.length > MAX_PHOTO_LENGTH || !PHOTO_PATTERN.test(img))) {
+        return res.status(400).json({ message: 'Photos must be JPEG, PNG, WebP or GIF images under 3 MB' });
+    }
 
+    let photoUrls = [];
     try {
-        const result = await pool.query(
+        photoUrls = await Promise.all(images.map(img =>
+            getCloudinary().uploader.upload(img, {
+                folder: 'manazil/complaints',
+                transformation: [{ width: 1200, quality: 'auto' }]
+            }).then(uploaded => uploaded.secure_url)
+        ));
+    } catch (err) {
+        console.error('complaint photo upload error:', err);
+        return res.status(502).json({ message: "Your photos couldn't be uploaded. Try again, or send the request without them." });
+    }
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const result = await client.query(
             `INSERT INTO maintenance_requests 
              (tenant_user_id, landlord_user_id, property_id, lease_id, category, title, description, priority, status)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
              RETURNING *`,
             [user_id, landlord_user_id, property_id, lease_id || null, category, title, description, priority || 'MEDIUM']
         );
-        return res.status(201).json({ success: true, complaint: result.rows[0] });
+        for (const url of photoUrls) {
+            await client.query(
+                'INSERT INTO maintenance_images (request_id, image_url) VALUES ($1, $2)',
+                [result.rows[0].request_id, url]
+            );
+        }
+        await client.query('COMMIT');
+        return res.status(201).json({ success: true, complaint: { ...result.rows[0], images: photoUrls } });
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
         console.error('createComplaint error:', err);
         return res.status(500).json({ message: 'Server error' });
+    } finally {
+        client.release();
     }
 };
 
