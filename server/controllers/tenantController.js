@@ -587,14 +587,56 @@ export const submitApplication = async (req, res) => {
     if (!property_id || !requested_rental_type || !requested_start_date) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
+    if (!['daily', 'monthly', 'yearly'].includes(requested_rental_type)) {
+        return res.status(400).json({ message: 'Invalid rental type' });
+    }
+    const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+    if (!isDate(requested_start_date) || (requested_end_date && !isDate(requested_end_date))) {
+        return res.status(400).json({ message: 'Please choose valid dates' });
+    }
+    if (requested_end_date && requested_end_date <= requested_start_date) {
+        return res.status(400).json({ message: 'The end date must be after the move-in date' });
+    }
+    const residents = number_of_residents === undefined || number_of_residents === '' ? 1 : Number(number_of_residents);
+    if (!Number.isInteger(residents) || residents < 1 || residents > 20) {
+        return res.status(400).json({ message: 'Number of residents must be between 1 and 20' });
+    }
+    const income = monthly_income === undefined || monthly_income === '' || monthly_income === null ? null : Number(monthly_income);
+    if (income !== null && !(income >= 0 && income < 100000000)) {
+        return res.status(400).json({ message: 'Please enter a valid monthly income' });
+    }
+    if (typeof additional_comments === 'string' && additional_comments.length > 2000) {
+        return res.status(400).json({ message: 'Your message must be 2000 characters or fewer' });
+    }
 
     try {
+        const dateCheck = await pool.query(
+            "SELECT $1::date >= CURRENT_DATE AS not_past, $1::date <= CURRENT_DATE + 365 AS within_year",
+            [requested_start_date]
+        );
+        if (!dateCheck.rows[0].not_past) {
+            return res.status(400).json({ message: "The move-in date can't be in the past" });
+        }
+        if (!dateCheck.rows[0].within_year) {
+            return res.status(400).json({ message: 'The move-in date must be within the next year' });
+        }
+
         const property = await findListedProperty(property_id);
         if (!property) return res.status(404).json({ message: 'Property not found' });
         if (!property.is_listed) {
             return res.status(409).json({ message: 'This property is no longer available' });
         }
         const landlord_user_id = property.landlord_user_id;
+
+        const viewing = await pool.query(
+            `SELECT viewing_id FROM viewings
+             WHERE tenant_user_id = $1 AND property_id = $2 AND application_unlocked = true
+             ORDER BY viewing_id DESC LIMIT 1`,
+            [user_id, property_id]
+        );
+        if (viewing.rowCount === 0) {
+            return res.status(403).json({ message: 'You can apply once you have viewed the property and the landlord has unlocked your application' });
+        }
 
         const existing = await pool.query(
             `SELECT application_id FROM applications 
@@ -607,15 +649,15 @@ export const submitApplication = async (req, res) => {
 
         const result = await pool.query(
             `INSERT INTO applications 
-             (tenant_user_id, landlord_user_id, property_id, requested_rental_type,
-              requested_start_date, requested_end_date, requested_rate, additional_comments,employment_status, 
+             (tenant_user_id, landlord_user_id, property_id, viewing_id, requested_rental_type,
+              requested_start_date, requested_end_date, requested_rate, additional_comments, employment_status,
               employer, position, monthly_income, number_of_residents, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10,$11,$12,$13, 'submitted')
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'submitted')
              RETURNING *`,
-            [user_id, landlord_user_id, property_id, requested_rental_type,
+            [user_id, landlord_user_id, property_id, viewing.rows[0].viewing_id, requested_rental_type,
                 requested_start_date, requested_end_date || null, requested_rate || null,
                 additional_comments || null, employment_status || null, employer || null,
-                position || null, monthly_income || null, number_of_residents || 1]
+                position || null, income, residents]
         );
         return res.status(201).json({ success: true, application: result.rows[0] });
     } catch (err) {
@@ -699,16 +741,28 @@ export const getComplaints = async (req, res) => {
     }
 };
 
+const COMPLAINT_CATEGORIES = ['HVAC', 'Plumbing', 'Electrical', 'Appliances', 'Doors/Windows', 'Flooring', 'Painting', 'Security', 'Other'];
 const MAX_COMPLAINT_PHOTOS = 5;
 const MAX_PHOTO_LENGTH = 4 * 1024 * 1024;
 const PHOTO_PATTERN = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 
 export const createComplaint = async (req, res) => {
     const { user_id } = req.user;
-    const { property_id, landlord_user_id, category, title, description, priority, lease_id, images = [] } = req.body;
+    const { category, priority = 'MEDIUM', lease_id, images = [] } = req.body;
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
 
-    if (!property_id || !landlord_user_id || !category || !title || !description) {
+    if (!lease_id || !category || !title || !description) {
         return res.status(400).json({ message: 'Missing required fields' });
+    }
+    if (!COMPLAINT_CATEGORIES.includes(category)) {
+        return res.status(400).json({ message: 'Please choose a valid category' });
+    }
+    if (!['LOW', 'MEDIUM', 'HIGH'].includes(priority)) {
+        return res.status(400).json({ message: 'Invalid priority' });
+    }
+    if (title.length > 100 || description.length > 2000) {
+        return res.status(400).json({ message: 'The summary must be 100 characters or fewer and the description 2000 or fewer' });
     }
     if (!Array.isArray(images) || images.length > MAX_COMPLAINT_PHOTOS) {
         return res.status(400).json({ message: `You can attach up to ${MAX_COMPLAINT_PHOTOS} photos` });
@@ -716,6 +770,16 @@ export const createComplaint = async (req, res) => {
     if (images.some(img => typeof img !== 'string' || img.length > MAX_PHOTO_LENGTH || !PHOTO_PATTERN.test(img))) {
         return res.status(400).json({ message: 'Photos must be JPEG, PNG, WebP or GIF images under 3 MB' });
     }
+
+    const lease = await pool.query(
+        `SELECT lease_id, property_id, landlord_user_id FROM leases
+         WHERE lease_id = $1 AND tenant_user_id = $2 AND lease_status = 'active' AND end_date >= CURRENT_DATE`,
+        [lease_id, user_id]
+    );
+    if (lease.rowCount === 0) {
+        return res.status(403).json({ message: 'You can only report issues for a property you are renting' });
+    }
+    const { property_id, landlord_user_id } = lease.rows[0];
 
     let photoUrls = [];
     try {
@@ -738,7 +802,7 @@ export const createComplaint = async (req, res) => {
              (tenant_user_id, landlord_user_id, property_id, lease_id, category, title, description, priority, status)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
              RETURNING *`,
-            [user_id, landlord_user_id, property_id, lease_id || null, category, title, description, priority || 'MEDIUM']
+            [user_id, landlord_user_id, property_id, lease_id, category, title, description, priority]
         );
         for (const url of photoUrls) {
             await client.query(
@@ -764,6 +828,9 @@ export const addComplaintMessage = async (req, res) => {
 
     if (!message_text?.trim()) {
         return res.status(400).json({ message: 'Message text is required' });
+    }
+    if (message_text.length > 2000) {
+        return res.status(400).json({ message: 'Messages must be 2000 characters or fewer' });
     }
 
     try {

@@ -380,7 +380,7 @@ export const createLease = async (req, res) => {
         utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms
     } = req.body;
 
-    if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
+    if (!tenant_user_id || !property_id || !application_id || !rent_amount || !start_date || !end_date) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
 
@@ -432,6 +432,16 @@ export const createLease = async (req, res) => {
         if (property.rowCount === 0) {
             await client.query('ROLLBACK');
             return res.status(404).json({ message: 'Property not found' });
+        }
+
+        const application = await client.query(
+            `SELECT 1 FROM applications
+             WHERE application_id = $1 AND tenant_user_id = $2 AND property_id = $3 AND landlord_user_id = $4`,
+            [application_id, tenant_user_id, property_id, user_id]
+        );
+        if (application.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'A lease needs an application from this tenant for this property' });
         }
 
         const overlap = await client.query(
@@ -708,6 +718,9 @@ export const addLandlordComplaintMessage = async (req, res) => {
 
     if (!message_text?.trim()) {
         return res.status(400).json({ message: 'Message text is required' });
+    }
+    if (message_text.length > 2000) {
+        return res.status(400).json({ message: 'Messages must be 2000 characters or fewer' });
     }
 
     try {

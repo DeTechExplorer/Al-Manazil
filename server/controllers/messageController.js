@@ -84,14 +84,32 @@ export const sendMessage = async (req, res) => {
     const { userId } = req.params;
     const { content } = req.body;
 
-    if (!content?.trim()) return res.status(400).json({ message: 'Message cannot be empty' });
+    if (typeof content !== 'string' || !content.trim()) return res.status(400).json({ message: 'Message cannot be empty' });
+    if (content.length > 2000) return res.status(400).json({ message: 'Messages must be 2000 characters or fewer' });
+    if (String(userId) === String(user_id)) return res.status(400).json({ message: "You can't message yourself" });
 
     try {
         const receiverCheck = await pool.query(
-            'SELECT user_id FROM users WHERE user_id = $1', [userId]
+            'SELECT role FROM users WHERE user_id = $1 AND is_active = true', [userId]
         );
-        if (receiverCheck.rowCount === 0)
+        if (receiverCheck.rowCount === 0 || receiverCheck.rows[0].role === req.user.role)
             return res.status(404).json({ message: 'User not found' });
+
+        const tenantId = req.user.role === 'tenant' ? user_id : userId;
+        const landlordId = req.user.role === 'landlord' ? user_id : userId;
+        const allowed = req.user.role === 'tenant'
+            ? await pool.query('SELECT 1 FROM properties WHERE landlord_user_id = $1 LIMIT 1', [landlordId])
+            : await pool.query(
+                `SELECT 1 FROM viewings WHERE tenant_user_id = $1 AND landlord_user_id = $2
+                 UNION ALL SELECT 1 FROM applications WHERE tenant_user_id = $1 AND landlord_user_id = $2
+                 UNION ALL SELECT 1 FROM leases WHERE tenant_user_id = $1 AND landlord_user_id = $2
+                 UNION ALL SELECT 1 FROM messages WHERE sender_id = $1 AND receiver_id = $2
+                 LIMIT 1`,
+                [tenantId, landlordId]
+            );
+        if (allowed.rowCount === 0) {
+            return res.status(403).json({ message: "You can only message people you're renting with or who contacted you" });
+        }
 
         const result = await pool.query(
             `INSERT INTO messages (sender_id, receiver_id, content)
