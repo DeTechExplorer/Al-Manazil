@@ -5,7 +5,7 @@ import {
     loginLandlord,
     getLandlordMe,
     getViewingRequests,
-    updateViewingStatus,unlockApplication, getApplications, getLeases, createLease, updateApplicationStatus,
+    updateViewingStatus,unlockApplication, getApplications, getLeases, createLease, withdrawLease, updateApplicationStatus,
     getPayments, markPaymentPaid, sendPaymentReminder,
     getLandlordComplaints, addLandlordComplaintMessage, updateComplaintStatus,
     updateLandlordProfile, changeLandlordPassword, deleteLandlordAccount, getLandlordPublicProfile
@@ -31,6 +31,7 @@ router.get('/applications', protect, requireLandlord, getApplications);
 router.put('/applications/:applicationId', protect, requireLandlord, updateApplicationStatus);
 router.get('/leases', protect, requireLandlord, getLeases);
 router.post('/leases', protect, requireLandlord, createLease);
+router.put('/leases/:leaseId/withdraw', protect, requireLandlord, withdrawLease);
 
 router.get('/payments', protect, requireLandlord, getPayments);
 router.put('/payments/:paymentId/paid', protect, requireLandlord, markPaymentPaid);

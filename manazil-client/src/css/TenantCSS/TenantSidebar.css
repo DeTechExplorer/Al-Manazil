@@ -231,3 +231,18 @@
 }
 
 .tsb-register:hover { opacity: 0.9; }
+
+@media (max-width: 1024px) {
+    .tsb-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .tsb-sidebar--open {
+        transform: translateX(0);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .tsb-overlay {
+        display: block;
+    }
+}

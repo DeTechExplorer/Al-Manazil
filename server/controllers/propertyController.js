@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { IS_LISTED, OCCUPANCY, findListedProperty } from "../utils/availability.js";
 
 export const getPublicProperties = async (req, res) => {
     try {
@@ -11,7 +12,7 @@ export const getPublicProperties = async (req, res) => {
             limit = 10,
         } = req.query;
 
-        const whereClauses = ["1=1"];
+        const whereClauses = [IS_LISTED];
         const params = [];
         let paramIndex = 1;
 
@@ -320,7 +321,7 @@ export const updateProperty = async (req, res) => {
                 yearly_rate ?? null,
                 minimum_stay_days ?? null,
                 maximum_stay_days ?? null,
-                property_status || null,
+                ["available", "occupied", "maintenance"].includes(property_status) ? property_status : null,
                 property_type || null,
                 furnishing_status || null,
                 available_from || null,
@@ -376,7 +377,7 @@ export const getMyProperties = async (req, res) => {
                  p.daily_rate,
                  p.monthly_rate,
                  p.yearly_rate,
-                 p.property_status,
+                 ${OCCUPANCY} AS property_status,
                  p.property_type,
                  p.furnishing_status,
                  p.featured,
@@ -404,31 +405,62 @@ export const getMyProperties = async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 };
+const VIEWING_SLOTS = {
+    "Morning (9AM-12PM)": "10:00",
+    "Afternoon (12PM-5PM)": "14:00",
+};
+
 export const submitViewingRequest = async (req, res) => {
     const { user_id } = req.user;
-    const { property_id, landlord_user_id, preferred_date, preferred_time, message } = req.body;
+    const { property_id, preferred_date, preferred_time } = req.body;
 
-    if (!property_id || !landlord_user_id || !preferred_date || !preferred_time) {
-        return res.status(400).json({ message: "Missing required fields" });
+    if (!property_id || !preferred_date || !preferred_time) {
+        return res.status(400).json({ message: "Please choose a date and a time slot" });
+    }
+    const slotTime = VIEWING_SLOTS[preferred_time];
+    if (!slotTime) {
+        return res.status(400).json({ message: "Please choose a valid time slot" });
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(preferred_date) || Number.isNaN(Date.parse(preferred_date))) {
+        return res.status(400).json({ message: "Please choose a valid date" });
     }
 
     try {
+        const dateCheck = await pool.query(
+            "SELECT $1::date >= CURRENT_DATE AS not_past, $1::date <= CURRENT_DATE + 60 AS within_range",
+            [preferred_date]
+        );
+        if (!dateCheck.rows[0].not_past) {
+            return res.status(400).json({ message: "The viewing date can't be in the past" });
+        }
+        if (!dateCheck.rows[0].within_range) {
+            return res.status(400).json({ message: "Viewings can be requested up to 60 days ahead" });
+        }
+
+        const property = await findListedProperty(property_id);
+        if (!property) {
+            return res.status(404).json({ message: "Property not found" });
+        }
+        if (!property.is_listed) {
+            return res.status(409).json({ message: "This property is no longer available" });
+        }
+
         const existing = await pool.query(
-            `SELECT viewing_id FROM viewings 
+            `SELECT to_char(scheduled_date, 'FMDD Mon YYYY') AS day FROM viewings
              WHERE tenant_user_id = $1 AND property_id = $2 AND status IN ('scheduled', 'confirmed')`,
             [user_id, property_id]
         );
         if (existing.rowCount > 0) {
-            return res.status(400).json({ message: "You already have a viewing scheduled for this property" });
+            return res.status(409).json({
+                message: `You already have a viewing requested for ${existing.rows[0].day}`
+            });
         }
-
-        const scheduledDate = new Date(`${preferred_date}T${preferred_time === 'Morning (9AM-12PM)' ? '10:00' : '14:00'}:00`);
 
         const result = await pool.query(
             `INSERT INTO viewings (tenant_user_id, landlord_user_id, property_id, scheduled_date, status)
-             VALUES ($1, $2, $3, $4, 'scheduled')
+             VALUES ($1, $2, $3, $4::date + $5::time, 'scheduled')
              RETURNING *`,
-            [user_id, landlord_user_id, property_id, scheduledDate]
+            [user_id, property.landlord_user_id, property_id, preferred_date, slotTime]
         );
 
         return res.status(201).json({ success: true, viewing: result.rows[0] });

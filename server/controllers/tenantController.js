@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
 import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailService.js";
+import { IS_LISTED, findListedProperty } from "../utils/availability.js";
+import { closeAccount } from "../utils/accounts.js";
 
 
 
@@ -384,6 +386,7 @@ export const getSavedProperties = async (req, res) => {
                 p.title, p.location, p.emirate, p.bedrooms, p.bathrooms,
                 p.area_sqft, p.monthly_rate, p.yearly_rate, p.rental_types, p.property_status,
                 lp.full_name as landlord_name, lp.phone as landlord_phone,
+                ${IS_LISTED} AS is_available,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
              FROM saved_properties sp
@@ -459,6 +462,52 @@ export const unsaveProperty = async (req, res) => {
 };
 
 
+export const getMyViewings = async (req, res) => {
+    const { user_id } = req.user;
+    try {
+        const result = await pool.query(
+            `SELECT
+                 v.viewing_id, v.status, v.scheduled_date, v.application_unlocked, v.created_at,
+                 p.property_id, p.title AS property_title, p.location AS property_location, p.emirate,
+                 (SELECT image_url FROM property_images
+                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) AS property_image,
+                 COALESCE(lpp.display_name, lp.full_name) AS landlord_name
+             FROM viewings v
+                 JOIN properties p ON v.property_id = p.property_id
+                 LEFT JOIN landlord_profiles lp ON v.landlord_user_id = lp.user_id
+                 LEFT JOIN landlord_public_profiles lpp ON v.landlord_user_id = lpp.user_id
+             WHERE v.tenant_user_id = $1 AND v.application_unlocked = false
+             ORDER BY (v.status IN ('scheduled', 'confirmed')) DESC, v.scheduled_date DESC`,
+            [user_id]
+        );
+        return res.json({ success: true, viewings: result.rows });
+    } catch (err) {
+        console.error('getMyViewings error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
+export const cancelViewing = async (req, res) => {
+    const { user_id } = req.user;
+    const { viewingId } = req.params;
+    try {
+        const result = await pool.query(
+            `UPDATE viewings SET status = 'cancelled'
+             WHERE viewing_id = $1 AND tenant_user_id = $2
+               AND status IN ('scheduled', 'confirmed') AND application_unlocked = false
+             RETURNING viewing_id`,
+            [viewingId, user_id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ message: 'This viewing can no longer be cancelled' });
+        }
+        return res.json({ success: true });
+    } catch (err) {
+        console.error('cancelViewing error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    }
+};
+
 export const getUnlockedViewings = async (req, res) => {
     const { user_id } = req.user;
     try {
@@ -477,6 +526,7 @@ export const getUnlockedViewings = async (req, res) => {
                  LEFT JOIN landlord_public_profiles lpp ON v.landlord_user_id = lpp.user_id
              WHERE v.tenant_user_id = $1
                AND v.application_unlocked = true
+               AND ${IS_LISTED}
                AND NOT EXISTS (
                  SELECT 1 FROM applications a
                  WHERE a.tenant_user_id = $1
@@ -524,17 +574,24 @@ export const getApplications = async (req, res) => {
 export const submitApplication = async (req, res) => {
     const { user_id } = req.user;
     const {
-        property_id, landlord_user_id, requested_rental_type,
+        property_id, requested_rental_type,
         requested_start_date, requested_end_date, requested_rate,
         additional_comments, employment_status, employer,
         position, monthly_income, number_of_residents
     } = req.body;
 
-    if (!property_id || !landlord_user_id || !requested_rental_type || !requested_start_date) {
+    if (!property_id || !requested_rental_type || !requested_start_date) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
 
     try {
+        const property = await findListedProperty(property_id);
+        if (!property) return res.status(404).json({ message: 'Property not found' });
+        if (!property.is_listed) {
+            return res.status(409).json({ message: 'This property is no longer available' });
+        }
+        const landlord_user_id = property.landlord_user_id;
+
         const existing = await pool.query(
             `SELECT application_id FROM applications 
              WHERE tenant_user_id = $1 AND property_id = $2 AND status NOT IN ('rejected')`,
@@ -741,6 +798,8 @@ export const getLeases = async (req, res) => {
                 l.tenant_signature, l.tenant_signature_date,
                 l.landlord_signature, l.landlord_signature_date,
                 l.utilities_included, l.pets_allowed, l.smoking_allowed,
+                l.notice_period_days, l.late_payment_penalty_percent,
+                l.utilities_paid_by, l.cooling_paid_by, l.registration_fee_paid_by, l.special_terms,
                 l.created_at,
                 p.property_id, p.title as property_title, p.location as property_location,
                 p.emirate, p.bedrooms, p.bathrooms, p.area_sqft,
@@ -789,31 +848,38 @@ export const signLease = async (req, res) => {
     const { user_id } = req.user;
     const { leaseId } = req.params;
 
+    const client = await pool.connect();
     try {
-        const leaseCheck = await pool.query(
-            `SELECT lease_id, lease_status, landlord_signature 
-             FROM leases WHERE lease_id = $1 AND tenant_user_id = $2`,
+        await client.query('BEGIN');
+        const leaseCheck = await client.query(
+            `SELECT lease_id, lease_status, landlord_signature, property_id
+             FROM leases WHERE lease_id = $1 AND tenant_user_id = $2 FOR UPDATE`,
             [leaseId, user_id]
         );
 
-        if (leaseCheck.rowCount === 0) return res.status(404).json({ message: 'Lease not found' });
+        if (leaseCheck.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ message: 'Lease not found' });
+        }
 
         const lease = leaseCheck.rows[0];
 
         if (lease.lease_status !== 'pending') {
+            await client.query('ROLLBACK');
             return res.status(400).json({ message: 'Lease is not pending signature' });
         }
         if (!lease.landlord_signature) {
+            await client.query('ROLLBACK');
             return res.status(400).json({ message: 'Landlord has not signed yet' });
         }
 
-        const profileResult = await pool.query(
+        const profileResult = await client.query(
             'SELECT full_name FROM tenant_profiles WHERE user_id = $1', [user_id]
         );
         const tenantName = profileResult.rows[0]?.full_name || 'Tenant';
         const timestamp = new Date();
 
-        const result = await pool.query(
+        const result = await client.query(
             `UPDATE leases 
              SET tenant_signature = $1, tenant_signature_date = $2,
                  lease_status = 'active', signed_at = $2
@@ -822,10 +888,27 @@ export const signLease = async (req, res) => {
             [tenantName, timestamp, leaseId]
         );
 
+        await client.query(
+            `UPDATE applications SET status = 'rejected'
+             WHERE property_id = $1 AND tenant_user_id <> $2
+               AND status IN ('submitted', 'under_review', 'approved')`,
+            [lease.property_id, user_id]
+        );
+        await client.query(
+            `UPDATE viewings SET status = 'cancelled'
+             WHERE property_id = $1 AND tenant_user_id <> $2
+               AND status IN ('scheduled', 'confirmed')`,
+            [lease.property_id, user_id]
+        );
+
+        await client.query('COMMIT');
         return res.json({ success: true, lease: result.rows[0] });
     } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
         console.error('signLease error:', err);
         return res.status(500).json({ message: 'Server error' });
+    } finally {
+        client.release();
     }
 };
 
@@ -877,20 +960,9 @@ export const updateProfile = async (req, res) => {
 
 
 export const deleteAccount = async (req, res) => {
-    const { user_id } = req.user;
-    const { password } = req.body;
-
-    if (!password) return res.status(400).json({ message: 'Password is required' });
-
     try {
-        const userResult = await pool.query(
-            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
-        );
-        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
-        if (!match) return res.status(400).json({ message: 'Incorrect password' });
-
-        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
-        return res.json({ success: true, message: 'Account deleted' });
+        const { status, body } = await closeAccount(req.user.user_id, "tenant", req.body?.password);
+        return res.status(status).json(body);
     } catch (err) {
         console.error('deleteAccount error:', err);
         return res.status(500).json({ message: 'Server error' });

@@ -22,6 +22,7 @@ import LandlordLogin from "./pages/LandlordJSX/LandlordLogin.jsx";
 import TenantPayments from "./pages/TenantJSX/TenantPayment.jsx";
 import LandlordSettings from './pages/LandlordJSX/LandlordSettings.jsx';
 import Messages from './pages/Messages.jsx';
+import RequireRole from './components/RequireRole.jsx';
 
 
 
@@ -34,29 +35,27 @@ const App = () => {
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/landlord/register" element={<LandlordRegistrationForm />} />
-                <Route path="/landlord/dashboard" element={<LandlordDashboard />} />
-                <Route path="/landlord/properties" element={<MyProperties />} />
-                <Route path="/landlord/applicants" element={<Applicants />} />
-                <Route path="/landlord/complaints" element={<Complaints />} />
-                <Route path="/landlord/payments" element={<Payments />} />
+                <Route path="/landlord/dashboard" element={<RequireRole role="landlord"><LandlordDashboard /></RequireRole>} />
+                <Route path="/landlord/properties" element={<RequireRole role="landlord"><MyProperties /></RequireRole>} />
+                <Route path="/landlord/applicants" element={<RequireRole role="landlord"><Applicants /></RequireRole>} />
+                <Route path="/landlord/complaints" element={<RequireRole role="landlord"><Complaints /></RequireRole>} />
+                <Route path="/landlord/payments" element={<RequireRole role="landlord"><Payments /></RequireRole>} />
                 <Route path="/tenant/login" element={<TenantLogin />} />
                 <Route path="/tenant/register" element={<TenantSignUp />} />
-                <Route path="/tenant/browse" element={<TenantBrowsing/>}  />
+                <Route path="/tenant/browse" element={<TenantBrowsing />} />
                 <Route path="/tenant/properties" element={<PropertyListings />} />
-                <Route path="/landlord/viewings" element={<LandlordViewingRequests />} />
-                <Route path="/tenant/saved" element={<SavedProperties />} />
-                <Route path="/tenant/applications" element={<TenantApplications />} />
-                <Route path="/landlord/leases" element={<LandlordLease />} />
-                <Route path="/tenant/lease" element={<TenantLease />} />
-                <Route path="/tenant/complaints" element={<TenantComplaints />} />
-                <Route path="/tenant/settings" element={<TenantSettings />} />
+                <Route path="/landlord/viewings" element={<RequireRole role="landlord"><LandlordViewingRequests /></RequireRole>} />
+                <Route path="/tenant/saved" element={<RequireRole role="tenant"><SavedProperties /></RequireRole>} />
+                <Route path="/tenant/applications" element={<RequireRole role="tenant"><TenantApplications /></RequireRole>} />
+                <Route path="/landlord/leases" element={<RequireRole role="landlord"><LandlordLease /></RequireRole>} />
+                <Route path="/tenant/lease" element={<RequireRole role="tenant"><TenantLease /></RequireRole>} />
+                <Route path="/tenant/complaints" element={<RequireRole role="tenant"><TenantComplaints /></RequireRole>} />
+                <Route path="/tenant/settings" element={<RequireRole role="tenant"><TenantSettings /></RequireRole>} />
                 <Route path="/landlord/login" element={<LandlordLogin />} />
-                <Route path="/tenant/payments" element={<TenantPayments />} />
-                <Route path="/landlord/settings" element={<LandlordSettings />} />
-                <Route path="/landlord/messages" element={<Messages />} />
-                <Route path="/tenant/messages" element={<Messages />} />
-
-
+                <Route path="/tenant/payments" element={<RequireRole role="tenant"><TenantPayments /></RequireRole>} />
+                <Route path="/landlord/settings" element={<RequireRole role="landlord"><LandlordSettings /></RequireRole>} />
+                <Route path="/landlord/messages" element={<RequireRole role="landlord"><Messages /></RequireRole>} />
+                <Route path="/tenant/messages" element={<RequireRole role="tenant"><Messages /></RequireRole>} />
             </Routes>
         </>
     );

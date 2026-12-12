@@ -1127,6 +1127,17 @@
     color: var(--tl-amber) !important;
 }
 
+.tl-modal__special-terms {
+    margin: 0;
+    padding: 12px 16px;
+    background: var(--tl-bg);
+    border-radius: var(--tl-radius-sm);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--tl-text);
+    white-space: pre-wrap;
+}
+
 
 .tl-modal__signatures {
     display: grid;

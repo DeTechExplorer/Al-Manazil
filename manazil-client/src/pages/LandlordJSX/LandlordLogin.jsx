@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import '../../css/TenantCSS/TenantLogin.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { safeNextPath, hadExpiredSession, forgetExpiredSession } from '../../api/session.js';
 
 export default function LandlordLogin() {
     const navigate = useNavigate();
@@ -13,12 +14,20 @@ export default function LandlordLogin() {
     const [errors, setErrors] = useState({});
     const [isLoading, setIsLoading] = useState(false);
     const [loginError, setLoginError] = useState('');
+    const location = useLocation();
+    const params = new URLSearchParams(location.search);
+    const [sessionExpired] = useState(() => hadExpiredSession(location.search));
+    const nextPath = safeNextPath(params.get('next'), 'landlord') || '/landlord/dashboard';
+
+    useEffect(() => {
+        forgetExpiredSession();
+    }, []);
 
     useEffect(() => {
         if (isAuthenticated && user?.role === 'landlord') {
-            navigate('/landlord/dashboard');
+            navigate(nextPath, { replace: true });
         }
-    }, [isAuthenticated, user, navigate]);
+    }, [isAuthenticated, user, navigate, nextPath]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -53,7 +62,7 @@ export default function LandlordLogin() {
                     phone: response.data.privateProfile?.phone || '',
                     role: 'landlord'
                 });
-                navigate('/landlord/dashboard');
+                navigate(nextPath, { replace: true });
             }
         } catch (error) {
             setLoginError(error.response?.data?.message || 'Invalid email or password.');
@@ -105,6 +114,13 @@ export default function LandlordLogin() {
                             <h2>Landlord Sign In</h2>
                             <p>Enter your credentials to access your portal</p>
                         </div>
+
+                        {sessionExpired && !loginError && (
+                            <div className="login-notice-banner">
+                                <AlertCircle size={18} />
+                                <span>Your session has expired. Please sign in again.</span>
+                            </div>
+                        )}
 
                         {loginError && (
                             <div className="login-error-banner">

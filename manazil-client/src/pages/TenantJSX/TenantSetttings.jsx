@@ -10,6 +10,7 @@ import {
 import '../../css/TenantCSS/TenantSettings.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 
@@ -52,6 +53,7 @@ export default function TenantSettings() {
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deletePassword, setDeletePassword] = useState('');
+    const [deleteError, setDeleteError] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
     const [showDeletePassword, setShowDeletePassword] = useState(false);
 
@@ -64,7 +66,7 @@ export default function TenantSettings() {
     useEffect(() => {
         if (authLoading) return;
         if (!isTenant) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         fetchProfile();
@@ -200,12 +202,12 @@ export default function TenantSettings() {
 
     const handleDeleteAccount = async () => {
         if (!deletePassword) {
-            setError('Please enter your password to confirm deletion.');
+            setDeleteError('Please enter your password to confirm deletion.');
             return;
         }
 
         setIsDeleting(true);
-        setError('');
+        setDeleteError('');
 
         try {
             const response = await api.delete('/tenants/account', {
@@ -217,7 +219,7 @@ export default function TenantSettings() {
                 navigate('/', { state: { message: 'Your account has been deleted.' } });
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to delete account.');
+            setDeleteError(err.response?.data?.message || 'Failed to delete account.');
         } finally {
             setIsDeleting(false);
         }
@@ -695,7 +697,7 @@ export default function TenantSettings() {
                                         </div>
                                         <button
                                             className="ts-btn ts-btn-danger"
-                                            onClick={() => setShowDeleteModal(true)}
+                                            onClick={() => { setDeleteError(''); setShowDeleteModal(true); }}
                                         >
                                             <Trash2 size={16} />
                                             Delete Account
@@ -739,6 +741,7 @@ export default function TenantSettings() {
                                         {showDeletePassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
                                 </div>
+                                {deleteError && <span className="ts-error-text">{deleteError}</span>}
                             </div>
                         </div>
 
@@ -752,6 +755,7 @@ export default function TenantSettings() {
                                     setShowDeleteModal(false);
                                     setDeletePassword('');
                                     setShowDeletePassword(false);
+                                    setDeleteError('');
                                 }}
                             >
                                 Cancel

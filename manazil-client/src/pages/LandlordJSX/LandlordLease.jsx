@@ -10,10 +10,10 @@ import {
 } from 'lucide-react';
 import "../../css/Landlord/LandlordLease.css";
 import api from '../../api/axiosClient.js';
+import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
-// Date inputs need YYYY-MM-DD in local time
 const toInputDate = (value) => {
     if (!value) return '';
     const d = new Date(value);
@@ -28,7 +28,6 @@ const monthsBetween = (start, end) => {
     return days > 0 ? Math.max(1, Math.round(days / 30.4375)) : null;
 };
 
-// Same split as the server: cheques per year, spread over the whole lease
 const previewPayments = (annualRent, months, chequesPerYear) => {
     const count = Math.max(1, Math.ceil((months * chequesPerYear) / 12));
     const total = (annualRent * months) / 12;
@@ -54,7 +53,8 @@ const mapLease = (l) => ({
         bathrooms: l.bathrooms,
         area: l.area_sqft,
         type: 'Apartment',
-        furnished: 'Unfurnished'
+        furnished: 'Unfurnished',
+        emirate: l.emirate
     },
     startDate: l.start_date,
     endDate: l.end_date,
@@ -69,6 +69,7 @@ const mapLease = (l) => ({
         status: p.payment_status,
         paidAt: p.paid_date
     })),
+    ...leaseTermsFromApi(l),
     ejariNumber: null,
     tenantSignedAt: l.tenant_signature_date,
     landlordSignedAt: l.landlord_signature_date,
@@ -82,6 +83,8 @@ const LandlordLeases = () => {
     const [llFilterStatus, setLlFilterStatus] = useState('all');
     const [llSearchQuery, setLlSearchQuery] = useState('');
     const [llSelectedLease, setLlSelectedLease] = useState(null);
+    const [llConfirmWithdraw, setLlConfirmWithdraw] = useState(false);
+    const [llWithdrawError, setLlWithdrawError] = useState('');
     const [llShowLeaseModal, setLlShowLeaseModal] = useState(false);
     const [llShowCreateModal, setLlShowCreateModal] = useState(false);
     const [llSelectedApplication, setLlSelectedApplication] = useState(null);
@@ -131,6 +134,7 @@ const LandlordLeases = () => {
                                     id: app.property_id,
                                     title: app.property_title,
                                     location: app.property_location,
+                                    emirate: app.emirate,
                                     image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
                                     price: Number(app.yearly_rate) || Number(app.monthly_rate) * 12 || 0,
                                     bedrooms: app.bedrooms || 0,
@@ -295,7 +299,13 @@ const LandlordLeases = () => {
                 start_date: llLeaseForm.startDate,
                 end_date: endDate.toISOString().split('T')[0],
                 security_deposit: parseInt(llLeaseForm.securityDeposit) || 0,
-                payment_schedule: parseInt(llLeaseForm.paymentSchedule)
+                payment_schedule: parseInt(llLeaseForm.paymentSchedule),
+                notice_period_days: parseInt(llLeaseForm.noticePeriod),
+                late_payment_penalty_percent: Number(llLeaseForm.latePenalty) || 0,
+                utilities_paid_by: llLeaseForm.dewaResponsibility,
+                cooling_paid_by: llLeaseForm.chillerResponsibility,
+                registration_fee_paid_by: llLeaseForm.ejariResponsibility,
+                special_terms: llLeaseForm.specialTerms
             });
 
             if (res.data.success) {
@@ -363,6 +373,23 @@ const LandlordLeases = () => {
     const llCloseLeaseDetail = () => {
         setLlSelectedLease(null);
         setLlShowLeaseModal(false);
+        setLlConfirmWithdraw(false);
+        setLlWithdrawError('');
+    };
+
+    const llHandleWithdraw = async () => {
+        if (!llConfirmWithdraw) {
+            setLlConfirmWithdraw(true);
+            return;
+        }
+        setLlWithdrawError('');
+        try {
+            await api.put(`/landlords/leases/${llSelectedLease.id}/withdraw`);
+            setLlLeases(prev => prev.filter(lease => lease.id !== llSelectedLease.id));
+            llCloseLeaseDetail();
+        } catch (err) {
+            setLlWithdrawError(err.response?.data?.message || 'Could not withdraw the lease. Please try again.');
+        }
     };
 
     return (
@@ -679,7 +706,7 @@ const LandlordLeases = () => {
                                     </div>
                                     <div className="ll-modal__term">
                                         <span className="ll-modal__term-label">Notice Period</span>
-                                        <span className="ll-modal__term-value">{llSelectedLease.noticePeriod || 90} days</span>
+                                        <span className="ll-modal__term-value">{llSelectedLease.noticePeriod} days</span>
                                     </div>
                                 </div>
                             </div>
@@ -704,7 +731,30 @@ const LandlordLeases = () => {
                                         <span className="ll-modal__term-label">Per Payment</span>
                                         <span className="ll-modal__term-value">AED {llFormatPrice(llSelectedLease.firstPayment)}</span>
                                     </div>
+                                    <div className="ll-modal__term">
+                                        <span className="ll-modal__term-label">Late Payment Penalty</span>
+                                        <span className="ll-modal__term-value">{llSelectedLease.latePenalty ? `${llSelectedLease.latePenalty}%` : 'None'}</span>
+                                    </div>
                                 </div>
+                            </div>
+
+
+                            <div className="ll-modal__section">
+                                <h3><Shield size={18} /> Responsibilities</h3>
+                                <div className="ll-modal__terms-grid">
+                                    {['utilities', 'cooling', 'registration'].map(key => {
+                                        const payer = llSelectedLease.responsibilities[key];
+                                        return (
+                                            <div key={key} className="ll-modal__term">
+                                                <span className="ll-modal__term-label">{termLabels(llSelectedLease.property.emirate)[key]}</span>
+                                                <span className="ll-modal__term-value">{payer === 'tenant' ? 'Tenant' : payer === 'shared' ? 'Shared' : 'Landlord'}</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                {llSelectedLease.specialTerms && (
+                                    <p className="ll-modal__special-terms">{llSelectedLease.specialTerms}</p>
+                                )}
                             </div>
 
 
@@ -842,7 +892,15 @@ const LandlordLeases = () => {
 
                             {llSelectedLease.status === 'pending' && (
                                 <>
-
+                                    {llWithdrawError && <span className="ll-modal__withdraw-error">{llWithdrawError}</span>}
+                                    {llConfirmWithdraw && (
+                                        <button className="ll-modal__btn ll-modal__btn--cancel" onClick={() => setLlConfirmWithdraw(false)}>
+                                            Keep Offer
+                                        </button>
+                                    )}
+                                    <button className="ll-modal__btn ll-modal__btn--danger" onClick={llHandleWithdraw}>
+                                        <X size={18} /> {llConfirmWithdraw ? 'Confirm Withdraw' : 'Withdraw Offer'}
+                                    </button>
                                 </>
                             )}
 
@@ -956,6 +1014,8 @@ const LandlordLeases = () => {
                                         <label>Late Payment Penalty (%)</label>
                                         <input
                                             type="number"
+                                            min="0"
+                                            max="100"
                                             value={llLeaseForm.latePenalty}
                                             onChange={(e) => setLlLeaseForm(prev => ({ ...prev, latePenalty: e.target.value }))}
                                         />
@@ -964,6 +1024,8 @@ const LandlordLeases = () => {
                                         <label>Notice Period (days)</label>
                                         <input
                                             type="number"
+                                            min="30"
+                                            max="365"
                                             value={llLeaseForm.noticePeriod}
                                             onChange={(e) => setLlLeaseForm(prev => ({ ...prev, noticePeriod: e.target.value }))}
                                         />
@@ -976,7 +1038,7 @@ const LandlordLeases = () => {
 
                                 <div className="ll-form__row ll-form__row--thirds">
                                     <div className="ll-form__field">
-                                        <label>DEWA Bills</label>
+                                        <label>{termLabels(llSelectedApplication.property.emirate).utilities}</label>
                                         <select
                                             value={llLeaseForm.dewaResponsibility}
                                             onChange={(e) => setLlLeaseForm(prev => ({ ...prev, dewaResponsibility: e.target.value }))}
@@ -996,7 +1058,7 @@ const LandlordLeases = () => {
                                         </select>
                                     </div>
                                     <div className="ll-form__field">
-                                        <label>Ejari Fee</label>
+                                        <label>{termLabels(llSelectedApplication.property.emirate).registration}</label>
                                         <select
                                             value={llLeaseForm.ejariResponsibility}
                                             onChange={(e) => setLlLeaseForm(prev => ({ ...prev, ejariResponsibility: e.target.value }))}

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantPayment.css';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
@@ -24,7 +25,7 @@ const TenantPayments = () => {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
         }
     }, [isAuthenticated, authLoading, navigate]);
 
@@ -152,7 +153,7 @@ const TenantPayments = () => {
         <div className="tp-page">
             <TenantSidebar
                 isOpen={tpSidebarOpen}
-                onClose={() => setTpActiveTab(false)}
+                onClose={() => setTpSidebarOpen(false)}
             />
             <main className="tp-main">
                 <header className="tp-header">

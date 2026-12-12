@@ -47,6 +47,7 @@ export default function MyProperties() {
     const statuses = [
         { value: 'all', label: 'All Status' },
         { value: 'occupied', label: 'Occupied' },
+        { value: 'reserved', label: 'Reserved' },
         { value: 'vacant', label: 'Vacant' }
     ];
 
@@ -72,7 +73,7 @@ export default function MyProperties() {
                 bathrooms: p.bathrooms,
                 area: p.area_sqft,
                 rent: p.yearly_rate || (p.monthly_rate * 12) || 0,
-                status: p.property_status === 'occupied' ? 'occupied' : 'vacant',
+                status: ['occupied', 'reserved'].includes(p.property_status) ? p.property_status : 'vacant',
                 views: p.view_count || 0,
                 images: p.primary_image_url ? [{ preview: p.primary_image_url }] : [],
                 amenities: Array.isArray(p.amenities) ? p.amenities : [],

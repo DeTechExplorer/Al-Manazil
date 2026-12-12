@@ -224,6 +224,12 @@ CREATE TABLE leases (
                         pets_allowed BOOLEAN DEFAULT true,
                         smoking_allowed BOOLEAN DEFAULT false,
                         early_termination_penalty DECIMAL(10,2),
+                        notice_period_days INTEGER NOT NULL DEFAULT 90 CHECK (notice_period_days BETWEEN 30 AND 365),
+                        late_payment_penalty_percent DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK (late_payment_penalty_percent BETWEEN 0 AND 100),
+                        utilities_paid_by VARCHAR(10) NOT NULL DEFAULT 'tenant' CHECK (utilities_paid_by IN ('tenant', 'landlord')),
+                        cooling_paid_by VARCHAR(10) NOT NULL DEFAULT 'tenant' CHECK (cooling_paid_by IN ('tenant', 'landlord')),
+                        registration_fee_paid_by VARCHAR(10) NOT NULL DEFAULT 'shared' CHECK (registration_fee_paid_by IN ('tenant', 'landlord', 'shared')),
+                        special_terms TEXT,
 
 -- Digital signing
                         lease_document_url VARCHAR(500),

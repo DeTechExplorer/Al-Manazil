@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantBrowsing.css';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
@@ -79,7 +80,7 @@ export default function TenantSearch() {
 
   const toggleSaveProperty = async (propertyId) => {
     if (!isTenant) {
-      navigate('/tenant/login');
+      navigate(loginRedirect());
       return;
     }
     const isSaved = savedProperties.includes(propertyId);

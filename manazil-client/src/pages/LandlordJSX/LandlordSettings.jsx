@@ -22,6 +22,7 @@ export default function LandlordSettings() {
     const [success, setSuccess] = useState('');
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deletePassword, setDeletePassword] = useState('');
+    const [deleteError, setDeleteError] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
 
     const [profile, setProfile] = useState({
@@ -176,11 +177,11 @@ export default function LandlordSettings() {
 
     const handleDeleteAccount = async () => {
         if (!deletePassword) {
-            setError('Please enter your password to confirm deletion.');
+            setDeleteError('Please enter your password to confirm deletion.');
             return;
         }
         setIsDeleting(true);
-        setError('');
+        setDeleteError('');
         try {
             const response = await api.delete('/landlords/account', {
                 data: { password: deletePassword }
@@ -190,7 +191,7 @@ export default function LandlordSettings() {
                 navigate('/');
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to delete account.');
+            setDeleteError(err.response?.data?.message || 'Failed to delete account.');
         } finally {
             setIsDeleting(false);
         }
@@ -436,7 +437,7 @@ export default function LandlordSettings() {
                                                             <p>All your properties, leases, and account data will be permanently removed.</p>
                                                         </div>
                                                     </div>
-                                                    <button className="ts-btn ts-btn-danger" onClick={() => setShowDeleteModal(true)}>
+                                                    <button className="ts-btn ts-btn-danger" onClick={() => { setDeleteError(''); setShowDeleteModal(true); }}>
                                                         <Trash2 size={16} />
                                                         Delete Account
                                                     </button>
@@ -478,10 +479,11 @@ export default function LandlordSettings() {
                                             placeholder="Enter your password"
                                         />
                                     </div>
+                                    {deleteError && <span className="ts-error-text">{deleteError}</span>}
                                 </div>
                             </div>
                             <div className="ts-modal-footer">
-                                <button className="ts-btn ts-btn-ghost" onClick={() => { setShowDeleteModal(false); setDeletePassword(''); }}>
+                                <button className="ts-btn ts-btn-ghost" onClick={() => { setShowDeleteModal(false); setDeletePassword(''); setDeleteError(''); }}>
                                     Cancel
                                 </button>
                                 <button className="ts-btn ts-btn-danger" onClick={handleDeleteAccount} disabled={isDeleting || !deletePassword}>

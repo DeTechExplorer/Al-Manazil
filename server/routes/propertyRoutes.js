@@ -8,7 +8,7 @@ import {
     submitViewingRequest,
     predictRent
 } from "../controllers/propertyController.js";
-import { protect, requireLandlord } from "../middleware/authMiddleware.js";
+import { protect, requireLandlord, requireTenant } from "../middleware/authMiddleware.js";
 import pool from "../config/db.js";
 import getCloudinary from '../utils/cloudinary.js';
 
@@ -19,7 +19,7 @@ router.get("/", getPublicProperties);
 router.get("/:id", getPropertyById);
 router.post("/", protect, requireLandlord, createProperty);
 router.put("/:id", protect, requireLandlord, updateProperty);
-router.post("/viewings", protect, submitViewingRequest);
+router.post("/viewings", protect, requireTenant, submitViewingRequest);
 router.post("/predict-rent", protect, requireLandlord, predictRent);
 
 router.delete("/:id", protect, requireLandlord, async (req, res) => {

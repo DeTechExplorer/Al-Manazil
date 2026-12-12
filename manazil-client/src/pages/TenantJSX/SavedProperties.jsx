@@ -9,6 +9,7 @@ import {
 import '../../css/TenantCSS/SavedProperties.css';
 import api from '../../api/axiosClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
 
 const SavedProperties = () => {
@@ -27,7 +28,7 @@ const SavedProperties = () => {
     useEffect(() => {
         if (authLoading) return;
         if (!isAuthenticated) {
-            navigate('/tenant/login');
+            navigate(loginRedirect());
             return;
         }
         fetchSavedProperties();
@@ -57,7 +58,8 @@ const SavedProperties = () => {
                         phone: item.landlord_phone,
                     },
                     savedAt: item.saved_at,
-                    notes: item.personal_notes
+                    notes: item.personal_notes,
+                    available: item.is_available !== false
                 })));
             }
         } catch (err) {
@@ -239,11 +241,14 @@ const SavedProperties = () => {
                             {spFilteredList.map(property => (
                                 <div
                                     key={property.id}
-                                    className={`sp-card ${property.featured ? 'sp-card--featured' : ''}`}
-                                    onClick={() => spViewProperty(property.id)}
+                                    className={`sp-card ${property.featured ? 'sp-card--featured' : ''} ${property.available ? '' : 'sp-card--unavailable'}`}
+                                    onClick={() => property.available && spViewProperty(property.id)}
                                 >
                                     <div className="sp-card__image">
                                         <img src={property.image} alt={property.title} />
+                                        {!property.available && (
+                                            <span className="sp-card__badge sp-card__badge--unavailable">No longer available</span>
+                                        )}
                                         {property.featured && (
                                             <span className="sp-card__badge sp-card__badge--featured">
                         <Sparkles size={12} />Featured
@@ -297,8 +302,12 @@ const SavedProperties = () => {
                                                     {property.landlord.rating}
                                                 </div>
                                             </div>
-                                            <button className="sp-card__view-btn"onClick={(e) => { e.stopPropagation(); spViewProperty(property.id); }}>
-                                                View <ArrowRight size={16} />
+                                            <button
+                                                className="sp-card__view-btn"
+                                                disabled={!property.available}
+                                                onClick={(e) => { e.stopPropagation(); spViewProperty(property.id); }}
+                                            >
+                                                {property.available ? <>View <ArrowRight size={16} /></> : 'Unavailable'}
                                             </button>
                                         </div>
                                     </div>

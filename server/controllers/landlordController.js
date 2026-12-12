@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
+import { closeAccount } from '../utils/accounts.js';
 
 export const registerLandlord = async (req, res) => {
     const { email, password, full_name, phone, emirates_id } = req.body;
@@ -210,13 +211,21 @@ export const updateViewingStatus = async (req, res) => {
     }
 
     try {
+        const current = await pool.query(
+            'SELECT status FROM viewings WHERE viewing_id = $1 AND landlord_user_id = $2',
+            [viewingId, user_id]
+        );
+        if (current.rowCount === 0) return res.status(404).json({ message: 'Viewing not found' });
+        if (current.rows[0].status === 'cancelled') {
+            return res.status(409).json({ message: 'This viewing has been cancelled' });
+        }
+
         const result = await pool.query(
             `UPDATE viewings SET status = $1
              WHERE viewing_id = $2 AND landlord_user_id = $3
              RETURNING *`,
             [status, viewingId, user_id]
         );
-        if (result.rowCount === 0) return res.status(404).json({ message: 'Viewing not found' });
         return res.json({ success: true, viewing: result.rows[0] });
     } catch (err) {
         console.error('updateViewingStatus error:', err);
@@ -230,12 +239,12 @@ export const unlockApplication = async (req, res) => {
     try {
         const result = await pool.query(
             `UPDATE viewings SET status = 'completed', application_unlocked = true
-             WHERE viewing_id = $1 AND landlord_user_id = $2
+             WHERE viewing_id = $1 AND landlord_user_id = $2 AND status <> 'cancelled'
              RETURNING *`,
             [viewingId, user_id]
         );
         if (result.rowCount === 0)
-            return res.status(404).json({ message: 'Viewing not found' });
+            return res.status(404).json({ message: 'Viewing not found or cancelled' });
         return res.json({ success: true, viewing: result.rows[0] });
     } catch (err) {
         console.error('unlockApplication error:', err);
@@ -251,7 +260,7 @@ export const getApplications = async (req, res) => {
                 a.application_id, a.status, a.requested_rental_type,
                 a.requested_start_date, a.requested_end_date, a.additional_comments, a.submitted_at,
                 p.property_id, p.title as property_title,
-                p.location as property_location,
+                p.location as property_location, p.emirate,
                 p.yearly_rate, p.monthly_rate,
                 p.bedrooms, p.bathrooms, p.area_sqft,
                 EXISTS (
@@ -291,9 +300,11 @@ export const getLeases = async (req, res) => {
                 l.lease_id, l.lease_status, l.rent_amount, l.rent_period,
                 l.start_date, l.end_date, l.security_deposit,
                 l.tenant_signature_date, l.landlord_signature_date,
+                l.notice_period_days, l.late_payment_penalty_percent,
+                l.utilities_paid_by, l.cooling_paid_by, l.registration_fee_paid_by, l.special_terms,
                 l.created_at,
                 p.property_id, p.title as property_title,
-                p.location as property_location,
+                p.location as property_location, p.emirate,
                 p.bedrooms, p.bathrooms, p.area_sqft,
                 tp.full_name as tenant_name, tp.phone as tenant_phone,
                 tp.emirates_id,
@@ -327,8 +338,6 @@ export const getLeases = async (req, res) => {
 
 
 
-// Adds whole months to a YYYY-MM-DD date, keeping the day inside the month
-// (31 Jan + 1 month = 28/29 Feb, not 3 Mar).
 const addMonths = (dateStr, months) => {
     const [y, m, d] = dateStr.split('-').map(Number);
     const target = new Date(Date.UTC(y, m - 1 + months, 1));
@@ -337,14 +346,11 @@ const addMonths = (dateStr, months) => {
     return target.toISOString().slice(0, 10);
 };
 
-// Splits the rent for the whole lease into equal cheques.
-// chequesPerYear follows the lease form: 1 = yearly, 2 = semi-annual, 4 = quarterly, 6 = bi-monthly, 12 = monthly.
 export const buildPaymentSchedule = ({ annualRent, startDate, endDate, chequesPerYear }) => {
     const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
     const leaseMonths = Math.max(1, Math.round(days / 30.4375));
     const count = Math.max(1, Math.ceil((leaseMonths * chequesPerYear) / 12));
 
-    // Work in fils so the cheques always add up to the exact total
     const totalFils = Math.round((annualRent * 100 * leaseMonths) / 12);
     const baseFils = Math.floor(totalFils / count);
 
@@ -361,7 +367,9 @@ export const createLease = async (req, res) => {
     const {
         tenant_user_id, property_id, application_id,
         rent_amount, rent_period, start_date, end_date,
-        security_deposit, payment_schedule
+        security_deposit, payment_schedule,
+        notice_period_days, late_payment_penalty_percent,
+        utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms
     } = req.body;
 
     if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
@@ -381,40 +389,76 @@ export const createLease = async (req, res) => {
     }
 
     const period = ['day', 'month', 'year'].includes(rent_period) ? rent_period : 'year';
+    const rentalType = { day: 'daily', month: 'monthly', year: 'yearly' }[period];
+
+    const noticeDays = notice_period_days === undefined || notice_period_days === '' ? 90 : Number(notice_period_days);
+    if (!Number.isInteger(noticeDays) || noticeDays < 30 || noticeDays > 365) {
+        return res.status(400).json({ message: 'Notice period must be between 30 and 365 days' });
+    }
+    const latePenalty = late_payment_penalty_percent === undefined || late_payment_penalty_percent === ''
+        ? 0 : Number(late_payment_penalty_percent);
+    if (!(latePenalty >= 0 && latePenalty <= 100)) {
+        return res.status(400).json({ message: 'Late payment penalty must be between 0 and 100%' });
+    }
+    const utilitiesPayer = utilities_paid_by || 'tenant';
+    const coolingPayer = cooling_paid_by || 'tenant';
+    const registrationPayer = registration_fee_paid_by || 'tenant';
+    if (!['tenant', 'landlord'].includes(utilitiesPayer) || !['tenant', 'landlord'].includes(coolingPayer)
+        || !['tenant', 'landlord', 'shared'].includes(registrationPayer)) {
+        return res.status(400).json({ message: 'Invalid responsibility value' });
+    }
+    const specialTerms = typeof special_terms === 'string' ? special_terms.trim() : '';
+    if (specialTerms.length > 2000) {
+        return res.status(400).json({ message: 'Special terms must be 2000 characters or fewer' });
+    }
     const annualRent = period === 'month' ? rent * 12 : period === 'day' ? rent * 365 : rent;
 
     const client = await pool.connect();
     try {
+        await client.query('BEGIN');
+
         const property = await client.query(
-            'SELECT property_id FROM properties WHERE property_id = $1 AND landlord_user_id = $2',
+            'SELECT property_id FROM properties WHERE property_id = $1 AND landlord_user_id = $2 FOR UPDATE',
             [property_id, user_id]
         );
         if (property.rowCount === 0) {
+            await client.query('ROLLBACK');
             return res.status(404).json({ message: 'Property not found' });
         }
 
-        const existing = await client.query(
-            `SELECT lease_id FROM leases
-             WHERE property_id = $1 AND tenant_user_id = $2 AND lease_status IN ('pending', 'active')`,
-            [property_id, tenant_user_id]
+        const overlap = await client.query(
+            `SELECT to_char(start_date, 'FMDD Mon YYYY') AS start_date, to_char(end_date, 'FMDD Mon YYYY') AS end_date
+             FROM leases
+             WHERE property_id = $1
+               AND lease_status IN ('pending', 'active')
+               AND start_date <= $3::date
+               AND end_date >= $2::date
+             LIMIT 1`,
+            [property_id, startDate, endDate]
         );
-        if (existing.rowCount > 0) {
-            return res.status(409).json({ message: 'This tenant already has a lease for this property' });
+        if (overlap.rowCount > 0) {
+            await client.query('ROLLBACK');
+            const { start_date, end_date } = overlap.rows[0];
+            return res.status(409).json({
+                message: `This property already has a lease from ${start_date} to ${end_date}`
+            });
         }
-
-        await client.query('BEGIN');
 
         const result = await client.query(
             `INSERT INTO leases
              (tenant_user_id, landlord_user_id, property_id, application_id,
-              rent_amount, rent_period, start_date, end_date,
-              security_deposit, lease_status, landlord_signature, landlord_signature_date)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10,NOW())
+              rental_type, rent_amount, rent_period, start_date, end_date,
+              security_deposit, lease_status, landlord_signature, landlord_signature_date,
+              notice_period_days, late_payment_penalty_percent,
+              utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11,NOW(),$12,$13,$14,$15,$16,$17)
              RETURNING *`,
             [tenant_user_id, user_id, property_id, application_id || null,
-                rent, period, startDate, endDate,
+                rentalType, rent, period, startDate, endDate,
                 Number(security_deposit) || 0,
-                'Landlord']
+                'Landlord',
+                noticeDays, latePenalty,
+                utilitiesPayer, coolingPayer, registrationPayer, specialTerms || null]
         );
         const lease = result.rows[0];
 
@@ -439,6 +483,47 @@ export const createLease = async (req, res) => {
     } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
         console.error('createLease error:', err);
+        return res.status(500).json({ message: 'Server error' });
+    } finally {
+        client.release();
+    }
+};
+
+export const withdrawLease = async (req, res) => {
+    const { user_id } = req.user;
+    const { leaseId } = req.params;
+
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const lease = await client.query(
+            `SELECT lease_id, lease_status, application_id FROM leases
+             WHERE lease_id = $1 AND landlord_user_id = $2 FOR UPDATE`,
+            [leaseId, user_id]
+        );
+        if (lease.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ message: 'Lease not found' });
+        }
+        if (lease.rows[0].lease_status !== 'pending') {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'Only leases waiting for the tenant can be withdrawn' });
+        }
+
+        await client.query(`UPDATE leases SET lease_status = 'terminated' WHERE lease_id = $1`, [leaseId]);
+        await client.query(`DELETE FROM payments WHERE lease_id = $1 AND payment_status <> 'paid'`, [leaseId]);
+        if (lease.rows[0].application_id) {
+            await client.query(
+                `UPDATE applications SET status = 'rejected' WHERE application_id = $1`,
+                [lease.rows[0].application_id]
+            );
+        }
+
+        await client.query('COMMIT');
+        return res.json({ success: true });
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        console.error('withdrawLease error:', err);
         return res.status(500).json({ message: 'Server error' });
     } finally {
         client.release();
@@ -710,23 +795,9 @@ export const changeLandlordPassword = async (req, res) => {
 };
 
 export const deleteLandlordAccount = async (req, res) => {
-    const { user_id } = req.user;
-    const { password } = req.body;
-
-    if (!password) {
-        return res.status(400).json({ message: 'Password is required' });
-    }
-
     try {
-        const userResult = await pool.query(
-            'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
-        );
-        const match = await bcrypt.compare(password, userResult.rows[0].password_hash);
-        if (!match) return res.status(400).json({ message: 'Incorrect password' });
-
-        await pool.query('DELETE FROM users WHERE user_id = $1', [user_id]);
-
-        return res.json({ success: true, message: 'Account deleted' });
+        const { status, body } = await closeAccount(req.user.user_id, "landlord", req.body?.password);
+        return res.status(status).json(body);
     } catch (err) {
         console.error('deleteLandlordAccount error:', err);
         return res.status(500).json({ message: 'Server error' });
