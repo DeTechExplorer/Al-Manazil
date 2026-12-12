@@ -872,6 +872,9 @@ export const getPayments = async (req, res) => {
                 l.lease_id, l.start_date, l.end_date, l.rent_amount, l.rent_period, l.security_deposit,
                 p.title as property_title, p.location as property_location, p.emirate,
                 COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                pay.landlord_user_id,
+                COALESCE(lpp.public_phone, lp.phone) as landlord_phone,
+                COALESCE(lpp.public_email, lu.email) as landlord_email,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
              FROM payments pay
@@ -879,6 +882,7 @@ export const getPayments = async (req, res) => {
              JOIN properties p ON l.property_id = p.property_id
                  LEFT JOIN landlord_profiles lp ON pay.landlord_user_id = lp.user_id
                  LEFT JOIN landlord_public_profiles lpp ON pay.landlord_user_id = lpp.user_id
+                 LEFT JOIN users lu ON pay.landlord_user_id = lu.user_id AND lu.is_active = true
              WHERE pay.tenant_user_id = $1
              AND l.lease_status = 'active' 
              ORDER BY pay.due_date ASC`,
