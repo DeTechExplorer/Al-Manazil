@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantApplicationPage.css';
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
 import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
@@ -24,7 +25,7 @@ const taMapViewing = (v) => ({
         id: v.property_id,
         title: v.property_title,
         location: v.property_location,
-        image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800'
+        image: v.property_image || noPhoto
     }
 });
 
@@ -91,7 +92,7 @@ const TenantApplications = () => {
                             id: v.property_id,
                             title: v.property_title,
                             location: v.property_location,
-                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: v.property_image || noPhoto,
                             price: v.yearly_rate || 0,
                             bedrooms: v.bedrooms,
                             bathrooms: v.bathrooms,
@@ -102,7 +103,7 @@ const TenantApplications = () => {
                             id: v.landlord_user_id,
                             name: v.landlord_name,
                             phone: v.landlord_phone,
-                            verified: true
+                            verified: v.landlord_verification === 'verified'
                         },
                         viewingDate: v.scheduled_date
                     })));
@@ -115,7 +116,7 @@ const TenantApplications = () => {
                             id: app.property_id,
                             title: app.property_title,
                             location: app.property_location,
-                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: app.primary_image || noPhoto,
                             price: app.yearly_rate || app.monthly_rate * 12 || 0,
                             bedrooms: app.bedrooms,
                             bathrooms: app.bathrooms,
@@ -124,7 +125,7 @@ const TenantApplications = () => {
                         landlord: {
                             name: app.landlord_name,
                             phone: app.landlord_phone,
-                            verified: true
+                            verified: app.landlord_verification === 'verified'
                         },
                         rentalType: app.requested_rental_type,
                         moveInDate: app.requested_start_date,
@@ -322,13 +323,13 @@ const TenantApplications = () => {
                             id: app.property_id,
                             title: app.property_title,
                             location: app.property_location,
-                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: app.primary_image || noPhoto,
                             price: app.yearly_rate || app.monthly_rate * 12 || 0,
                             bedrooms: app.bedrooms,
                             bathrooms: app.bathrooms,
                             area: app.area_sqft
                         },
-                        landlord: { name: app.landlord_name, phone: app.landlord_phone, verified: true },
+                        landlord: { name: app.landlord_name, phone: app.landlord_phone, verified: app.landlord_verification === 'verified' },
                         rentalType: app.requested_rental_type,
                         moveInDate: app.requested_start_date,
                         status: app.status,
@@ -342,14 +343,14 @@ const TenantApplications = () => {
                             id: v.property_id,
                             title: v.property_title,
                             location: v.property_location,
-                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: v.property_image || noPhoto,
                             price: v.yearly_rate || 0,
                             bedrooms: v.bedrooms,
                             bathrooms: v.bathrooms,
                             area: v.area_sqft,
                             rentalTypes: v.rental_types || ['yearly']
                         },
-                        landlord: { id: v.landlord_user_id, name: v.landlord_name, phone: v.landlord_phone, verified: true },
+                        landlord: { id: v.landlord_user_id, name: v.landlord_name, phone: v.landlord_phone, verified: v.landlord_verification === 'verified' },
                         viewingDate: v.scheduled_date
                     })));
             }

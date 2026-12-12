@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantPayment.css';
 import { useAuth } from '../../context/AuthContext.jsx';
+import noPhoto from '../../assets/no-photo.svg';
 import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
 import TenantSidebar from './TenantSidebar.jsx';
@@ -43,7 +44,7 @@ const TenantPayments = () => {
                         property: {
                             title: first.property_title,
                             location: first.property_location,
-                            image: first.property_image || 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
+                            image: first.property_image || noPhoto
                         },
                         landlord: {
                             id: first.landlord_user_id,

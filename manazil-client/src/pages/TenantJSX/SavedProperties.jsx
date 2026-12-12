@@ -1,13 +1,14 @@
 import React, {useEffect, useState} from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    Search, Heart, Building2, MapPin, Bed, Bath, Square, Star,
+    Search, Heart, Building2, MapPin, Bed, Bath, Square,
     X, User, Trash2, Eye, Grid3X3, List, Menu, Bell, LogOut,
     Settings, FileText, CreditCard, HelpCircle, MessageCircle,
     Sparkles, BadgeCheck, HeartOff, ArrowRight, Filter, Loader2
 } from 'lucide-react';
 import '../../css/TenantCSS/SavedProperties.css';
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
 import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
@@ -53,7 +54,7 @@ const SavedProperties = () => {
                     bedrooms: item.bedrooms,
                     bathrooms: item.bathrooms,
                     area: item.area_sqft,
-                    image: item.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                    image: item.primary_image || noPhoto,
                     landlord: {
                         name: item.landlord_name,
                         phone: item.landlord_phone,
@@ -298,10 +299,6 @@ const SavedProperties = () => {
                                             <div className="sp-card__landlord">
                                                 <Avatar src={property.landlord.avatar} name={property.landlord.name} size={28} />
                                                 <span>{property.landlord.name}</span>
-                                                <div className="sp-card__rating">
-                                                    <Star size={12} fill="currentColor" />
-                                                    {property.landlord.rating}
-                                                </div>
                                             </div>
                                             <button
                                                 className="sp-card__view-btn"

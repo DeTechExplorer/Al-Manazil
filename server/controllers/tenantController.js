@@ -519,7 +519,7 @@ export const getUnlockedViewings = async (req, res) => {
                  v.viewing_id, v.scheduled_date, v.landlord_user_id,
                  p.property_id, p.title as property_title, p.location as property_location,
                  p.bedrooms, p.bathrooms, p.area_sqft, p.yearly_rate, p.rental_types,
-                 COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                 COALESCE(lp.full_name, lpp.display_name) as landlord_name, lp.verification_status as landlord_verification,
                  COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
                  (SELECT image_url FROM property_images
                   WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as property_image
@@ -555,7 +555,7 @@ export const getApplications = async (req, res) => {
                 p.property_id, p.title as property_title, p.location as property_location,
                 p.bedrooms, p.bathrooms, p.area_sqft,
                 p.monthly_rate, p.yearly_rate,
-                lp.full_name as landlord_name, lp.phone as landlord_phone,
+                lp.full_name as landlord_name, lp.verification_status as landlord_verification, lp.phone as landlord_phone,
                 lu.user_id as landlord_user_id,
                 (SELECT image_url FROM property_images 
                  WHERE property_id = p.property_id AND is_primary = true LIMIT 1) as primary_image
@@ -915,6 +915,7 @@ export const getLeases = async (req, res) => {
                 p.property_id, p.title as property_title, p.location as property_location,
                 p.emirate, p.bedrooms, p.bathrooms, p.area_sqft,
                 COALESCE(lp.full_name, lpp.display_name) as landlord_name,
+                lp.verification_status as landlord_verification,
                 COALESCE(lp.phone, lpp.public_phone) as landlord_phone,
                 lu.email as landlord_email,
                 (SELECT image_url FROM property_images 

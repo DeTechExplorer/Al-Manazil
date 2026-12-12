@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantLease.css';
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
 import Avatar from '../../components/Avatar.jsx';
 import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -48,13 +49,13 @@ const TenantLease = () => {
                             email: l.landlord_email,
                             phone: l.landlord_phone,
                             avatar: '',
-                            verified: true
+                            verified: l.landlord_verification === 'verified'
                         },
                         property: {
                             id: l.property_id,
                             title: l.property_title,
                             location: l.property_location,
-                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: l.property_image || noPhoto,
                             type: 'Apartment',
                             bedrooms: l.bedrooms,
                             bathrooms: l.bathrooms,

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantBrowsing.css';
 import { useAuth } from '../../context/AuthContext.jsx';
+import noPhoto from '../../assets/no-photo.svg';
 import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
 import { getAllListings } from '../../api/propertyApi.js';
@@ -35,10 +36,9 @@ export default function TenantSearch() {
           bedrooms: p.bedrooms,
           bathrooms: p.bathrooms,
           area: p.area_sqft,
-          image: p.primary_image_url || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+          image: p.primary_image_url || noPhoto,
           amenities: p.amenities || [],
           landlord: p.landlord_display_name || 'Landlord',
-          rating: 4.5,
           featured: false,
           available: true
         }));
@@ -460,10 +460,6 @@ export default function TenantSearch() {
                             <div className="property-footer">
                               <div className="landlord-info">
                                 <span>By {property.landlord}</span>
-                                <div className="rating">
-                                  <Star size={14} />
-                                  <span>{property.rating}</span>
-                                </div>
                               </div>
                               <button className="btn-view-details">
                                 View Details
@@ -543,10 +539,6 @@ export default function TenantSearch() {
                         <div className="property-footer">
                           <div className="landlord-info">
                             <span>By {property.landlord}</span>
-                            <div className="rating">
-                              <Star size={14} />
-                              <span>{property.rating}</span>
-                            </div>
                           </div>
                           <button className="btn-view-details">
                             View Details

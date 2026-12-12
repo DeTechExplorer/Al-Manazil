@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import '../../css/Landlord/LandlordViewingsRequest.css';
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
@@ -54,7 +55,7 @@ const LandlordViewingRequests = () => {
                             id: v.property_id,
                             title: v.property_title,
                             location: v.property_location,
-                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: v.property_image || noPhoto,
                             price: v.yearly_rate || 0,
                             bedrooms: v.bedrooms,
                             bathrooms: v.bathrooms,

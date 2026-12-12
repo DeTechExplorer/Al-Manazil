@@ -11,6 +11,7 @@ import {
 import '../../css/TenantCSS/PropertyListing.css';
 import TenantSidebar from './TenantSidebar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import noPhoto from '../../assets/no-photo.svg';
 import Avatar from '../../components/Avatar.jsx';
 import { loginRedirect } from '../../api/session.js';
 import api from "../../api/axiosClient.js";
@@ -74,17 +75,14 @@ const PropertyListings = () => {
                     availableFrom: p.available_from || new Date().toISOString(),
                     images: Array.isArray(p.all_images) && p.all_images.length > 0
                         ? p.all_images
-                        : [p.primary_image_url || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800'],
+                        : [p.primary_image_url || noPhoto],
                     amenities: Array.isArray(p.amenities) ? p.amenities : [],
                     nearbyPlaces: [],
                     landlord: {
                         id: p.landlord_user_id,
                         name: p.landlord_display_name || 'Landlord',
                         avatar: '',
-                        rating: 4.8,
-                        reviewCount: 0,
-                        responseTime: 'Within 24 hours',
-                        memberSince: new Date(p.created_at).getFullYear().toString(),
+                        listedOn: new Date(p.created_at).toLocaleDateString('en-AE', { month: 'short', year: 'numeric' }),
                         verified: p.is_verified || false,
                         propertiesListed: 0
                     },
@@ -177,7 +175,6 @@ const PropertyListings = () => {
         switch (plSortBy) {
             case 'price-low': return a.price - b.price;
             case 'price-high': return b.price - a.price;
-            case 'rating': return b.landlord.rating - a.landlord.rating;
             default: return new Date(b.availableFrom) - new Date(a.availableFrom);
         }
     });
@@ -355,7 +352,6 @@ const PropertyListings = () => {
                                 <option value="newest">Newest First</option>
                                 <option value="price-low">Price: Low to High</option>
                                 <option value="price-high">Price: High to Low</option>
-                                <option value="rating">Top Rated</option>
                             </select>
                         </div>
                         <div className="pl-toolbar__view">
@@ -548,8 +544,7 @@ const PropertyListings = () => {
                                         </div>
                                     </div>
                                     <div className="pl-modal__landlord-stats">
-                                        <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Response Time</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.responseTime}</span></div>
-                                        <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Member Since</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.memberSince}</span></div>
+                                        <div className="pl-modal__landlord-stat"><span className="pl-modal__stat-label">Listed</span><span className="pl-modal__stat-value">{plSelectedProperty.landlord.listedOn}</span></div>
 
                                     </div>
                                     <button className="pl-modal__profile-btn" onClick={async () => {
