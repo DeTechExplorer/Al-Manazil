@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantApplicationPage.css';
 import api from '../../api/axiosClient.js';
+import { leaseEndDate } from '../../utils/leaseTerms.js';
 import noPhoto from '../../assets/no-photo.svg';
 import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -292,8 +293,6 @@ const TenantApplications = () => {
             return;
         }
 
-        const endDate = new Date(taApplicationForm.moveInDate);
-        endDate.setUTCMonth(endDate.getUTCMonth() + (parseInt(taApplicationForm.leaseDuration) || 12));
 
         try {
             const response = await api.post('/tenants/applications', {
@@ -301,7 +300,7 @@ const TenantApplications = () => {
                 landlord_user_id: taSelectedProperty.landlord?.id,
                 requested_rental_type: taApplicationForm.rentalType,
                 requested_start_date: taApplicationForm.moveInDate,
-                requested_end_date: endDate.toISOString().split('T')[0],
+                requested_end_date: leaseEndDate(taApplicationForm.moveInDate, parseInt(taApplicationForm.leaseDuration) || 12),
                 additional_comments: taApplicationForm.message,
                 employment_status: taApplicationForm.employmentStatus,
                 employer: taApplicationForm.employer,

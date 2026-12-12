@@ -11,7 +11,7 @@ import {
 import "../../css/Landlord/LandlordLease.css";
 import api from '../../api/axiosClient.js';
 import noPhoto from '../../assets/no-photo.svg';
-import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
+import { termLabels, leaseTermsFromApi, leaseEndDate } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
@@ -288,8 +288,7 @@ const LandlordLeases = () => {
             return;
         }
 
-        const endDate = new Date(llLeaseForm.startDate);
-        endDate.setUTCMonth(endDate.getUTCMonth() + durationMonths);
+        const endDate = leaseEndDate(llLeaseForm.startDate, durationMonths);
 
         try {
             const res = await api.post('/landlords/leases', {
@@ -299,7 +298,7 @@ const LandlordLeases = () => {
                 rent_amount: llSelectedApplication.property.price,
                 rent_period: 'year',
                 start_date: llLeaseForm.startDate,
-                end_date: endDate.toISOString().split('T')[0],
+                end_date: endDate,
                 security_deposit: parseInt(llLeaseForm.securityDeposit) || 0,
                 payment_schedule: parseInt(llLeaseForm.paymentSchedule),
                 notice_period_days: parseInt(llLeaseForm.noticePeriod),
