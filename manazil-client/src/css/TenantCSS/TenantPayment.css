@@ -768,6 +768,7 @@
 
     .tp-next-payment__contact-info {
         flex-direction: row;
+        flex-wrap: wrap;
         gap: 16px;
     }
 }
@@ -1047,4 +1048,12 @@
         flex: 1;
         justify-content: center;
     }
+}
+
+.tp-landlord-card__contacts {
+    flex-wrap: wrap;
+}
+
+.tp-next-payment__contact-info a {
+    overflow-wrap: anywhere;
 }
