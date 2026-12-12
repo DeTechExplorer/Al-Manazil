@@ -216,7 +216,9 @@ export default function Messages() {
                                 <div className="msg-empty-convos">
                                     <MessageSquare size={40} />
                                     <p>No active conversations</p>
-                                    <span>You can message people you have an active lease with</span>
+                                    <span>{isLandlord
+                                        ? 'Tenants who contact you or apply for your properties will appear here'
+                                        : 'Use "Message Landlord" on a property to start a conversation'}</span>
                                 </div>
                             ) : (
                                 filteredConversations.map(convo => (
@@ -260,7 +262,7 @@ export default function Messages() {
                                     <MessageSquare size={48} />
                                 </div>
                                 <h3>Select a conversation</h3>
-                                <p>Choose from your active lease conversations on the left</p>
+                                <p>Choose a conversation on the left</p>
                             </div>
                         ) : (
                             <>

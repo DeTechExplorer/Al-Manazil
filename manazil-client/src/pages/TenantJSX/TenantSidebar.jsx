@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
     Search, Heart, Building2, FileText, CreditCard,
-    MessageSquare, Settings, User, LogOut, FileSignature,
+    MessageSquare, Mail, Settings, User, LogOut, FileSignature,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import '../../css/TenantCSS/TenantSidebar.css';
@@ -21,7 +21,7 @@ export default function TenantSidebar({ isOpen, onClose }) {
             try {
                 const res = await api.get('/tenants/me');
                 setHasActiveLease(res.data.user?.hasActiveLease || false);
-                setHasPendingLease(!!res.data.activeLease && res.data.activeLease?.lease_status === 'pending');
+                setHasPendingLease(res.data.user?.hasPendingLease || false);
             } catch (err) {
                 console.error('lease check error:', err);
             }
@@ -118,16 +118,16 @@ export default function TenantSidebar({ isOpen, onClose }) {
                                             <MessageSquare size={20} />
                                             <span>Complaints</span>
                                         </button>
-
-                                        <button
-                                            className={`tsb-item ${isActive('/tenant/messages') ? 'tsb-item--active' : ''}`}
-                                            onClick={() => handleNav('/tenant/messages')}
-                                        >
-                                            <MessageSquare size={20} />
-                                            <span>Messages</span>
-                                        </button>
                                     </>
                                 )}
+
+                                <button
+                                    className={`tsb-item ${isActive('/tenant/messages') ? 'tsb-item--active' : ''}`}
+                                    onClick={() => handleNav('/tenant/messages')}
+                                >
+                                    <Mail size={20} />
+                                    <span>Messages</span>
+                                </button>
                             </div>
                         )}
 

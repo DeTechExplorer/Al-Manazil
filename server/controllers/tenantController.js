@@ -336,13 +336,13 @@ export const getTenantMe = async (req, res) => {
             `SELECT l.*, p.title as property_title, p.location as property_location, p.emirate
              FROM leases l
              JOIN properties p ON l.property_id = p.property_id
-             WHERE l.tenant_user_id = $1 AND l.lease_status IN ('active', 'pending')
-             ORDER BY l.created_at DESC
-             LIMIT 1`,
+             WHERE l.tenant_user_id = $1 AND l.lease_status IN ('active', 'pending') AND l.end_date >= CURRENT_DATE
+             ORDER BY (l.lease_status = 'active') DESC, l.created_at DESC`,
             [user_id]
         );
 
-        const hasActiveLease = leaseResult.rowCount > 0;
+        const hasActiveLease = leaseResult.rows.some(l => l.lease_status === 'active');
+        const hasPendingLease = leaseResult.rows.some(l => l.lease_status === 'pending');
         const notifResult = await pool.query(
             "SELECT COUNT(*) as count FROM notifications WHERE user_id = $1 AND is_read = false",
             [user_id]
@@ -363,7 +363,7 @@ export const getTenantMe = async (req, res) => {
                 ...userResult.rows[0],
                 full_name: profileResult.rows[0]?.full_name || null,
                 hasActiveLease,
-                hasPendingLease: leaseResult.rows[0]?.lease_status === 'pending',
+                hasPendingLease,
                 profile_complete: profileResult.rows[0]?.profile_complete || false,
                 unreadNotifications: parseInt(notifResult.rows[0].count),
                 savedPropertiesCount: parseInt(savedResult.rows[0].count),
