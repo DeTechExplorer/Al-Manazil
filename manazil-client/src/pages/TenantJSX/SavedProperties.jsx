@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/SavedProperties.css';
 import api from '../../api/axiosClient.js';
+import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
@@ -295,7 +296,7 @@ const SavedProperties = () => {
 
                                         <div className="sp-card__footer">
                                             <div className="sp-card__landlord">
-                                                <img src={property.landlord.avatar} alt={property.landlord.name} />
+                                                <Avatar src={property.landlord.avatar} name={property.landlord.name} size={28} />
                                                 <span>{property.landlord.name}</span>
                                                 <div className="sp-card__rating">
                                                     <Star size={12} fill="currentColor" />

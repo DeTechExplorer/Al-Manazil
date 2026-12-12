@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantLease.css';
 import api from '../../api/axiosClient.js';
+import Avatar from '../../components/Avatar.jsx';
 import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
@@ -256,7 +257,7 @@ const TenantLease = () => {
                                     </div>
 
                                     <div className="tl-pending-card__landlord">
-                                        <img src={lease.landlord.avatar} alt={lease.landlord.name} />
+                                        <Avatar src={lease.landlord.avatar} name={lease.landlord.name} size={44} />
                                         <div className="tl-pending-card__landlord-info">
                                             <span className="tl-pending-card__landlord-label">Landlord</span>
                                             <span className="tl-pending-card__landlord-name">
@@ -436,7 +437,7 @@ const TenantLease = () => {
                             <div className="tl-modal__section">
                                 <h4><User size={16} /> Landlord</h4>
                                 <div className="tl-modal__landlord">
-                                    <img src={tlSelectedLease.landlord.avatar} alt={tlSelectedLease.landlord.name} />
+                                    <Avatar src={tlSelectedLease.landlord.avatar} name={tlSelectedLease.landlord.name} size={48} />
                                     <div className="tl-modal__landlord-info">
                                         <span className="tl-modal__landlord-name">
                                             {tlSelectedLease.landlord.name}

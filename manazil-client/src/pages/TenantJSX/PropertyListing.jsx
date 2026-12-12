@@ -11,6 +11,7 @@ import {
 import '../../css/TenantCSS/PropertyListing.css';
 import TenantSidebar from './TenantSidebar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { loginRedirect } from '../../api/session.js';
 import api from "../../api/axiosClient.js";
 import { getAllListings } from '../../api/propertyApi.js';
@@ -453,7 +454,7 @@ const PropertyListings = () => {
                                     </div>
                                     <div className="pl-card__footer">
                                         <div className="pl-card__landlord">
-                                            <img src={property.landlord.avatar} alt={property.landlord.name} />
+                                            <Avatar src={property.landlord.avatar} name={property.landlord.name} size={28} />
                                             <span>{property.landlord.name}</span>
 
                                         </div>
@@ -541,7 +542,7 @@ const PropertyListings = () => {
                                 <div className="pl-modal__landlord-card">
                                     <h4>Listed by</h4>
                                     <div className="pl-modal__landlord-profile">
-                                        <img src={plSelectedProperty.landlord.avatar} alt={plSelectedProperty.landlord.name} />
+                                        <Avatar src={plSelectedProperty.landlord.avatar} name={plSelectedProperty.landlord.name} size={56} />
                                         <div className="pl-modal__landlord-info">
                                             <span className="pl-modal__landlord-name">{plSelectedProperty.landlord.name}{plSelectedProperty.landlord.verified && <BadgeCheck size={16} />}</span>
                                         </div>

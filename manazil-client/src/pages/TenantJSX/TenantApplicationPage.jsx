@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantApplicationPage.css';
 import api from '../../api/axiosClient.js';
+import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
@@ -533,7 +534,7 @@ return (
 
                                         {item.landlord && (
                                             <div className="ta-unlocked-card__landlord">
-                                                <img src={item.landlord.avatar || ''} alt={item.landlord.name || 'Landlord'} />
+                                                <Avatar src={item.landlord.avatar} name={item.landlord.name} size={36} />
                                                 <div className="ta-unlocked-card__landlord-info">
                                                     <span className="ta-unlocked-card__landlord-name">
                                                         {item.landlord.name || 'Landlord'}
@@ -746,7 +747,7 @@ return (
                                 <div className="ta-modal__section">
                                     <h4><User size={16} /> Landlord</h4>
                                     <div className="ta-modal__landlord">
-                                        <img src={taSelectedApplication.landlord.avatar || ''} alt={taSelectedApplication.landlord.name || 'Landlord'} />
+                                        <Avatar src={taSelectedApplication.landlord.avatar} name={taSelectedApplication.landlord.name} size={40} />
                                         <div className="ta-modal__landlord-info">
                                             <span className="ta-modal__landlord-name">
                                                 {taSelectedApplication.landlord.name || 'Landlord'}
