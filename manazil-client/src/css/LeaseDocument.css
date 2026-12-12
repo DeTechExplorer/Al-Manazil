@@ -1,0 +1,226 @@
+.ld-page {
+    min-height: 100vh;
+    background: #f3f4f6;
+    padding: 24px 16px 48px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #111827;
+}
+
+.ld-message {
+    padding: 48px 24px;
+    text-align: center;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #4b5563;
+}
+
+.ld-toolbar {
+    max-width: 800px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: #4b5563;
+}
+
+.ld-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #0f172a;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ld-document {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 48px 56px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.ld-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #0f172a;
+}
+
+.ld-brand {
+    font-weight: 700;
+    color: #b45309;
+}
+
+.ld-brand span {
+    font-weight: 400;
+    margin-left: 4px;
+}
+
+.ld-header h1 {
+    margin: 6px 0 0;
+    font-size: 24px;
+}
+
+.ld-ref {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.ld-status {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.ld-status--active,
+.ld-status--expired {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.ld-section {
+    margin-top: 24px;
+}
+
+.ld-section h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.ld-section p {
+    margin: 0;
+}
+
+.ld-parties,
+.ld-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.ld-strong {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.ld-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ld-table th,
+.ld-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: top;
+}
+
+.ld-table th {
+    width: 40%;
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.ld-table--grid th,
+.ld-table--grid td {
+    width: auto;
+    padding: 8px 8px 8px 0;
+}
+
+.ld-table--grid thead th {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.ld-special {
+    white-space: pre-wrap;
+    padding: 12px 16px;
+    background: #f9fafb;
+    border-radius: 6px;
+}
+
+.ld-signature {
+    font-family: 'Brush Script MT', 'Segoe Script', cursive;
+    font-size: 22px;
+    padding: 8px 0;
+    border-bottom: 1px solid #9ca3af;
+    margin-bottom: 6px !important;
+}
+
+.ld-footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+@media (max-width: 640px) {
+    .ld-document {
+        padding: 24px 20px;
+    }
+
+    .ld-header {
+        flex-direction: column;
+    }
+
+    .ld-ref {
+        align-items: flex-start;
+    }
+
+    .ld-parties,
+    .ld-signatures {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 16mm;
+    }
+
+    .ld-page {
+        background: #fff;
+        padding: 0;
+    }
+
+    .ld-toolbar {
+        display: none;
+    }
+
+    .ld-document {
+        max-width: none;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    .ld-section {
+        break-inside: avoid;
+    }
+}

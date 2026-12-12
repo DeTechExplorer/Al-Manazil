@@ -10,6 +10,7 @@ import propertyRoutes from "./routes/propertyRoutes.js";
 import messageRoutes from './routes/messageRoutes.js';
 import normalizeEmail from './middleware/normalizeEmail.js';
 import authRoutes from './routes/authRoutes.js';
+import leaseRoutes from './routes/leaseRoutes.js';
 
 
 dotenv.config();
@@ -50,6 +51,7 @@ app.get("/api/health", (req, res) => {
 
 
 app.use("/api/auth", authRoutes);
+app.use("/api/leases", leaseRoutes);
 app.use("/api/tenants", tenantRoutes);
 app.use("/api/landlords", landlordRoutes);
 app.use("/api/properties", propertyRoutes);

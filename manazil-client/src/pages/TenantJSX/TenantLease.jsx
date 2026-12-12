@@ -369,7 +369,10 @@ const TenantLease = () => {
                                         </div>
 
                                         <div className="tl-active-card__actions">
-                                            <button className="tl-active-card__btn tl-active-card__btn--primary">
+                                            <button
+                                                className="tl-active-card__btn tl-active-card__btn--primary"
+                                                onClick={() => window.open(`/tenant/lease/${lease.id}/document?print=1`, '_blank', 'noopener')}
+                                            >
                                                 <Download size={18} /> Download Lease
                                             </button>
                                             <button
@@ -595,6 +598,12 @@ const TenantLease = () => {
                                 onClick={tlCloseSignModal}
                             >
                                 Cancel
+                            </button>
+                            <button
+                                className="tl-modal__btn tl-modal__btn--cancel"
+                                onClick={() => window.open(`/tenant/lease/${tlSelectedLease.id}/document`, '_blank', 'noopener')}
+                            >
+                                <Download size={18} /> Download
                             </button>
                             <button
                                 className={`tl-modal__btn tl-modal__btn--sign ${!tlAgreedToTerms ? 'tl-modal__btn--disabled' : ''}`}

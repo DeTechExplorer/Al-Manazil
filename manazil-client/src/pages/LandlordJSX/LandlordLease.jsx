@@ -911,8 +911,12 @@ const LandlordLeases = () => {
                                 </button>
                             )}
 
-                            {llSelectedLease.status === 'active' && (
-                                <button className="ll-modal__btn ll-modal__btn--secondary">
+                            {['active', 'pending', 'expiring'].includes(llSelectedLease.status) && (
+                                <button
+                                    className="ll-modal__btn ll-modal__btn--secondary"
+                                    onClick={() => window.open(`/landlord/leases/${llSelectedLease.id}/document?print=1`, '_blank', 'noopener')}
+                                >
+                                    <Download size={18} /> Download Lease
                                 </button>
                             )}
                         </div>
