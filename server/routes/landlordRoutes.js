@@ -10,7 +10,8 @@ import {
     getLandlordComplaints, addLandlordComplaintMessage, updateComplaintStatus,
     updateLandlordProfile, changeLandlordPassword, deleteLandlordAccount, getLandlordPublicProfile
 } from "../controllers/landlordController.js";
-import { protect, requireLandlord } from "../middleware/authMiddleware.js";
+import { protect, requireLandlord, optionalAuth } from "../middleware/authMiddleware.js";
+import { loginLimiter, codeRequestLimiter, codeRequestIpLimiter } from "../middleware/rateLimits.js";
 
 const router = Router();
 
@@ -19,8 +20,8 @@ router.get("/_ping", (req, res) => {
     res.json({ ok: true, scope: "landlord" });
 });
 
-router.post("/register", registerLandlord);
-router.post("/login", loginLandlord);
+router.post("/register", codeRequestIpLimiter, codeRequestLimiter, registerLandlord);
+router.post("/login", loginLimiter, loginLandlord);
 router.get("/me", protect, requireLandlord, getLandlordMe);
 
 router.get('/viewings', protect, requireLandlord, getViewingRequests);
@@ -45,5 +46,5 @@ router.put('/profile', protect, requireLandlord, updateLandlordProfile);
 router.put('/change-password', protect, requireLandlord, changeLandlordPassword);
 router.delete('/account', protect, requireLandlord, deleteLandlordAccount);
 
-router.get('/:id/public-profile', getLandlordPublicProfile);
+router.get('/:id/public-profile', optionalAuth, getLandlordPublicProfile);
 export default router;

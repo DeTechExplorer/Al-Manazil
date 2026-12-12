@@ -108,6 +108,7 @@ export default function AddPropertyModal({ isOpen, onClose, onSave, editData }) 
 
     const toInputDate = (value) => {
         if (!value) return '';
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
         const d = new Date(value);
         if (Number.isNaN(d.getTime())) return '';
         const pad = (n) => String(n).padStart(2, '0');

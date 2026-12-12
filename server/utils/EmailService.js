@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import crypto from "crypto";
 
 
 const createTransporter = () => {
@@ -36,12 +37,8 @@ const createTransporter = () => {
 };
 
 
-// With no email settings (local development) emails are printed to the
-// server console instead of failing, so sign-up still works.
 const emailConfigured = () => Boolean(process.env.EMAIL_PROVIDER || process.env.SMTP_HOST);
 
-// In production a missing email setup is an error for emails the user depends on
-// (sign-up codes, reminders); optional ones like the welcome email are just skipped.
 const logInsteadOfSending = (to, summary, { required = true } = {}) => {
     if (process.env.NODE_ENV === 'production') {
         if (required) throw new Error('Email is not configured');
@@ -51,20 +48,10 @@ const logInsteadOfSending = (to, summary, { required = true } = {}) => {
     console.log(`[email not configured] To ${to}: ${summary}`);
 };
 
-export const generateOTP = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-};
+export const generateOTP = () => crypto.randomInt(100000, 1000000).toString();
 
 
-export const sendOTPEmail = async (email, otp, fullName) => {
-    if (!emailConfigured()) return logInsteadOfSending(email, `verification code ${otp}`);
-    const transporter = createTransporter();
-
-    const mailOptions = {
-        from: `"Manazil" <${process.env.EMAIL_USER || 'noreply@manazil.ae'}>`,
-        to: email,
-        subject: 'Verify Your Manazil Account - OTP Code',
-        html: `
+const codeEmailHtml = ({ heading, intro, label, code, fullName }) => `
             <!DOCTYPE html>
             <html>
             <head>
@@ -89,16 +76,16 @@ export const sendOTPEmail = async (email, otp, fullName) => {
                                 <!-- Content -->
                                 <tr>
                                     <td style="padding: 40px 30px;">
-                                        <h2 style="color: #1a1a2e; margin: 0 0 10px; font-size: 24px;">Verify Your Email</h2>
+                                        <h2 style="color: #1a1a2e; margin: 0 0 10px; font-size: 24px;">${heading}</h2>
                                         <p style="color: #64748b; margin: 0 0 30px; font-size: 16px; line-height: 1.6;">
                                             Hello ${fullName || 'there'},<br><br>
-                                            Thank you for registering with Manazil! Please use the verification code below to complete your registration.
+                                            ${intro}
                                         </p>
                                         
                                         <!-- OTP Box -->
                                         <div style="background: linear-gradient(135deg, #006c35 0%, #ce1126 100%); border-radius: 12px; padding: 30px; text-align: center; margin: 30px 0;">
-                                            <p style="color: rgba(255,255,255,0.9); margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Your Verification Code</p>
-                                            <h1 style="color: #ffffff; margin: 0; font-size: 48px; font-weight: 700; letter-spacing: 8px;">${otp}</h1>
+                                            <p style="color: rgba(255,255,255,0.9); margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">${label}</p>
+                                            <h1 style="color: #ffffff; margin: 0; font-size: 48px; font-weight: 700; letter-spacing: 8px;">${code}</h1>
                                         </div>
                                         
                                         <p style="color: #64748b; margin: 0; font-size: 14px; line-height: 1.6;">
@@ -123,18 +110,46 @@ export const sendOTPEmail = async (email, otp, fullName) => {
                 </table>
             </body>
             </html>
-        `
-    };
+`;
 
+const sendCodeEmail = async ({ email, subject, summary, ...content }) => {
+    if (!emailConfigured()) return logInsteadOfSending(email, summary);
+    const transporter = createTransporter();
     try {
-        const info = await transporter.sendMail(mailOptions);
-        console.log('OTP email sent:', info.messageId);
+        const info = await transporter.sendMail({
+            from: `"Manazil" <${process.env.EMAIL_USER || 'noreply@manazil.ae'}>`,
+            to: email,
+            subject,
+            html: codeEmailHtml(content)
+        });
         return { success: true, messageId: info.messageId };
     } catch (error) {
-        console.error('Error sending OTP email:', error);
-        throw new Error('Failed to send verification email');
+        console.error('Error sending code email:', error);
+        throw new Error('Failed to send email');
     }
 };
+
+export const sendOTPEmail = (email, otp, fullName) => sendCodeEmail({
+    email,
+    subject: 'Verify Your Manazil Account - OTP Code',
+    summary: `verification code ${otp}`,
+    heading: 'Verify Your Email',
+    intro: 'Thank you for registering with Manazil! Please use the verification code below to complete your registration.',
+    label: 'Your Verification Code',
+    code: otp,
+    fullName
+});
+
+export const sendPasswordResetEmail = (email, code) => sendCodeEmail({
+    email,
+    subject: 'Reset Your Manazil Password',
+    summary: `password reset code ${code}`,
+    heading: 'Reset Your Password',
+    intro: 'We received a request to reset your Manazil password. Use the code below to choose a new one.',
+    label: 'Your Reset Code',
+    code,
+    fullName: null
+});
 
 
 export const sendWelcomeEmail = async (email, fullName) => {

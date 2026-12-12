@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
+import { passwordProblem } from "../utils/passwords.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 import { closeAccount } from '../utils/accounts.js';
 
@@ -9,6 +10,13 @@ export const registerLandlord = async (req, res) => {
 
     if (!email || !password || !full_name || !phone || !emirates_id) {
         return res.status(400).json({ message: "Missing required fields" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+        return res.status(400).json({ message: problem });
     }
 
     const client = await pool.connect();
@@ -372,7 +380,7 @@ export const createLease = async (req, res) => {
         utilities_paid_by, cooling_paid_by, registration_fee_paid_by, special_terms
     } = req.body;
 
-    if (!tenant_user_id || !property_id || !rent_amount || !start_date || !end_date) {
+    if (!tenant_user_id || !property_id || !application_id || !rent_amount || !start_date || !end_date) {
         return res.status(400).json({ message: 'Missing required fields' });
     }
 
@@ -424,6 +432,16 @@ export const createLease = async (req, res) => {
         if (property.rowCount === 0) {
             await client.query('ROLLBACK');
             return res.status(404).json({ message: 'Property not found' });
+        }
+
+        const application = await client.query(
+            `SELECT 1 FROM applications
+             WHERE application_id = $1 AND tenant_user_id = $2 AND property_id = $3 AND landlord_user_id = $4`,
+            [application_id, tenant_user_id, property_id, user_id]
+        );
+        if (application.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'A lease needs an application from this tenant for this property' });
         }
 
         const overlap = await client.query(
@@ -659,7 +677,9 @@ export const getLandlordComplaints = async (req, res) => {
                 mr.status, mr.priority, mr.created_at, mr.updated_at,
                 p.property_id, p.title as property_title, p.location as property_location,
                 tp.full_name as tenant_name, tp.phone as tenant_phone,
-                u.email as tenant_email, u.user_id as tenant_user_id
+                u.email as tenant_email, u.user_id as tenant_user_id,
+                COALESCE((SELECT json_agg(mi.image_url ORDER BY mi.image_id)
+                          FROM maintenance_images mi WHERE mi.request_id = mr.request_id), '[]'::json) AS images
              FROM maintenance_requests mr
              JOIN properties p ON mr.property_id = p.property_id
              JOIN users u ON mr.tenant_user_id = u.user_id
@@ -698,6 +718,9 @@ export const addLandlordComplaintMessage = async (req, res) => {
 
     if (!message_text?.trim()) {
         return res.status(400).json({ message: 'Message text is required' });
+    }
+    if (message_text.length > 2000) {
+        return res.status(400).json({ message: 'Messages must be 2000 characters or fewer' });
     }
 
     try {
@@ -775,19 +798,28 @@ export const updateLandlordProfile = async (req, res) => {
 };
 
 export const changeLandlordPassword = async (req, res) => {
-    const { user_id } = req.user;
+    const { user_id, role } = req.user;
     const { current_password, new_password } = req.body;
     if (!current_password || !new_password)
         return res.status(400).json({ message: 'Missing required fields' });
+    const problem = passwordProblem(new_password);
+    if (problem) return res.status(400).json({ message: problem });
     try {
         const userResult = await pool.query(
             'SELECT password_hash FROM users WHERE user_id = $1', [user_id]
         );
         const match = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
         if (!match) return res.status(400).json({ message: 'Current password is incorrect' });
+        if (await bcrypt.compare(new_password, userResult.rows[0].password_hash)) {
+            return res.status(400).json({ message: 'Choose a password different from your current one' });
+        }
         const newHash = await bcrypt.hash(new_password, 10);
-        await pool.query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [newHash, user_id]);
-        return res.json({ success: true, message: 'Password changed successfully' });
+        await pool.query(
+            `UPDATE users SET password_hash = $1, password_changed_at = date_trunc('second', NOW()), updated_at = NOW()
+             WHERE user_id = $2`,
+            [newHash, user_id]
+        );
+        return res.json({ success: true, message: 'Password changed successfully', token: generateToken(user_id, role) });
     } catch (err) {
         console.error('changeLandlordPassword error:', err);
         return res.status(500).json({ message: 'Server error' });
@@ -808,27 +840,26 @@ export const getLandlordPublicProfile = async (req, res) => {
     const { id } = req.params;
     try {
         const result = await pool.query(`
-            SELECT lp.full_name, lp.phone, lp.verification_status,
-                   lpp.display_name, lpp.experience_years, lpp.public_phone,
+            SELECT lp.full_name, lp.verification_status,
+                   lpp.display_name, lpp.experience_years, lpp.public_phone, lpp.show_contact_info,
                    u.created_at,
-                   COUNT(DISTINCT p.property_id) as properties_count
+                   (SELECT COUNT(*) FROM properties p WHERE p.landlord_user_id = u.user_id) AS properties_count
             FROM users u
             LEFT JOIN landlord_profiles lp ON u.user_id = lp.user_id
             LEFT JOIN landlord_public_profiles lpp ON u.user_id = lpp.user_id
-            LEFT JOIN properties p ON u.user_id = p.landlord_user_id
-            WHERE u.user_id = $1 AND u.role = 'landlord'
-            GROUP BY lp.full_name, lp.phone, lp.verification_status,
-                     lpp.display_name, lpp.experience_years, lpp.public_phone, u.created_at
+            WHERE u.user_id = $1 AND u.role = 'landlord' AND u.is_active = true
         `, [id]);
 
         if (result.rowCount === 0) return res.status(404).json({ message: 'Landlord not found' });
 
         const row = result.rows[0];
+        const signedInTenant = req.user?.role === 'tenant';
         return res.json({
             success: true,
             profile: {
                 name: row.display_name || row.full_name,
-                phone: row.public_phone || row.phone,
+                phone: signedInTenant && row.show_contact_info ? row.public_phone || null : null,
+                contact_requires_login: !signedInTenant,
                 verification_status: row.verification_status,
                 experience_years: row.experience_years,
                 properties_count: row.properties_count,

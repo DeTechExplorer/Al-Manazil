@@ -16,7 +16,7 @@ import TenantSidebar from './TenantSidebar.jsx';
 
 export default function TenantSettings() {
     const navigate = useNavigate();
-    const { logout, isTenant, isLoading: authLoading, user, updateUser } = useAuth();
+    const { logout, login, isTenant, isLoading: authLoading, user, updateUser } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -176,19 +176,17 @@ export default function TenantSettings() {
 
     const handleChangePassword = async (e) => {
         e.preventDefault();
-        if (!validatePassword()) return;
-
-        setIsChangingPassword(true);
         setError('');
         setSuccess('');
-
+        if (!validatePassword()) return;
+        setIsChangingPassword(true);
         try {
             const response = await api.put('/tenants/change-password', {
                 current_password: passwordData.current_password,
                 new_password: passwordData.new_password
             });
-
             if (response.data.success) {
+                if (response.data.token) login(response.data.token, user);
                 setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
                 setSuccess('Password changed successfully!');
                 setTimeout(() => setSuccess(''), 3000);
@@ -199,6 +197,7 @@ export default function TenantSettings() {
             setIsChangingPassword(false);
         }
     };
+
 
     const handleDeleteAccount = async () => {
         if (!deletePassword) {

@@ -19,7 +19,7 @@ export const toPropertyPayload = (data) => ({
     amenities: data.amenities || [],
 });
 
-const shrinkImage = (file, maxSide = 1600, quality = 0.85) => new Promise((resolve, reject) => {
+export const shrinkImage = (file, maxSide = 1600, quality = 0.85) => new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {

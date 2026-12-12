@@ -244,6 +244,12 @@ const TenantApplications = () => {
         }
     };
 
+    const taLocalDate = (offsetDays = 0) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
     const taViewingTime = (dateStr) => {
         const d = new Date(dateStr);
         return `${taFormatDate(dateStr)}, ${d.getHours() < 12 ? 'morning' : 'afternoon'}`;
@@ -809,6 +815,8 @@ return (
                                         <label>Preferred Move-in Date</label>
                                         <input
                                             type="date"
+                                            min={taLocalDate()}
+                                            max={taLocalDate(365)}
                                             value={taApplicationForm.moveInDate}
                                             onChange={(e) => setTaApplicationForm(prev => ({ ...prev, moveInDate: e.target.value }))}
                                         />

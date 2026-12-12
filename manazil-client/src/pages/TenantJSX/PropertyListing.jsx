@@ -13,6 +13,7 @@ import TenantSidebar from './TenantSidebar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import api from "../../api/axiosClient.js";
+import { getAllListings } from '../../api/propertyApi.js';
 
 const PropertyListings = () => {
     const location = useLocation();
@@ -55,8 +56,8 @@ const PropertyListings = () => {
         const fetchProperties = async () => {
             setIsPageLoading(true);
             try {
-                const response = await api.get('/properties?limit=50');
-                const mapped = (response.data.properties || []).map(p => ({
+                const listings = await getAllListings();
+                const mapped = listings.map(p => ({
                     id: p.property_id,
                     title: p.title,
                     description: p.description || '',
@@ -722,7 +723,11 @@ const PropertyListings = () => {
                                                 <a href={`tel:${plLandlordProfile.phone}`} className="pl-mini-modal__link">
                                                     {plLandlordProfile.phone}
                                                 </a>
-                                            ) : <span>N/A</span>}
+                                            ) : plLandlordProfile.contact_requires_login ? (
+                                                <button className="pl-mini-modal__link pl-mini-modal__link-btn" onClick={() => navigate(loginRedirect())}>
+                                                    Log in to see
+                                                </button>
+                                            ) : <span>Not shared, use Message Landlord</span>}
                                         </div>
                                         <div className="pl-mini-modal__row">
                                             <span>Member Since</span>

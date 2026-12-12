@@ -106,6 +106,8 @@ If your database was created before a change to the schema, apply the files in `
 ```bash
 docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/001_add_property_address.sql
 docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/002_add_lease_terms.sql
+docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/003_lowercase_emails.sql
+docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/004_password_reset.sql
 ```
 
 **2. API**
