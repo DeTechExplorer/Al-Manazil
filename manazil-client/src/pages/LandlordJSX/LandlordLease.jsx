@@ -6,11 +6,12 @@ import {
     CheckCircle, XCircle, Clock, AlertCircle, ChevronDown, X,
     MapPin, Bed, Bath, Square, Phone, Mail, Download, Eye,
     Send, Edit, Plus, Building2, Wallet, Shield,
-    CalendarDays, FileSignature, Printer, RefreshCw, AlertTriangle
+    CalendarDays, FileSignature, Printer, AlertTriangle
 } from 'lucide-react';
 import "../../css/Landlord/LandlordLease.css";
 import api from '../../api/axiosClient.js';
-import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
+import noPhoto from '../../assets/no-photo.svg';
+import { termLabels, leaseTermsFromApi, leaseEndDate } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LandlordSidebar from './LandlordSidebar.jsx';
 
@@ -48,7 +49,7 @@ const mapLease = (l) => ({
     property: {
         title: l.property_title,
         location: l.property_location,
-        image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+        image: l.property_image || noPhoto,
         price: Number(l.rent_amount),
         bedrooms: l.bedrooms,
         bathrooms: l.bathrooms,
@@ -136,7 +137,7 @@ const LandlordLeases = () => {
                                     title: app.property_title,
                                     location: app.property_location,
                                     emirate: app.emirate,
-                                    image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                                    image: noPhoto,
                                     price: Number(app.yearly_rate) || Number(app.monthly_rate) * 12 || 0,
                                     bedrooms: app.bedrooms || 0,
                                     bathrooms: app.bathrooms || 0,
@@ -287,8 +288,7 @@ const LandlordLeases = () => {
             return;
         }
 
-        const endDate = new Date(llLeaseForm.startDate);
-        endDate.setUTCMonth(endDate.getUTCMonth() + durationMonths);
+        const endDate = leaseEndDate(llLeaseForm.startDate, durationMonths);
 
         try {
             const res = await api.post('/landlords/leases', {
@@ -298,7 +298,7 @@ const LandlordLeases = () => {
                 rent_amount: llSelectedApplication.property.price,
                 rent_period: 'year',
                 start_date: llLeaseForm.startDate,
-                end_date: endDate.toISOString().split('T')[0],
+                end_date: endDate,
                 security_deposit: parseInt(llLeaseForm.securityDeposit) || 0,
                 payment_schedule: parseInt(llLeaseForm.paymentSchedule),
                 notice_period_days: parseInt(llLeaseForm.noticePeriod),
@@ -852,30 +852,6 @@ const LandlordLeases = () => {
                                     </div>
                                 </div>
                             )}
-
-
-                            {llSelectedLease.status === 'active' && (
-                                <div className="ll-modal__section">
-                                    <h3><Shield size={18} /> Ejari Registration</h3>
-                                    {llSelectedLease.ejariNumber ? (
-                                        <div className="ll-modal__ejari-registered">
-                                            <CheckCircle size={20} />
-                                            <div>
-                                                <span className="ll-modal__ejari-number">{llSelectedLease.ejariNumber}</span>
-                                                <span className="ll-modal__ejari-label">Registered with Dubai Land Department</span>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="ll-modal__ejari-pending">
-                                            <AlertCircle size={20} />
-                                            <span>Ejari registration pending</span>
-                                            <button className="ll-modal__btn ll-modal__btn--ejari">
-                                                Register Ejari
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
                         </div>
 
 
@@ -905,14 +881,12 @@ const LandlordLeases = () => {
                                 </>
                             )}
 
-                            {llSelectedLease.status === 'expiring' && (
-                                <button className="ll-modal__btn ll-modal__btn--primary">
-                                    <RefreshCw size={18} /> Create Renewal
-                                </button>
-                            )}
-
-                            {llSelectedLease.status === 'active' && (
-                                <button className="ll-modal__btn ll-modal__btn--secondary">
+                            {['active', 'pending', 'expiring'].includes(llSelectedLease.status) && (
+                                <button
+                                    className="ll-modal__btn ll-modal__btn--secondary"
+                                    onClick={() => window.open(`/landlord/leases/${llSelectedLease.id}/document?print=1`, '_blank', 'noopener')}
+                                >
+                                    <Download size={18} /> Download Lease
                                 </button>
                             )}
                         </div>

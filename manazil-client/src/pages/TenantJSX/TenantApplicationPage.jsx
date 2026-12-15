@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantApplicationPage.css';
 import api from '../../api/axiosClient.js';
+import { leaseEndDate } from '../../utils/leaseTerms.js';
+import noPhoto from '../../assets/no-photo.svg';
+import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import TenantSidebar from './TenantSidebar.jsx';
@@ -23,7 +26,7 @@ const taMapViewing = (v) => ({
         id: v.property_id,
         title: v.property_title,
         location: v.property_location,
-        image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800'
+        image: v.property_image || noPhoto
     }
 });
 
@@ -90,7 +93,7 @@ const TenantApplications = () => {
                             id: v.property_id,
                             title: v.property_title,
                             location: v.property_location,
-                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: v.property_image || noPhoto,
                             price: v.yearly_rate || 0,
                             bedrooms: v.bedrooms,
                             bathrooms: v.bathrooms,
@@ -101,7 +104,7 @@ const TenantApplications = () => {
                             id: v.landlord_user_id,
                             name: v.landlord_name,
                             phone: v.landlord_phone,
-                            verified: true
+                            verified: v.landlord_verification === 'verified'
                         },
                         viewingDate: v.scheduled_date
                     })));
@@ -114,7 +117,7 @@ const TenantApplications = () => {
                             id: app.property_id,
                             title: app.property_title,
                             location: app.property_location,
-                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: app.primary_image || noPhoto,
                             price: app.yearly_rate || app.monthly_rate * 12 || 0,
                             bedrooms: app.bedrooms,
                             bathrooms: app.bathrooms,
@@ -123,7 +126,7 @@ const TenantApplications = () => {
                         landlord: {
                             name: app.landlord_name,
                             phone: app.landlord_phone,
-                            verified: true
+                            verified: app.landlord_verification === 'verified'
                         },
                         rentalType: app.requested_rental_type,
                         moveInDate: app.requested_start_date,
@@ -290,8 +293,6 @@ const TenantApplications = () => {
             return;
         }
 
-        const endDate = new Date(taApplicationForm.moveInDate);
-        endDate.setUTCMonth(endDate.getUTCMonth() + (parseInt(taApplicationForm.leaseDuration) || 12));
 
         try {
             const response = await api.post('/tenants/applications', {
@@ -299,7 +300,7 @@ const TenantApplications = () => {
                 landlord_user_id: taSelectedProperty.landlord?.id,
                 requested_rental_type: taApplicationForm.rentalType,
                 requested_start_date: taApplicationForm.moveInDate,
-                requested_end_date: endDate.toISOString().split('T')[0],
+                requested_end_date: leaseEndDate(taApplicationForm.moveInDate, parseInt(taApplicationForm.leaseDuration) || 12),
                 additional_comments: taApplicationForm.message,
                 employment_status: taApplicationForm.employmentStatus,
                 employer: taApplicationForm.employer,
@@ -321,13 +322,13 @@ const TenantApplications = () => {
                             id: app.property_id,
                             title: app.property_title,
                             location: app.property_location,
-                            image: app.primary_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: app.primary_image || noPhoto,
                             price: app.yearly_rate || app.monthly_rate * 12 || 0,
                             bedrooms: app.bedrooms,
                             bathrooms: app.bathrooms,
                             area: app.area_sqft
                         },
-                        landlord: { name: app.landlord_name, phone: app.landlord_phone, verified: true },
+                        landlord: { name: app.landlord_name, phone: app.landlord_phone, verified: app.landlord_verification === 'verified' },
                         rentalType: app.requested_rental_type,
                         moveInDate: app.requested_start_date,
                         status: app.status,
@@ -341,14 +342,14 @@ const TenantApplications = () => {
                             id: v.property_id,
                             title: v.property_title,
                             location: v.property_location,
-                            image: v.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: v.property_image || noPhoto,
                             price: v.yearly_rate || 0,
                             bedrooms: v.bedrooms,
                             bathrooms: v.bathrooms,
                             area: v.area_sqft,
                             rentalTypes: v.rental_types || ['yearly']
                         },
-                        landlord: { id: v.landlord_user_id, name: v.landlord_name, phone: v.landlord_phone, verified: true },
+                        landlord: { id: v.landlord_user_id, name: v.landlord_name, phone: v.landlord_phone, verified: v.landlord_verification === 'verified' },
                         viewingDate: v.scheduled_date
                     })));
             }
@@ -533,7 +534,7 @@ return (
 
                                         {item.landlord && (
                                             <div className="ta-unlocked-card__landlord">
-                                                <img src={item.landlord.avatar || ''} alt={item.landlord.name || 'Landlord'} />
+                                                <Avatar src={item.landlord.avatar} name={item.landlord.name} size={36} />
                                                 <div className="ta-unlocked-card__landlord-info">
                                                     <span className="ta-unlocked-card__landlord-name">
                                                         {item.landlord.name || 'Landlord'}
@@ -746,7 +747,7 @@ return (
                                 <div className="ta-modal__section">
                                     <h4><User size={16} /> Landlord</h4>
                                     <div className="ta-modal__landlord">
-                                        <img src={taSelectedApplication.landlord.avatar || ''} alt={taSelectedApplication.landlord.name || 'Landlord'} />
+                                        <Avatar src={taSelectedApplication.landlord.avatar} name={taSelectedApplication.landlord.name} size={40} />
                                         <div className="ta-modal__landlord-info">
                                             <span className="ta-modal__landlord-name">
                                                 {taSelectedApplication.landlord.name || 'Landlord'}

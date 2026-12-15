@@ -292,7 +292,7 @@
 }
 @media (min-width: 768px) {
     .stats-container {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 .stat-item {
@@ -309,8 +309,9 @@
         font-size: 3rem;
     }
 }
-.stat-label {
+.stats .stat-label {
     font-size: 0.875rem;
+    color: #ffffff;
     opacity: 0.9;
 }
 @media (min-width: 768px) {
@@ -650,4 +651,20 @@
     text-align: center;
     font-size: 0.875rem;
     color: #9ca3af;
+}
+.hero-image-container--link {
+    cursor: pointer;
+}
+
+.footer-link-btn {
+    padding: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.footer-link-btn:hover {
+    color: #ffffff;
 }

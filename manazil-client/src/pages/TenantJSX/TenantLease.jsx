@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantLease.css';
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
+import Avatar from '../../components/Avatar.jsx';
 import { termLabels, leaseTermsFromApi } from '../../utils/leaseTerms.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
@@ -47,13 +49,13 @@ const TenantLease = () => {
                             email: l.landlord_email,
                             phone: l.landlord_phone,
                             avatar: '',
-                            verified: true
+                            verified: l.landlord_verification === 'verified'
                         },
                         property: {
                             id: l.property_id,
                             title: l.property_title,
                             location: l.property_location,
-                            image: l.property_image || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+                            image: l.property_image || noPhoto,
                             type: 'Apartment',
                             bedrooms: l.bedrooms,
                             bathrooms: l.bathrooms,
@@ -256,7 +258,7 @@ const TenantLease = () => {
                                     </div>
 
                                     <div className="tl-pending-card__landlord">
-                                        <img src={lease.landlord.avatar} alt={lease.landlord.name} />
+                                        <Avatar src={lease.landlord.avatar} name={lease.landlord.name} size={44} />
                                         <div className="tl-pending-card__landlord-info">
                                             <span className="tl-pending-card__landlord-label">Landlord</span>
                                             <span className="tl-pending-card__landlord-name">
@@ -369,7 +371,10 @@ const TenantLease = () => {
                                         </div>
 
                                         <div className="tl-active-card__actions">
-                                            <button className="tl-active-card__btn tl-active-card__btn--primary">
+                                            <button
+                                                className="tl-active-card__btn tl-active-card__btn--primary"
+                                                onClick={() => window.open(`/tenant/lease/${lease.id}/document?print=1`, '_blank', 'noopener')}
+                                            >
                                                 <Download size={18} /> Download Lease
                                             </button>
                                             <button
@@ -433,7 +438,7 @@ const TenantLease = () => {
                             <div className="tl-modal__section">
                                 <h4><User size={16} /> Landlord</h4>
                                 <div className="tl-modal__landlord">
-                                    <img src={tlSelectedLease.landlord.avatar} alt={tlSelectedLease.landlord.name} />
+                                    <Avatar src={tlSelectedLease.landlord.avatar} name={tlSelectedLease.landlord.name} size={48} />
                                     <div className="tl-modal__landlord-info">
                                         <span className="tl-modal__landlord-name">
                                             {tlSelectedLease.landlord.name}
@@ -595,6 +600,12 @@ const TenantLease = () => {
                                 onClick={tlCloseSignModal}
                             >
                                 Cancel
+                            </button>
+                            <button
+                                className="tl-modal__btn tl-modal__btn--cancel"
+                                onClick={() => window.open(`/tenant/lease/${tlSelectedLease.id}/document`, '_blank', 'noopener')}
+                            >
+                                <Download size={18} /> Download
                             </button>
                             <button
                                 className={`tl-modal__btn tl-modal__btn--sign ${!tlAgreedToTerms ? 'tl-modal__btn--disabled' : ''}`}

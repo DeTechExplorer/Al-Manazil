@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import '../../css/TenantCSS/TenantPayment.css';
 import { useAuth } from '../../context/AuthContext.jsx';
+import noPhoto from '../../assets/no-photo.svg';
 import { loginRedirect } from '../../api/session.js';
 import api from '../../api/axiosClient.js';
 import TenantSidebar from './TenantSidebar.jsx';
@@ -43,12 +44,13 @@ const TenantPayments = () => {
                         property: {
                             title: first.property_title,
                             location: first.property_location,
-                            image: first.property_image || 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
+                            image: first.property_image || noPhoto
                         },
                         landlord: {
+                            id: first.landlord_user_id,
                             name: first.landlord_name || 'Landlord',
-                            phone: '',
-                            email: ''
+                            phone: first.landlord_phone || '',
+                            email: first.landlord_email || ''
                         },
                         startDate: first.start_date,
                         endDate: first.end_date,
@@ -260,6 +262,9 @@ const TenantPayments = () => {
                                             <Mail size={14} /> {tpLeaseData.landlord.email}
                                         </a>
                                     )}
+                                    <button type="button" onClick={() => navigate(`/tenant/messages?userId=${tpLeaseData.landlord.id}`)}>
+                                        <MessageSquare size={14} /> Message
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -324,6 +329,13 @@ const TenantPayments = () => {
                                         <Mail size={16} /> Email
                                     </a>
                                 )}
+                                <button
+                                    type="button"
+                                    className="tp-landlord-card__btn"
+                                    onClick={() => navigate(`/tenant/messages?userId=${tpLeaseData.landlord.id}`)}
+                                >
+                                    <MessageSquare size={16} /> Message
+                                </button>
                             </div>
                         </div>
                     </div>

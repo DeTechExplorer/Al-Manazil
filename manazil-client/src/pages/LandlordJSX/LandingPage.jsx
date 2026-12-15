@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import landingimage from "../../assets/images/landingpage.png";
 import { useNavigate } from "react-router-dom";
+import { getPublicProperties } from "../../api/propertyApi.js";
 
 
 
 import {
     Home, Building, Search, FileText, MessageSquare, Star,
-    Shield, Clock, Users, CheckCircle, ArrowRight, Menu, X,
-    Phone, Mail, MapPin, Facebook, Twitter, Instagram, Linkedin
+    Shield, Clock, Users, CheckCircle, ArrowRight, Menu, X
 } from 'lucide-react';
 import '../../css/Landlord/LandingPage.css';
 
@@ -24,10 +24,23 @@ export default function LandingPage() {
     }, []);
 
 
-    const stats = [
-        { number: '15,000+', label: 'Properties Listed' },
+    const [listingTotal, setListingTotal] = useState(null);
+    const [newestListing, setNewestListing] = useState(null);
 
-    ];
+    useEffect(() => {
+        getPublicProperties({ limit: 1 })
+            .then(({ data }) => {
+                setListingTotal(data.total ?? null);
+                setNewestListing(data.properties?.[0] || null);
+            })
+            .catch(() => {});
+    }, []);
+
+    const stats = [
+        listingTotal !== null && { number: listingTotal.toLocaleString(), label: listingTotal === 1 ? 'Home available now' : 'Homes available now' },
+        { number: '7', label: 'Emirates covered' },
+        { number: '61,000+', label: 'Real listings behind our rent estimates' },
+    ].filter(Boolean);
 
     const getColorClasses = (color) => {
         switch(color) {
@@ -90,7 +103,7 @@ export default function LandingPage() {
                             <span className="hero-title-highlight">Home in the UAE</span>
                         </h2>
                         <p className="hero-description">
-                            Connect with verified landlords and discover your ideal rental property across all seven Emirates. Simple, secure, and stress-free.
+                            Find rental homes across all seven Emirates, book viewings, apply and sign your lease online.
                         </p>
 
 
@@ -116,35 +129,43 @@ export default function LandingPage() {
                         <div className="trust-indicators">
                             <div className="trust-item">
                                 <CheckCircle className="trust-icon" size={20} />
-                                <span>Verified Properties</span>
+                                <span>Book viewings online</span>
                             </div>
                             <div className="trust-item">
                                 <CheckCircle className="trust-icon" size={20} />
-                                <span>Trusted Landlords</span>
+                                <span>Apply online</span>
                             </div>
                             <div className="trust-item">
                                 <CheckCircle className="trust-icon" size={20} />
-                                <span>Secure Platform</span>
+                                <span>Sign your lease online</span>
                             </div>
                         </div>
                     </div>
 
 
                     <div className="hero-image">
-                        <div className="hero-image-container">
-                            <img
-                                src={landingimage}
-                                alt="Modern UAE Apartment"
-                            />
-                            <div className="hero-image-overlay" />
-                            <div className="hero-image-content">
-                                <div className="hero-image-content-container">
-                                    <p className="hero-image-subtitle">Featured Property</p>
-                                    <h3 className="hero-image-title">Luxury Marina Apartment</h3>
-                                    <p className="hero-image-price">AED 12,500/month</p>
+                        {newestListing?.primary_image_url ? (
+                            <div
+                                className="hero-image-container hero-image-container--link"
+                                onClick={() => navigate(`/tenant/properties?property=${newestListing.property_id}`)}
+                            >
+                                <img src={newestListing.primary_image_url} alt={newestListing.title} />
+                                <div className="hero-image-overlay" />
+                                <div className="hero-image-content">
+                                    <div className="hero-image-content-container">
+                                        <p className="hero-image-subtitle">Newest listing</p>
+                                        <h3 className="hero-image-title">{newestListing.title}</h3>
+                                        {newestListing.yearly_rate && (
+                                            <p className="hero-image-price">AED {Math.round(Number(newestListing.yearly_rate)).toLocaleString()}/year</p>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="hero-image-container">
+                                <img src={landingimage} alt="Apartment buildings in the UAE" />
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
@@ -213,7 +234,7 @@ export default function LandingPage() {
                 <div className="cta-container">
                     <h2 className="cta-title">Ready to Find Your Perfect Home?</h2>
                     <p className="cta-description">
-                        Join thousands of happy tenants who found their dream homes through Manazil
+                        Browse homes across the UAE, book a viewing and apply online in a few steps
                     </p>
                     <div className="cta-buttons">
                         <button className="btn-cta btn-primary" onClick={() => navigate('/tenant/browse')}>Start Searching Now</button>
@@ -258,41 +279,19 @@ export default function LandingPage() {
                         </div>
 
 
-                        <div className="footer-contact">
-                            <h4 className="footer-title">Contact Us</h4>
+                        <div className="footer-links">
+                            <h4 className="footer-title">Get Started</h4>
                             <ul className="footer-list">
-                                <li className="footer-contact-item">
-                                    <Phone size={16} />
-                                    <span>+971 50 123 4567</span>
-                                </li>
-                                <li className="footer-contact-item">
-                                    <Mail size={16} />
-                                    <span>info@manazil.ae</span>
-                                </li>
-                                <li className="footer-contact-item">
-                                    <MapPin size={16} />
-                                    <span>Dubai, UAE</span>
-                                </li>
+                                <li><button className="footer-link-btn" onClick={() => navigate('/tenant/browse')}>Browse homes</button></li>
+                                <li><button className="footer-link-btn" onClick={() => navigate('/tenant/login')}>Tenant sign in</button></li>
+                                <li><button className="footer-link-btn" onClick={() => navigate('/landlord/register')}>List your property</button></li>
+                                <li><button className="footer-link-btn" onClick={() => navigate('/landlord/login')}>Landlord sign in</button></li>
                             </ul>
-                            <div className="footer-social">
-                                <a href="#" className="footer-social-link">
-                                    <Facebook size={16} />
-                                </a>
-                                <a href="#" className="footer-social-link">
-                                    <Twitter size={16} />
-                                </a>
-                                <a href="#" className="footer-social-link">
-                                    <Instagram size={16} />
-                                </a>
-                                <a href="#" className="footer-social-link">
-                                    <Linkedin size={16} />
-                                </a>
-                            </div>
                         </div>
                     </div>
 
                     <div className="footer-bottom">
-                        <p>&copy; 2025 Manazil. All rights reserved. | Privacy Policy | Terms of Service</p>
+                        <p>&copy; {new Date().getFullYear()} Manazil. All rights reserved.</p>
                     </div>
                 </div>
             </footer>

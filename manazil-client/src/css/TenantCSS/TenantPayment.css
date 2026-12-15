@@ -725,7 +725,8 @@
 }
 
 
-.tp-next-payment__contact-info a {
+.tp-next-payment__contact-info a,
+.tp-next-payment__contact-info button {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -736,6 +737,15 @@
 }
 
 
+.tp-next-payment__contact-info button {
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tp-next-payment__contact-info button:hover,
 .tp-next-payment__contact-info a:hover {
     color: var(--tp-accent);
 }
@@ -758,6 +768,7 @@
 
     .tp-next-payment__contact-info {
         flex-direction: row;
+        flex-wrap: wrap;
         gap: 16px;
     }
 }
@@ -1007,7 +1018,9 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--tp-text);
+    font-family: inherit;
     text-decoration: none;
+    cursor: pointer;
     transition: all 0.2s ease;
 }
 
@@ -1035,4 +1048,12 @@
         flex: 1;
         justify-content: center;
     }
+}
+
+.tp-landlord-card__contacts {
+    flex-wrap: wrap;
+}
+
+.tp-next-payment__contact-info a {
+    overflow-wrap: anywhere;
 }

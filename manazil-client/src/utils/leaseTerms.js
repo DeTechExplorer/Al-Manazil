@@ -21,3 +21,12 @@ export const leaseTermsFromApi = (lease) => ({
         registration: lease.registration_fee_paid_by || 'shared',
     },
 });
+
+export const leaseEndDate = (startDate, months) => {
+    const [y, m, d] = String(startDate).slice(0, 10).split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+    const end = d > lastDay
+        ? new Date(Date.UTC(y, m - 1 + months, lastDay))
+        : new Date(Date.UTC(y, m - 1 + months, d - 1));
+    return end.toISOString().slice(0, 10);
+};

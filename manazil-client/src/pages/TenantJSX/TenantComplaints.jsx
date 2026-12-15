@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import "../../css/TenantCSS/TenantComplaints.css";
 import api from '../../api/axiosClient.js';
+import noPhoto from '../../assets/no-photo.svg';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { loginRedirect } from '../../api/session.js';
 import { shrinkImage } from '../../api/properties.js';
@@ -103,7 +104,7 @@ const TenantComplaints = () => {
                         property_id: lease.property_id,
                         title: lease.property_title,
                         location: lease.property_location,
-                        image: lease.property_image || 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+                        image: lease.property_image || noPhoto,
                         landlord_user_id: lease.landlord_user_id,
                         landlord: {
                             name: lease.landlord_name,
