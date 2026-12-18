@@ -4,6 +4,10 @@ A rental platform for the UAE that connects landlords and tenants, with a built-
 
 Built as a final-year capstone project for the BSc in Computer Science and Artificial Intelligence at the University of Birmingham Dubai (2025–2026).
 
+**Demo:** a 3-minute walkthrough where a landlord lists an Abu Dhabi apartment and a tenant books a viewing, applies and signs the lease, on the [project page](https://www.ayshagadim.dev/work/manazil).
+
+[![Al-Manazil home page](docs/screenshot.jpg)](https://www.ayshagadim.dev/work/manazil)
+
 ## Features
 
 **Tenants**
