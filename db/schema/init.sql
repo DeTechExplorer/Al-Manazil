@@ -15,7 +15,7 @@ CREATE TABLE users (
 CREATE TABLE otp_verifications (
                                    otp_id SERIAL PRIMARY KEY,
                                    email VARCHAR(255) NOT NULL,
-                                   otp_code VARCHAR(6) NOT NULL,
+                                   otp_code VARCHAR(64) NOT NULL,
                                    purpose VARCHAR(20) DEFAULT 'registration' CHECK (purpose IN ('registration', 'password_reset', 'email_change')),
                                    is_used BOOLEAN DEFAULT false,
                                    attempts INTEGER NOT NULL DEFAULT 0,

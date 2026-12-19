@@ -112,6 +112,7 @@ docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migratio
 docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/002_add_lease_terms.sql
 docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/003_lowercase_emails.sql
 docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/004_password_reset.sql
+docker exec -i manazil_postgres psql -U manazil_user -d manazil_db < db/migrations/005_hash_codes.sql
 ```
 
 **2. API**

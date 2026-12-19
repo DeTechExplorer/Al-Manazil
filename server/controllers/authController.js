@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import { generateOTP, sendPasswordResetEmail } from "../utils/EmailService.js";
 import { passwordProblem } from "../utils/passwords.js";
-import { checkCode } from "../utils/codes.js";
+import { checkCode, hashCode } from "../utils/codes.js";
 
 const RESET_SENT = "If an account exists for this email, we've sent a reset code to it.";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,7 +39,7 @@ export const requestPasswordReset = async (req, res) => {
         await pool.query(
             `INSERT INTO otp_verifications (email, otp_code, purpose, expires_at)
              VALUES ($1, $2, 'password_reset', NOW() + INTERVAL '10 minutes')`,
-            [email, code]
+            [email, hashCode(email, "password_reset", code)]
         );
         sendPasswordResetEmail(email, code).catch((err) => console.error("password reset email error:", err));
 

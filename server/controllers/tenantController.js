@@ -6,7 +6,7 @@ import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailServi
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
 import { closeAccount } from "../utils/accounts.js";
 import getCloudinary from "../utils/cloudinary.js";
-import { checkCode } from "../utils/codes.js";
+import { checkCode, hashCode } from "../utils/codes.js";
 
 
 
@@ -48,7 +48,7 @@ export const initiateRegistration = async (req, res) => {
         await pool.query(
             `INSERT INTO otp_verifications (email, otp_code, purpose, expires_at)
              VALUES ($1, $2, 'registration', $3)`,
-            [email, otp, expiresAt]
+            [email, hashCode(email, "registration", otp), expiresAt]
         );
 
         await sendOTPEmail(email, otp, full_name);
@@ -125,7 +125,7 @@ export const resendOTP = async (req, res) => {
         await pool.query(
             `INSERT INTO otp_verifications (email, otp_code, purpose, expires_at)
              VALUES ($1, $2, 'registration', $3)`,
-            [email, otp, expiresAt]
+            [email, hashCode(email, "registration", otp), expiresAt]
         );
 
         await sendOTPEmail(email, otp, full_name || 'there');
