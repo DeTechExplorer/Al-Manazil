@@ -1,11 +1,11 @@
 import dotenv from 'dotenv'
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { Server } from "socket.io";
 import http from "http";
 import tenantRoutes from "./routes/tenantRoutes.js";
 import landlordRoutes from "./routes/landlordRoutes.js";
-import pool from "./config/db.js";
 import propertyRoutes from "./routes/propertyRoutes.js";
 import messageRoutes from './routes/messageRoutes.js';
 import normalizeEmail from './middleware/normalizeEmail.js';
@@ -15,30 +15,15 @@ import leaseRoutes from './routes/leaseRoutes.js';
 
 dotenv.config();
 
+const clientOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
+
 const app = express();
-app.use(cors());
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({ origin: clientOrigin }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(normalizeEmail);
-
-
-
-app.get("/api/test-db", async (req, res) => {
-    try {
-        const result = await pool.query("SELECT NOW()");
-        res.json({
-            ok: true,
-            dbTime: result.rows[0].now,
-        });
-    } catch (err) {
-        console.error("DB test error:", err);
-        res.status(500).json({
-            ok: false,
-            error: err.message,
-            code: err.code || null
-        });
-    }
-});
 
 app.get("/api/health", (req, res) => {
     res.json({
@@ -59,7 +44,7 @@ app.use('/api/messages', messageRoutes);
 
 const server = http.createServer(app);
 const io = new Server(server, {
-    cors: { origin: "*" },
+    cors: { origin: clientOrigin },
 });
 
 io.on("connection", (socket) => {
