@@ -3,6 +3,12 @@ import pool from "../config/db.js";
 
 export const MAX_CODE_ATTEMPTS = 5;
 
+export const hashCode = (email, purpose, code) =>
+    crypto
+        .createHmac("sha256", process.env.JWT_SECRET)
+        .update(`${purpose}:${email}:${String(code).trim()}`)
+        .digest("hex");
+
 const sameCode = (a, b) => {
     const left = Buffer.from(String(a));
     const right = Buffer.from(String(b));
@@ -22,7 +28,7 @@ export const checkCode = async (email, purpose, code, db = pool) => {
     if (row.attempts >= MAX_CODE_ATTEMPTS) {
         return { ok: false, message: "Too many attempts. Please request a new code." };
     }
-    if (!sameCode(row.otp_code, code)) {
+    if (!sameCode(row.otp_code, hashCode(email, purpose, code))) {
         await db.query("UPDATE otp_verifications SET attempts = attempts + 1 WHERE otp_id = $1", [row.otp_id]);
         return { ok: false, message: "Invalid or expired code" };
     }
