@@ -96,7 +96,7 @@ Version 1 (Abu Dhabi only, Random Forest) is in [`ml/notebooks/RentalPricePredic
 
 ## Running locally
 
-Requirements: Node.js 18+, Docker and Python 3.
+Requirements: Node.js 20+, Docker and Python 3.
 
 **1. Database**
 
