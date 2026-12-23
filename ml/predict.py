@@ -4,7 +4,6 @@ import joblib
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from data_prep import UAE_LAT, UAE_LON
@@ -22,8 +21,9 @@ TYPES = {
     "hotel apartment": "Hotel Apartment",
 }
 
-app = FastAPI(title="Manazil rent estimate")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Only the API server calls this service, so it has no CORS headers and
+# browsers can't call it from another site. Run it on 127.0.0.1.
+app = FastAPI(title="Manazil rent estimate", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 class PropertyFeatures(BaseModel):

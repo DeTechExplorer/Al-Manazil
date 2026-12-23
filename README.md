@@ -133,7 +133,7 @@ Download `rent_model_v2.joblib` from the v2.0 release into `ml/models/` (or trai
 ```bash
 cd ml
 pip install -r requirements.txt   # on macOS, run `brew install libomp` first (LightGBM needs it)
-python -m uvicorn predict:app --port 8000
+python -m uvicorn predict:app --host 127.0.0.1 --port 8000
 ```
 
 **4. Client**
