@@ -3,9 +3,13 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 
-# Env files
+# Env files and keys
 .env
 *.env
+.env.*
+!.env.example
+*.pem
+*.key
 
 # Builds
 dist/
