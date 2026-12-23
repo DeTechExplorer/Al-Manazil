@@ -36,6 +36,10 @@ app.use((req, res, next) =>
 );
 app.use(express.urlencoded({ limit: '100kb', extended: true }));
 app.use(normalizeEmail);
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 
 app.get("/api/health", (req, res) => {
     res.json({
