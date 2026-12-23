@@ -6,7 +6,7 @@ import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailServi
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
 import { closeAccount } from "../utils/accounts.js";
 import getCloudinary from "../utils/cloudinary.js";
-import { checkCode, hashCode } from "../utils/codes.js";
+import { checkCode, hashCode, signupEmailVerified } from "../utils/codes.js";
 
 
 
@@ -158,14 +158,7 @@ export const registerTenant = async (req, res) => {
     }
 
     try {
-        const otpCheck = await pool.query(
-            `SELECT otp_id FROM otp_verifications 
-             WHERE email = $1 AND purpose = 'registration' AND is_used = true
-             ORDER BY created_at DESC LIMIT 1`,
-            [email]
-        );
-
-        if (otpCheck.rowCount === 0) {
+        if (!(await signupEmailVerified(email))) {
             return res.status(400).json({ message: "Email not verified. Please verify your email first." });
         }
 

@@ -4,6 +4,7 @@ import generateToken from "../utils/generateToken.js";
 import { passwordProblem, passwordMatches } from "../utils/passwords.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 import { closeAccount } from '../utils/accounts.js';
+import { signupEmailVerified } from '../utils/codes.js';
 
 export const registerLandlord = async (req, res) => {
     const { email, password, full_name, phone, emirates_id } = req.body;
@@ -33,11 +34,16 @@ export const registerLandlord = async (req, res) => {
             return res.status(400).json({ message: "Email already in use" });
         }
 
+        if (!(await signupEmailVerified(email, client))) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: "Email not verified. Please verify your email first." });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         const userResult = await client.query(
-            `INSERT INTO users (email, password_hash, role)
-       VALUES ($1, $2, 'landlord')
+            `INSERT INTO users (email, password_hash, role, email_verified)
+       VALUES ($1, $2, 'landlord', true)
        RETURNING user_id, email, role, created_at`,
             [email, passwordHash]
         );
@@ -51,6 +57,7 @@ export const registerLandlord = async (req, res) => {
             [user.user_id, full_name, phone, emirates_id]
         );
 
+        await client.query("DELETE FROM otp_verifications WHERE email = $1 AND purpose = 'registration'", [email]);
         await client.query('COMMIT');
 
         const token = generateToken(user.user_id, user.role);

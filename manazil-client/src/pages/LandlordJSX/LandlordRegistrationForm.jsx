@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     User, Mail, Phone, CreditCard, Lock, Eye, EyeOff,
-    CheckCircle, XCircle, Home, Loader
+    CheckCircle, XCircle, Home, Loader, ArrowLeft, KeyRound
 } from 'lucide-react';
 import '../../css/Landlord/LandlordRegistrationForm.css';
 import api from '../../api/axiosClient.js';
@@ -25,6 +25,16 @@ export default function LandlordSignUp() {
 
     const [touched, setTouched] = useState({});
     const [submitError, setSubmitError] = useState('');
+    const [step, setStep] = useState('details');
+    const [code, setCode] = useState('');
+    const [resendIn, setResendIn] = useState(0);
+    const [resending, setResending] = useState(false);
+
+    useEffect(() => {
+        if (resendIn <= 0) return;
+        const timer = setTimeout(() => setResendIn(resendIn - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [resendIn]);
 
     const validations = {
         fullName: {
@@ -139,6 +149,34 @@ export default function LandlordSignUp() {
         setSubmitError('');
 
         try {
+            await api.post('/landlords/register/initiate', {
+                full_name: formData.fullName,
+                email: formData.email,
+                phone: formData.phone,
+                password: formData.password,
+            });
+            setCode('');
+            setResendIn(60);
+            setStep('code');
+        } catch (error) {
+            setSubmitError(error.response?.data?.message || 'Could not send the verification code. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleVerify = async (e) => {
+        e.preventDefault();
+        if (!/^\d{6}$/.test(code)) {
+            setSubmitError('Enter the 6-digit code from your email');
+            return;
+        }
+
+        setIsSubmitting(true);
+        setSubmitError('');
+
+        try {
+            await api.post('/landlords/register/verify-otp', { email: formData.email, otp: code });
             const response = await api.post('/landlords/register', {
                 full_name: formData.fullName,
                 email: formData.email,
@@ -151,11 +189,24 @@ export default function LandlordSignUp() {
                 navigate('/landlord/dashboard');
             }
         } catch (error) {
-            console.error('Registration error:', error);
-            const message = error.response?.data?.message || 'Registration failed. Please try again.';
-            setSubmitError(message);
+            setSubmitError(error.response?.data?.message || 'Registration failed. Please try again.');
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleResend = async () => {
+        if (resendIn > 0) return;
+        setResending(true);
+        setSubmitError('');
+        try {
+            await api.post('/landlords/register/resend-otp', { email: formData.email, full_name: formData.fullName });
+            setCode('');
+            setResendIn(60);
+        } catch (error) {
+            setSubmitError(error.response?.data?.message || 'Could not resend the code');
+        } finally {
+            setResending(false);
         }
     };
 
@@ -191,11 +242,66 @@ export default function LandlordSignUp() {
                 <div className="signup-container">
 
                     <div className="form-header">
-                        <h1>Create Landlord Account</h1>
-                        <p>Join Manazil to list and manage your properties in the UAE</p>
+                        <h1>{step === 'details' ? 'Create Landlord Account' : 'Verify Your Email'}</h1>
+                        <p>
+                            {step === 'details'
+                                ? 'Join Manazil to list and manage your properties in the UAE'
+                                : `We sent a 6-digit code to ${formData.email}`}
+                        </p>
                     </div>
 
+                    {step === 'code' && (
+                        <form className="lr-form" onSubmit={handleVerify}>
+                            <div className="lr-field">
+                                <label htmlFor="code">
+                                    Verification Code <span className="req">*</span>
+                                </label>
+                                <div className="lr-input-wrapper">
+                                    <KeyRound size={18} className="field-icon" />
+                                    <input
+                                        id="code"
+                                        type="text"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        maxLength={6}
+                                        value={code}
+                                        onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setSubmitError(''); }}
+                                        placeholder="123456"
+                                    />
+                                </div>
+                                <span className="field-hint">The code expires in 10 minutes</span>
+                            </div>
 
+                            {submitError && (
+                                <div className="submit-error">
+                                    <XCircle size={18} />
+                                    <span>{submitError}</span>
+                                </div>
+                            )}
+
+                            <button type="submit" className="submit-btn" disabled={isSubmitting}>
+                                {isSubmitting ? (
+                                    <>
+                                        <Loader size={20} className="spinner" />
+                                        <span>Creating Account...</span>
+                                    </>
+                                ) : (
+                                    <span>Verify & Create Account</span>
+                                )}
+                            </button>
+
+                            <div className="lr-code-actions">
+                                <button type="button" className="lr-link-btn" onClick={() => { setStep('details'); setSubmitError(''); }}>
+                                    <ArrowLeft size={14} /> Change details
+                                </button>
+                                <button type="button" className="lr-link-btn" onClick={handleResend} disabled={resendIn > 0 || resending}>
+                                    {resendIn > 0 ? `Resend code in ${resendIn}s` : resending ? 'Sending...' : 'Resend code'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
+
+                    {step === 'details' && (
                     <form className="lr-form" onSubmit={handleSubmit}>
 
                         <div className={`lr-field ${getFieldStatus('fullName')}`}>
@@ -380,10 +486,10 @@ export default function LandlordSignUp() {
                             {isSubmitting ? (
                                 <>
                                     <Loader size={20} className="spinner" />
-                                    <span>Creating Account...</span>
+                                    <span>Sending Code...</span>
                                 </>
                             ) : (
-                                <span>Create Account</span>
+                                <span>Continue</span>
                             )}
                         </button>
 
@@ -394,6 +500,7 @@ export default function LandlordSignUp() {
                             <a href="/privacy">Privacy Policy</a>
                         </p>
                     </form>
+                    )}
 
 
                     <div className="login-link">
