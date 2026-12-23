@@ -15,6 +15,12 @@ import leaseRoutes from './routes/leaseRoutes.js';
 
 dotenv.config();
 
+const jwtSecret = process.env.JWT_SECRET || "";
+if (jwtSecret.length < 32 || jwtSecret === "replace-with-a-long-random-string") {
+    console.error("JWT_SECRET must be a random string of at least 32 characters. Generate one with: openssl rand -hex 32");
+    process.exit(1);
+}
+
 const clientOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
 const app = express();

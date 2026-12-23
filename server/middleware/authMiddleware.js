@@ -8,7 +8,7 @@ const readToken = async (req) => {
 
     let decoded;
     try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET);
+        decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
     } catch (err) {
         return { status: 401, message: "Your session has expired. Please log in again." };
     }
