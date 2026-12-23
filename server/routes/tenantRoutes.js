@@ -20,7 +20,7 @@ router.get("/_ping", (req, res) => {
 });
 
 
-router.post("/register", registerTenant);
+router.post("/register", codeCheckLimiter, registerTenant);
 router.post("/login", loginLimiter, loginTenant);
 router.post("/register/initiate", codeRequestIpLimiter, codeRequestLimiter, initiateRegistration);
 router.post("/register/verify-otp", codeCheckLimiter, verifyOTP);

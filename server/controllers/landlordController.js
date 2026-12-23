@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
-import { passwordProblem } from "../utils/passwords.js";
+import { passwordProblem, passwordMatches } from "../utils/passwords.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 import { closeAccount } from '../utils/accounts.js';
 
@@ -88,7 +88,7 @@ export const registerLandlord = async (req, res) => {
 export const loginLandlord = async (req, res) => {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
         return res.status(400).json({ message: "Missing email or password" });
     }
 
@@ -98,14 +98,10 @@ export const loginLandlord = async (req, res) => {
             [email]
         );
 
-        if (userResult.rowCount === 0) {
-            return res.status(401).json({ message: "Invalid credentials" });
-        }
-
         const user = userResult.rows[0];
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
-        if (!passwordMatch) {
+        const passwordMatch = await passwordMatches(password, user?.password_hash);
+        if (!user || !passwordMatch) {
             return res.status(401).json({ message: "Invalid credentials" });
         }
 
