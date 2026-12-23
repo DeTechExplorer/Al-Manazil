@@ -145,6 +145,12 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
+## Security
+
+Passwords are hashed with bcrypt, sign-up and reset codes are stored as HMAC hashes, logins and codes are rate limited, and both tenants and landlords verify their email. The API and the website send security headers, and every query is parameterised. [SECURITY.md](SECURITY.md) lists each protection and where it lives in the code.
+
+With the API running, `npm run test:security` in `server/` checks them. CI runs the same tests, `npm audit` and the website build on every pull request.
+
 ## Project structure
 
 ```
