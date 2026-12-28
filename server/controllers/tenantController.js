@@ -1,12 +1,12 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
-import { passwordProblem } from "../utils/passwords.js";
+import { passwordProblem, passwordMatches } from "../utils/passwords.js";
 import { generateOTP, sendOTPEmail, sendWelcomeEmail } from "../utils/EmailService.js";
 import { IS_LISTED, findListedProperty } from "../utils/availability.js";
 import { closeAccount } from "../utils/accounts.js";
 import getCloudinary from "../utils/cloudinary.js";
-import { checkCode, hashCode } from "../utils/codes.js";
+import { checkCode, hashCode, signupEmailVerified } from "../utils/codes.js";
 
 
 
@@ -158,14 +158,7 @@ export const registerTenant = async (req, res) => {
     }
 
     try {
-        const otpCheck = await pool.query(
-            `SELECT otp_id FROM otp_verifications 
-             WHERE email = $1 AND purpose = 'registration' AND is_used = true
-             ORDER BY created_at DESC LIMIT 1`,
-            [email]
-        );
-
-        if (otpCheck.rowCount === 0) {
+        if (!(await signupEmailVerified(email))) {
             return res.status(400).json({ message: "Email not verified. Please verify your email first." });
         }
 
@@ -235,14 +228,14 @@ export const registerTenant = async (req, res) => {
         });
     } catch (err) {
         console.error("registerTenant error:", err);
-        return res.status(500).json({ message: "Server error", error: err.message });
+        return res.status(500).json({ message: "Server error" });
     }
 };
 
 export const loginTenant = async (req, res) => {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
         return res.status(400).json({ message: "Missing email or password" });
     }
 
@@ -252,14 +245,10 @@ export const loginTenant = async (req, res) => {
             [email]
         );
 
-        if (userResult.rowCount === 0) {
-            return res.status(401).json({ message: "Invalid credentials" });
-        }
-
         const user = userResult.rows[0];
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
-        if (!passwordMatch) {
+        const passwordMatch = await passwordMatches(password, user?.password_hash);
+        if (!user || !passwordMatch) {
             return res.status(401).json({ message: "Invalid credentials" });
         }
 

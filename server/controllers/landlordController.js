@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import generateToken from "../utils/generateToken.js";
-import { passwordProblem } from "../utils/passwords.js";
+import { passwordProblem, passwordMatches } from "../utils/passwords.js";
 import { sendPaymentReminderEmail } from '../utils/EmailService.js';
 import { closeAccount } from '../utils/accounts.js';
+import { signupEmailVerified } from '../utils/codes.js';
 
 export const registerLandlord = async (req, res) => {
     const { email, password, full_name, phone, emirates_id } = req.body;
@@ -33,11 +34,16 @@ export const registerLandlord = async (req, res) => {
             return res.status(400).json({ message: "Email already in use" });
         }
 
+        if (!(await signupEmailVerified(email, client))) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: "Email not verified. Please verify your email first." });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         const userResult = await client.query(
-            `INSERT INTO users (email, password_hash, role)
-       VALUES ($1, $2, 'landlord')
+            `INSERT INTO users (email, password_hash, role, email_verified)
+       VALUES ($1, $2, 'landlord', true)
        RETURNING user_id, email, role, created_at`,
             [email, passwordHash]
         );
@@ -51,6 +57,7 @@ export const registerLandlord = async (req, res) => {
             [user.user_id, full_name, phone, emirates_id]
         );
 
+        await client.query("DELETE FROM otp_verifications WHERE email = $1 AND purpose = 'registration'", [email]);
         await client.query('COMMIT');
 
         const token = generateToken(user.user_id, user.role);
@@ -88,7 +95,7 @@ export const registerLandlord = async (req, res) => {
 export const loginLandlord = async (req, res) => {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
         return res.status(400).json({ message: "Missing email or password" });
     }
 
@@ -98,14 +105,10 @@ export const loginLandlord = async (req, res) => {
             [email]
         );
 
-        if (userResult.rowCount === 0) {
-            return res.status(401).json({ message: "Invalid credentials" });
-        }
-
         const user = userResult.rows[0];
 
-        const passwordMatch = await bcrypt.compare(password, user.password_hash);
-        if (!passwordMatch) {
+        const passwordMatch = await passwordMatches(password, user?.password_hash);
+        if (!user || !passwordMatch) {
             return res.status(401).json({ message: "Invalid credentials" });
         }
 

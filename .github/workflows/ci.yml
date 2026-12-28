@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: manazil_user
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: manazil_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U manazil_user"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PORT: 5002
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: manazil_user
+      DB_PASSWORD: ci-password
+      DB_NAME: manazil_db
+      FRONTEND_URL: http://localhost:5173
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Check dependencies for known vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Create the database
+        run: psql -v ON_ERROR_STOP=1 -f ../db/schema/init.sql
+        env:
+          PGHOST: localhost
+          PGUSER: manazil_user
+          PGPASSWORD: ci-password
+          PGDATABASE: manazil_db
+      - name: Start the API
+        run: |
+          secret=$(openssl rand -hex 32)
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+          JWT_SECRET=$secret nohup node server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5002/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Security tests
+        run: npm run test:security
+      - name: Server log
+        if: failure()
+        run: cat server.log
+
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: manazil-client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: manazil-client/package-lock.json
+      - run: npm ci
+      - name: Check dependencies for known vulnerabilities
+        run: npm audit --audit-level=high
+      - run: npm run build

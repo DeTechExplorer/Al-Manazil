@@ -37,6 +37,10 @@ router.delete("/:id", protect, requireLandlord, async (req, res) => {
     }
 });
 
+const IMAGE_PATTERN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+// A 5 MB file is about 6.7 MB once base64-encoded.
+const MAX_IMAGE_LENGTH = 7 * 1024 * 1024;
+
 const ownsProperty = async (propertyId, userId) => {
     const result = await pool.query(
         'SELECT 1 FROM properties WHERE property_id = $1 AND landlord_user_id = $2',
@@ -49,8 +53,11 @@ router.post('/:id/images', protect, requireLandlord, async (req, res) => {
     const { id } = req.params;
     const { image_url, is_primary } = req.body;
 
-    if (typeof image_url !== 'string' || !image_url.startsWith('data:image/')) {
-        return res.status(400).json({ message: 'Please upload an image file' });
+    if (typeof image_url !== 'string' || !IMAGE_PATTERN.test(image_url)) {
+        return res.status(400).json({ message: 'Photos must be JPEG, PNG or WebP images' });
+    }
+    if (image_url.length > MAX_IMAGE_LENGTH) {
+        return res.status(400).json({ message: 'Each photo must be 5 MB or smaller' });
     }
 
     try {
